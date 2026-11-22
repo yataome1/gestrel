@@ -1,0 +1,81 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        rid: [win-x64, win-arm64]
+    runs-on: ${{ matrix.rid == 'win-arm64' && 'windows-11-arm' || 'windows-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Version from tag
+        id: v
+        shell: pwsh
+        run: echo "version=$('${{ github.ref_name }}'.TrimStart('v'))" >> $env:GITHUB_OUTPUT
+      - name: Test
+        run: dotnet test Gestrel.sln -c Release
+      - name: Publish daemon (Native AOT)
+        run: dotnet publish src/Gestrel.Daemon -c Release -r ${{ matrix.rid }} -p:GestrelAot=true -p:Version=${{ steps.v.outputs.version }} -o out/app
+      - name: Publish settings (framework-dependent)
+        run: dotnet publish src/Gestrel.Settings -c Release -r ${{ matrix.rid }} --self-contained false -p:Version=${{ steps.v.outputs.version }} -o out/app
+      - name: Clean publish folder
+        shell: pwsh
+        run: Remove-Item out/app/*.pdb, out/app/*.dbg -ErrorAction SilentlyContinue
+      - name: Code signing
+        if: ${{ env.SIGNING_ENABLED == 'true' }}
+        env:
+          SIGNING_ENABLED: ${{ secrets.SIGNING_ENABLED }}
+        shell: pwsh
+        run: |
+          # Plug in SignPath Foundation or Microsoft Trusted Signing here (plan §8.2).
+          # Sign out/app/Gestrel.exe and out/app/Gestrel.Settings.exe, and later the installer.
+          Write-Host "signing step configured by repository secrets"
+      - name: Portable zip
+        shell: pwsh
+        run: Compress-Archive -Path out/app/* -DestinationPath "Gestrel-${{ steps.v.outputs.version }}-${{ matrix.rid }}-portable.zip"
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $arch = if ('${{ matrix.rid }}' -eq 'win-arm64') { 'arm64' } else { 'x64compatible' }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.v.outputs.version }}" "/DSourceDir=$PWD\out\app" "/DArch=$arch" "/DRid=${{ matrix.rid }}" "/O$PWD" packaging/installer/gestrel.iss
+      - name: Checksums
+        shell: pwsh
+        run: Get-ChildItem Gestrel-*.zip, Gestrel-*.exe | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Out-File -Encoding ascii "SHA256SUMS-${{ matrix.rid }}.txt"
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'Gestrel-*'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.rid }}
+          path: |
+            Gestrel-*
+            SHA256SUMS-*.txt
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "${GITHUB_REF_NAME}" in v0.*) prerelease="--prerelease";; esac
+          gh release create "${GITHUB_REF_NAME}" dist/* --draft $prerelease --repo "${GITHUB_REPOSITORY}" --title "Gestrel ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md. Verify downloads with SHA256SUMS and gh attestation verify."

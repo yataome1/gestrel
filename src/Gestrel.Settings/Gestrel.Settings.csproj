@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(GestrelWindowsTfm)</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Gestrel.Settings</RootNamespace>
+    <AssemblyName>Gestrel.Settings</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\gestrel.ico</ApplicationIcon>
+    <!-- ADR 0003: framework-dependent (WPF cannot be trimmed); requires the .NET 10 Desktop Runtime. -->
+    <SelfContained>false</SelfContained>
+    <!-- WPF0001: Fluent ThemeMode is marked experimental in .NET 9/10. -->
+    <NoWarn>$(NoWarn);WPF0001;CA1001;CA2213</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gestrel.Core\Gestrel.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\..\assets\gestrel-256.png" Link="gestrel-256.png" />
+  </ItemGroup>
+</Project>

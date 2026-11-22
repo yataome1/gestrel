@@ -1,0 +1,198 @@
+using Gestrel.Core.Config;
+using Gestrel.Core.Engine;
+using Gestrel.Core.Input;
+using Gestrel.Core.Localization;
+
+namespace Gestrel.Core.Tests;
+
+public class EngineTests
+{
+    private readonly FakeWindows _windows = new();
+    private readonly FakeInjector _injector = new();
+    private readonly FakeOverlay _overlay = new();
+    private readonly FakeNotifier _notifier = new();
+    private readonly FakeDispatcher _dispatcher = new();
+    private readonly FakeKeys _keys = new();
+    private readonly FakeClock _clock = new();
+
+    private (GestureEngine Engine, InputStateMachine Sm, ListSink Sink) Create(GestrelConfig? c = null)
+    {
+        Loc.SetLanguage("en");
+        var cfg = EngineConfig.From(c ?? DefaultConfig.Create());
+        var engine = new GestureEngine(cfg, _windows, _injector, _overlay, _notifier, _dispatcher, _keys, _clock);
+        var sink = new ListSink();
+        var sm = new InputStateMachine(new FakeEnvironment(), sink, cfg.Input);
+        return (engine, sm, sink);
+    }
+
+    private void Play(GestureEngine engine, InputStateMachine sm, ListSink sink, Script s)
+    {
+        foreach (var e in s.Events)
+        {
+            sm.Process(e);
+            foreach (var ev in sink.Events) engine.Handle(ev);
+            sink.Events.Clear();
+            _clock.NowMs += 8;
+        }
+    }
+
+    private static Script DownRight(int x, int y) =>
+        new Script().Down(MouseButton.Right, x, y).Drag(x, y, x, y + 150, 15).Drag(x, y + 150, x + 150, y + 150, 15).Up(MouseButton.Right, x + 150, y + 150);
+
+    [Fact]
+    [Trait("Req", "FR-20")]
+    public void Target_is_the_window_under_the_start_point_not_the_foreground()
+    {
+        var (engine, sm, sink) = Create();
+        _windows.Foreground = FakeWindows.Window(9, "foreground.exe");
+        _windows.At[(500, 300)] = FakeWindows.Window(42, "behind.exe");
+        Play(engine, sm, sink, DownRight(500, 300));
+        var (actions, ctx) = Assert.Single(_dispatcher.Dispatched);
+        Assert.Equal((nint)42, ctx.Target!.Handle);
+        Assert.Equal(WindowOperation.Close, Assert.IsType<WindowAction>(actions[0]).Op);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-21")]
+    [Trait("Req", "FR-30")]
+    public void Program_binding_is_used_inside_that_program()
+    {
+        var (engine, sm, sink) = Create();
+        _windows.At[(500, 300)] = FakeWindows.Window(42, "chrome.exe");
+        Play(engine, sm, sink, DownRight(500, 300));
+        Assert.Equal("Ctrl+W", Assert.IsType<KeysAction>(Assert.Single(_dispatcher.Dispatched).Actions[0]).Keys);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-16")]
+    public void Live_hint_matches_the_action_executed_on_release()
+    {
+        var (engine, sm, sink) = Create();
+        Play(engine, sm, sink, DownRight(500, 300));
+        Assert.NotEmpty(_overlay.Hints);
+        Assert.Equal(engine.LastEvaluation!.HintText, _overlay.Hints[^1]);
+        Assert.Contains("Down-Right", _overlay.Hints[^1]);
+        Assert.Contains("Close window", _overlay.Hints[^1]);
+        Assert.Equal(1, _overlay.Begins);
+        Assert.Equal(1, _overlay.Ends);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-16")]
+    public void Hints_can_be_turned_off()
+    {
+        var c = DefaultConfig.Create();
+        c.Settings.Hints.Enabled = false;
+        var (engine, sm, sink) = Create(c);
+        Play(engine, sm, sink, DownRight(500, 300));
+        Assert.Empty(_overlay.Hints);
+        Assert.Single(_dispatcher.Dispatched);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-05")]
+    public void Trail_can_be_turned_off()
+    {
+        var c = DefaultConfig.Create();
+        c.Settings.Trail.Enabled = false;
+        var (engine, sm, sink) = Create(c);
+        Play(engine, sm, sink, DownRight(500, 300));
+        Assert.Equal(0, _overlay.Begins);
+        Assert.Equal(0, _overlay.Points);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-11")]
+    [Trait("Req", "FR-14")]
+    public void Unrecognized_stroke_runs_nothing_and_offers_learning()
+    {
+        var (engine, sm, sink) = Create();
+        var s = new Script().Down(MouseButton.Right, 100, 100)
+            .Drag(100, 100, 160, 180, 6).Drag(160, 180, 220, 90, 6).Drag(220, 90, 260, 200, 6).Drag(260, 200, 330, 110, 6).Drag(330, 110, 360, 190, 6)
+            .Up(MouseButton.Right, 360, 190);
+        Play(engine, sm, sink, s);
+        Assert.Empty(_dispatcher.Dispatched);
+        Assert.Single(_notifier.Unrecognizeds);
+        Assert.Equal(Loc.T("Hint.Unrecognized"), _overlay.Hints[^1]);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-04")]
+    public void Escape_is_polled_when_no_keyboard_hook_is_installed()
+    {
+        var (engine, sm, sink) = Create();
+        var s = new Script().Down(MouseButton.Right, 500, 300).Drag(500, 300, 500, 450, 15);
+        Play(engine, sm, sink, s);
+        _keys.Down.Add(VirtualKeys.Escape);
+        Play(engine, sm, sink, new Script { Time = 5000 }.Drag(500, 450, 650, 450, 15).Up(MouseButton.Right, 650, 450));
+        Assert.Empty(_dispatcher.Dispatched);
+        Assert.Empty(_injector.Log);
+        Assert.Empty(_notifier.Unrecognizeds);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-02")]
+    public void Click_is_replayed_through_the_injector()
+    {
+        var (engine, sm, sink) = Create();
+        Play(engine, sm, sink, new Script().Down(MouseButton.Right, 10, 10).Up(MouseButton.Right, 10, 10));
+        Assert.Equal(["click Right x1"], _injector.Log);
+    }
+
+    [Fact]
+    public void Observe_only_mode_injects_and_executes_nothing()
+    {
+        var (engine, sm, sink) = Create();
+        engine.ObserveOnly = true;
+        Play(engine, sm, sink, new Script().Down(MouseButton.Right, 10, 10).Up(MouseButton.Right, 10, 10));
+        Play(engine, sm, sink, DownRight(500, 300));
+        Assert.Empty(_injector.Log);
+        Assert.Empty(_dispatcher.Dispatched);
+        Assert.Equal("Down-Right", engine.LastEvaluation!.Recognition.Name);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-50")]
+    public void Hotkey_actions_target_the_foreground_window()
+    {
+        var c = DefaultConfig.Create();
+        c.Global.Hotkeys.Add(new HotkeyBinding { Keys = "Ctrl+Alt+M", Actions = [new WindowAction { Op = WindowOperation.Minimize }] });
+        var (engine, _, _) = Create(c);
+        _windows.Foreground = FakeWindows.Window(77, "fg.exe");
+        var rules = engine.Config.Rules;
+        Assert.True(rules.TryResolveHotkey(null, KeyCombo.Parse("Ctrl+Alt+M"), out var id));
+        engine.Handle(new EngineEvent(EngineEventKind.HotkeyFired, MouseButton.None, 0, 0, 0, id, rules.Generation));
+        var (_, ctx) = Assert.Single(_dispatcher.Dispatched);
+        Assert.Equal((nint)77, ctx.Target!.Handle);
+        Assert.True(ctx.FromHotkey);
+
+        engine.Handle(new EngineEvent(EngineEventKind.HotkeyFired, MouseButton.None, 0, 0, 0, id, rules.Generation - 1));
+        Assert.Single(_dispatcher.Dispatched); // stale generation ignored
+    }
+
+    [Fact]
+    [Trait("Req", "FR-26")]
+    public void Elevated_window_notice_is_shown_once_per_program_not_per_click()
+    {
+        var (engine, _, _) = Create();
+        for (var i = 0; i < 5; i++)
+            engine.Handle(new EngineEvent(EngineEventKind.TargetBlocked, MouseButton.Right, 1, 1, 0, (int)TargetVerdict.Elevated));
+        Assert.Single(_notifier.Messages);
+    }
+}
+
+public class LocalizationTests
+{
+    [Fact]
+    [Trait("Req", "FR-43")]
+    public void Every_string_exists_in_both_languages()
+    {
+        var missing = Strings.En.Keys.Except(Strings.ZhCn.Keys).Concat(Strings.ZhCn.Keys.Except(Strings.En.Keys)).ToList();
+        Assert.Empty(missing);
+        Loc.SetLanguage("zh-CN");
+
+        Assert.Equal("未识别", Loc.T("Hint.Unrecognized"));
+        Loc.SetLanguage("en");
+        Assert.Equal("Not recognized", Loc.T("Hint.Unrecognized"));
+    }
+}

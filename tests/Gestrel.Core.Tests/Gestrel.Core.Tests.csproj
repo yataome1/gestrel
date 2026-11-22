@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gestrel.Core\Gestrel.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\schemas\config.v1.schema.json" Link="config.v1.schema.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

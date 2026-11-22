@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gestrel.Actions\Gestrel.Actions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Gestrel.Core.Tests\Fakes.cs" Link="Fakes.cs" />
+  </ItemGroup>
+</Project>

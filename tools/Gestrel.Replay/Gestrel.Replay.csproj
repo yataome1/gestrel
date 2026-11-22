@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Gestrel.Replay</RootNamespace>
+    <AssemblyName>gestrel-replay</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gestrel.Core\Gestrel.Core.csproj" />
+  </ItemGroup>
+</Project>

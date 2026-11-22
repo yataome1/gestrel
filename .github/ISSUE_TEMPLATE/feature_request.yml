@@ -1,0 +1,21 @@
+name: Feature request / 功能建议
+description: Propose a change. Accepted changes start as a spec update. / 被接受的变更会先改 spec
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / 要解决的问题
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal and acceptance criteria / 方案与验收标准
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Relation to the 1.0 scope / 与 1.0 范围的关系
+      description: Check plan §4 (out of scope) first. / 先看规划第 4 节“不做的事”

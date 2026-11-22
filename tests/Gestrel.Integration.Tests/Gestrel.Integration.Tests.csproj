@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Needs an interactive Windows desktop session. Run with GESTREL_INTEGRATION=1; otherwise every test is skipped. -->
+  <PropertyGroup>
+    <TargetFramework>$(GestrelWindowsTfm)</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gestrel.Platform.Windows\Gestrel.Platform.Windows.csproj" />
+    <ProjectReference Include="..\..\src\Gestrel.Actions\Gestrel.Actions.csproj" />
+  </ItemGroup>
+</Project>

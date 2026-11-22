@@ -1,0 +1,5 @@
+# Input handling is safety-critical: changes need a maintainer review.
+*                                   @gestrel/maintainers
+/src/Gestrel.Core/Input/            @gestrel/maintainers
+/src/Gestrel.Platform.Windows/      @gestrel/maintainers
+/specs/                             @gestrel/maintainers

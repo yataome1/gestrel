@@ -1,0 +1,10 @@
+PackageIdentifier: Gestrel.Gestrel
+PackageVersion: 1.0.0
+PackageLocale: en-US
+Publisher: Gestrel contributors
+PackageName: Gestrel
+License: MIT
+ShortDescription: Mouse gestures and hotkeys for Windows 11 — draw a stroke, run an action.
+Tags: [mouse-gestures, windows-11, productivity, hotkeys]
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

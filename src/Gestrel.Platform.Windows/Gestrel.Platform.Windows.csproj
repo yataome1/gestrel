@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(GestrelWindowsTfm)</TargetFramework>
+    <RootNamespace>Gestrel.Platform.Windows</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Win32 interop is hand-written with LibraryImport; see docs/adr/0002-handwritten-interop.md -->
+    <DisableRuntimeMarshalling>false</DisableRuntimeMarshalling>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gestrel.Core\Gestrel.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gestrel.Integration.Tests" />
+  </ItemGroup>
+</Project>

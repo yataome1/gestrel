@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(GestrelWindowsTfm)</TargetFramework>
+    <RootNamespace>Gestrel.Daemon</RootNamespace>
+    <AssemblyName>Gestrel</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\gestrel.ico</ApplicationIcon>
+    <!--
+      ADR 0003: the resident process ships as a small Native AOT single file.
+      PublishAot is switched on by the release build (-p:GestrelAot=true) because it adds the
+      ILCompiler package to restore; the analyzers below keep every build AOT-clean.
+    -->
+    <PublishAot Condition="'$(GestrelAot)' == 'true'">true</PublishAot>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <EventSourceSupport>false</EventSourceSupport>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <StackTraceSupport>true</StackTraceSupport>
+    <IlcGenerateStackTraceData>true</IlcGenerateStackTraceData>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gestrel.Core\Gestrel.Core.csproj" />
+    <ProjectReference Include="..\Gestrel.Platform.Windows\Gestrel.Platform.Windows.csproj" />
+    <ProjectReference Include="..\Gestrel.Actions\Gestrel.Actions.csproj" />
+  </ItemGroup>
+</Project>

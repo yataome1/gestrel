@@ -1,0 +1,15 @@
+bin/
+obj/
+artifacts/
+publish/
+TestResults/
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+*.binlog
+*.DS_Store
+/tests/corpus/*.local.json
+__pycache__/
+*.pyc

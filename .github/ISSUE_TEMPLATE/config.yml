@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas / 提问与讨论
+    url: https://github.com/gestrel/gestrel/discussions
+    about: Use Discussions for usage questions. / 使用问题请到 Discussions
+  - name: Security issue / 安全问题
+    url: https://github.com/gestrel/gestrel/security/advisories/new
+    about: Report vulnerabilities privately. / 请私密报告漏洞

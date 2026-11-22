@@ -1,0 +1,177 @@
+using Gestrel.Core.Config;
+using Gestrel.Core.Platform;
+using Gestrel.Platform.Windows.Native;
+
+namespace Gestrel.Platform.Windows.Overlay;
+
+/// <summary>
+/// FR-05 / FR-16. One layered surface per monitor, sized in physical pixels, so the trail stays
+/// under the cursor on mixed-DPI setups (the process is Per-Monitor V2 aware). A monitor's buffer
+/// is only allocated once the stroke reaches it and is freed when the gesture ends.
+/// Must be used from a thread that pumps messages (the engine thread).
+/// </summary>
+public sealed unsafe class OverlayRenderer : IOverlay, IDisposable
+{
+    private const int PresentIntervalMs = 12;
+
+    private readonly List<(MonitorInfo Monitor, LayeredSurface Surface, bool Dirty)> _surfaces = new();
+    private LayeredSurface? _hint;
+    private int _lastX;
+    private int _lastY;
+    private long _lastPresent;
+    private bool _active;
+    private string? _hintText;
+    private bool _hintRecognized;
+    private int _hintX;
+    private int _hintY;
+    private bool _hintDirty;
+
+    public uint Color { get; set; } = 0xFF2E9BD6;
+
+    public double WidthDip { get; set; } = 3;
+
+    public void Apply(TrailSettings trail)
+    {
+        if (ColorUtil.TryParse(trail.Color, out var c)) Color = c;
+        WidthDip = trail.Width;
+    }
+
+    public void Begin(int x, int y)
+    {
+        _active = true;
+        _lastX = x;
+        _lastY = y;
+        var monitors = Monitors.All();
+        while (_surfaces.Count < monitors.Count) _surfaces.Add((default, new LayeredSurface(), false));
+        for (var i = 0; i < _surfaces.Count; i++)
+        {
+            var s = _surfaces[i].Surface;
+            s.Release();
+            _surfaces[i] = i < monitors.Count ? (monitors[i], s, false) : (default, s, false);
+        }
+    }
+
+    public void AddPoint(int x, int y)
+    {
+        if (!_active) return;
+        for (var i = 0; i < _surfaces.Count; i++)
+        {
+            var (mon, surface, dirty) = _surfaces[i];
+            if (mon.Handle == 0) continue;
+            var w = WidthDip * mon.Scale;
+            var b = mon.Bounds;
+            var minX = Math.Min(_lastX, x) - w;
+            var maxX = Math.Max(_lastX, x) + w;
+            var minY = Math.Min(_lastY, y) - w;
+            var maxY = Math.Max(_lastY, y) + w;
+            if (maxX < b.Left || minX >= b.Right || maxY < b.Top || minY >= b.Bottom) continue;
+            if (!surface.HasBuffer) surface.Allocate(b.Left, b.Top, b.Width, b.Height);
+            if (!surface.HasBuffer) continue;
+            Rasterizer.Segment(surface.Pixels, surface.Width, surface.Height,
+                _lastX - b.Left, _lastY - b.Top, x - b.Left, y - b.Top, w, Color);
+            _surfaces[i] = (mon, surface, true);
+            _ = dirty;
+        }
+
+        _lastX = x;
+        _lastY = y;
+    }
+
+    public void ShowHint(string text, bool recognized, int x, int y)
+    {
+        _hintText = text;
+        _hintRecognized = recognized;
+        _hintX = x;
+        _hintY = y;
+        _hintDirty = true;
+    }
+
+    /// <summary>Called by the engine loop after draining its queue: uploads dirty surfaces at most every 12 ms.</summary>
+    public void Flush(bool force = false)
+    {
+        if (!_active) return;
+        var now = Environment.TickCount64;
+        if (!force && now - _lastPresent < PresentIntervalMs) return;
+        _lastPresent = now;
+        for (var i = 0; i < _surfaces.Count; i++)
+        {
+            var (mon, surface, dirty) = _surfaces[i];
+            if (!dirty) continue;
+            surface.Present();
+            _surfaces[i] = (mon, surface, false);
+        }
+
+        if (_hintDirty && _hintText is not null)
+        {
+            _hintDirty = false;
+            DrawHint();
+        }
+    }
+
+    public void End()
+    {
+        _active = false;
+        foreach (var (_, surface, _) in _surfaces)
+        {
+            surface.Hide();
+            surface.Release();
+        }
+
+        _hint?.Hide();
+        _hint?.Release();
+        _hintText = null;
+    }
+
+    public void Dispose()
+    {
+        foreach (var (_, s, _) in _surfaces) s.Dispose();
+        _surfaces.Clear();
+        _hint?.Dispose();
+    }
+
+    private void DrawHint()
+    {
+        _hint ??= new LayeredSurface();
+        var scale = Monitors.ScaleAt(_hintX, _hintY);
+        var fontPx = (int)Math.Round(14 * scale);
+        var pad = (int)Math.Round(6 * scale);
+        var font = Gdi32.CreateFontW(-fontPx, 0, 0, 0, Win32.FW_SEMIBOLD, 0, 0, 0, Win32.DEFAULT_CHARSET,
+            Win32.OUT_DEFAULT_PRECIS, Win32.CLIP_DEFAULT_PRECIS, Win32.CLEARTYPE_QUALITY, Win32.DEFAULT_PITCH, "Segoe UI");
+        try
+        {
+            // Measure with a scratch DC.
+            var screen = User32.GetDC(0);
+            var measureDc = Gdi32.CreateCompatibleDC(screen);
+            User32.ReleaseDC(0, screen);
+            var oldFont = Gdi32.SelectObject(measureDc, font);
+            var rc = new RECT();
+            User32.DrawTextW(measureDc, _hintText!, -1, &rc, Win32.DT_CALCRECT | Win32.DT_SINGLELINE | Win32.DT_NOPREFIX);
+            Gdi32.SelectObject(measureDc, oldFont);
+            Gdi32.DeleteDC(measureDc);
+
+            var w = rc.Width + (2 * pad);
+            var h = rc.Height + (2 * pad);
+            var offset = (int)Math.Round(18 * scale);
+            _hint.Allocate(_hintX + offset, _hintY + offset, w, h);
+            if (!_hint.HasBuffer) return;
+            var bg = _hintRecognized ? 0xFF1F3A2Bu : 0xFF3A2A1Fu;
+            new Span<uint>(_hint.Pixels, w * h).Fill(bg);
+            var dc = _hint.DeviceContext;
+            var old = Gdi32.SelectObject(dc, font);
+            Gdi32.SetBkMode(dc, Win32.TRANSPARENT);
+            Gdi32.SetTextColor(dc, _hintRecognized ? 0x00B4F0C8u : 0x0090C8F0u); // COLORREF is 0x00BBGGRR
+            var text = new RECT { Left = pad, Top = pad, Right = w - pad, Bottom = h - pad };
+            User32.DrawTextW(dc, _hintText!, -1, &text, Win32.DT_SINGLELINE | Win32.DT_NOPREFIX | Win32.DT_VCENTER);
+            Gdi32.SelectObject(dc, old);
+            Gdi32.GdiFlush();
+            // GDI leaves alpha at 0 where it drew; the box is opaque, so force alpha to 255.
+            var px = new Span<uint>(_hint.Pixels, w * h);
+            for (var i = 0; i < px.Length; i++) px[i] |= 0xFF000000;
+            _hint.Present();
+        }
+        finally
+        {
+            Gdi32.DeleteObject(font);
+        }
+    }
+}

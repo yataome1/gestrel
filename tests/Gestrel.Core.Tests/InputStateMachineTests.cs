@@ -1,0 +1,238 @@
+using Gestrel.Core.Input;
+using static Gestrel.Core.Input.EngineEventKind;
+using static Gestrel.Core.Input.HookDecision;
+
+namespace Gestrel.Core.Tests;
+
+public class InputStateMachineTests
+{
+    private readonly FakeEnvironment _env = new();
+    private readonly ListSink _sink = new();
+
+    private InputStateMachine Create(InputSettings? s = null) => new(_env, _sink, s);
+
+    private static List<HookDecision> Run(InputStateMachine sm, Script s) => s.Events.Select(e => sm.Process(e)).ToList();
+
+    [Fact]
+    [Trait("Req", "FR-01")]
+    public void Movement_beyond_threshold_starts_a_gesture_and_moves_pass_through()
+    {
+        var sm = Create();
+        var s = new Script().Down(MouseButton.Right, 100, 100).Wait(10).Move(105, 105).Wait(10).Move(100, 150).Wait(10).Move(100, 200).Up(MouseButton.Right, 100, 200);
+        var d = Run(sm, s);
+        Assert.Equal([Swallow, Pass, Pass, Pass, Swallow], d);
+        Assert.Equal([Pressed, GestureStarted, Point, Point, GestureEnded], _sink.Kinds.ToList());
+        Assert.Equal(100, _sink.Events[1].X); // gesture starts at the press point
+    }
+
+    [Fact]
+    [Trait("Req", "FR-01")]
+    public void Threshold_is_12_dip_scaled_by_monitor_dpi()
+    {
+        _env.Scale = 2.0; // 200%: 12 DIP = 24 px
+        var sm = Create();
+        Run(sm, new Script().Down(MouseButton.Right, 0, 0).Wait(5).Move(20, 0));
+        Assert.Equal(InputStateMachine.MouseState.Pressed, sm.State);
+        Run(sm, new Script().Wait(10).Move(25, 0));
+        Assert.Equal(InputStateMachine.MouseState.Drawing, sm.State);
+    }
+
+    [Theory]
+    [Trait("Req", "FR-01")]
+    [InlineData(MouseButton.Middle)]
+    [InlineData(MouseButton.X1)]
+    [InlineData(MouseButton.X2)]
+    public void Trigger_button_is_configurable_and_takes_effect_immediately(MouseButton trigger)
+    {
+        var sm = Create();
+        Assert.Equal(Pass, sm.Process(RawInput.Down(trigger, 0, 0, 1)));
+        sm.Process(RawInput.Up(trigger, 0, 0, 2));
+        sm.Settings = sm.Settings with { TriggerButton = trigger };
+        Assert.Equal(Swallow, sm.Process(RawInput.Down(trigger, 0, 0, 3)));
+    }
+
+    [Fact]
+    [Trait("Req", "FR-01")]
+    public void Trigger_modifiers_must_match_exactly()
+    {
+        var sm = Create(InputSettings.Default with { TriggerModifiers = Modifiers.Ctrl });
+        Assert.Equal(Pass, sm.Process(RawInput.Down(MouseButton.Right, 0, 0, 1)));
+        sm.Process(RawInput.Up(MouseButton.Right, 0, 0, 2));
+        Assert.Equal(Swallow, sm.Process(RawInput.Down(MouseButton.Right, 0, 0, 3, Modifiers.Ctrl)));
+    }
+
+    [Fact]
+    [Trait("Req", "FR-02")]
+    public void A_plain_click_is_swallowed_then_replayed_once()
+    {
+        var sm = Create();
+        var d = Run(sm, new Script().Down(MouseButton.Right, 10, 10).Wait(80).Move(12, 11).Up(MouseButton.Right, 12, 11));
+        Assert.Equal([Swallow, Pass, Swallow], d);
+        Assert.Equal([Pressed, ReplayClick], _sink.Kinds.ToList());
+        Assert.Equal(MouseButton.Right, _sink.Events[1].Button);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-02")]
+    public void One_thousand_clicks_produce_exactly_one_thousand_replays()
+    {
+        var sm = Create();
+        var s = new Script();
+        for (var i = 0; i < 1000; i++) s.Down(MouseButton.Right, i, i).Wait(30).Up(MouseButton.Right, i, i).Wait(50);
+        Run(sm, s);
+        Assert.Equal(1000, _sink.Events.Count(e => e.Kind == ReplayClick));
+        Assert.Equal(1000, _sink.Events.Count(e => e.Kind == Pressed));
+        Assert.Equal(2000, _sink.Events.Count);
+        Assert.Equal(InputStateMachine.MouseState.Idle, sm.State);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-02")]
+    public void Injected_replay_events_are_not_reprocessed()
+    {
+        var sm = Create();
+        Run(sm, new Script().Down(MouseButton.Right, 0, 0).Up(MouseButton.Right, 0, 0));
+        // The replayed click comes back through the hook tagged as ours.
+        Assert.Equal(Pass, sm.Process(RawInput.Down(MouseButton.Right, 0, 0, 2000, o: EventOrigin.InjectedBySelf)));
+        Assert.Equal(Pass, sm.Process(RawInput.Up(MouseButton.Right, 0, 0, 2001, EventOrigin.InjectedBySelf)));
+        Assert.Equal(2, _sink.Events.Count);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-03")]
+    public void Hold_still_then_move_is_a_native_drag()
+    {
+        var sm = Create();
+        var d = Run(sm, new Script().Down(MouseButton.Right, 0, 0).Wait(600).Move(40, 0).Wait(10).Move(80, 0).Up(MouseButton.Right, 80, 0));
+        Assert.Equal([Swallow, Pass, Pass, Pass], d);
+        Assert.Equal([Pressed, ReplayDown], _sink.Kinds.ToList());
+        Assert.Equal(InputStateMachine.MouseState.Idle, sm.State);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-03")]
+    public void Hold_timeout_is_configurable()
+    {
+        var sm = Create(InputSettings.Default with { HoldTimeoutMs = 1500 });
+        Run(sm, new Script().Down(MouseButton.Right, 0, 0).Wait(600).Move(40, 0));
+        Assert.Equal(InputStateMachine.MouseState.Drawing, sm.State);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-04")]
+    public void Escape_cancels_without_action_or_replay()
+    {
+        var sm = Create();
+        var s = new Script().Down(MouseButton.Right, 0, 0).Drag(0, 0, 0, 100).Key(true, VirtualKeys.Escape).Key(false, VirtualKeys.Escape).Drag(0, 100, 50, 100).Up(MouseButton.Right, 50, 100);
+        var d = Run(sm, s);
+        Assert.Equal(Swallow, d[^1]);
+        Assert.Contains(GestureCancelled, _sink.Kinds);
+        Assert.DoesNotContain(GestureEnded, _sink.Kinds);
+        Assert.DoesNotContain(ReplayClick, _sink.Kinds);
+        Assert.Equal(4, d.Count(x => x == Swallow)); // trigger down, Esc down, Esc up, trigger up
+    }
+
+    [Fact]
+    [Trait("Req", "FR-04")]
+    public void Another_button_cancels_and_both_its_press_and_release_are_swallowed()
+    {
+        var sm = Create();
+        var s = new Script().Down(MouseButton.Right, 0, 0).Drag(0, 0, 100, 0).Down(MouseButton.Left, 100, 0).Up(MouseButton.Left, 100, 0).Up(MouseButton.Right, 100, 0);
+        var d = Run(sm, s);
+        Assert.Equal([Swallow, Swallow, Swallow], d.TakeLast(3).ToList());
+        Assert.Contains(GestureCancelled, _sink.Kinds);
+        Assert.DoesNotContain(GestureEnded, _sink.Kinds);
+        Assert.DoesNotContain(ReplayClick, _sink.Kinds);
+        Assert.Equal(InputStateMachine.MouseState.Idle, sm.State);
+        // Next left click is untouched.
+        Assert.Equal(Pass, sm.Process(RawInput.Down(MouseButton.Left, 0, 0, 9999)));
+        Assert.Equal(Pass, sm.Process(RawInput.Up(MouseButton.Left, 0, 0, 9999)));
+    }
+
+    [Fact]
+    [Trait("Req", "FR-06")]
+    public void Touch_pen_and_foreign_injected_events_never_trigger()
+    {
+        var sm = Create();
+        foreach (var origin in new[] { EventOrigin.TouchOrPen, EventOrigin.InjectedByOther, EventOrigin.InjectedBySelf })
+        {
+            Assert.Equal(Pass, sm.Process(RawInput.Down(MouseButton.Right, 0, 0, 1, o: origin)));
+            Assert.Equal(Pass, sm.Process(RawInput.Move(100, 100, 2, origin)));
+            Assert.Equal(Pass, sm.Process(RawInput.Up(MouseButton.Right, 100, 100, 3, origin)));
+        }
+
+        Assert.Empty(_sink.Events);
+    }
+
+    [Theory]
+    [Trait("Req", "FR-23")]
+    [Trait("Req", "FR-24")]
+    [Trait("Req", "FR-25")]
+    [InlineData(TargetVerdict.Disabled)]
+    [InlineData(TargetVerdict.Paused)]
+    [InlineData(TargetVerdict.Fullscreen)]
+    public void Disabled_paused_or_fullscreen_targets_behave_as_if_not_installed(TargetVerdict verdict)
+    {
+        _env.Verdict = verdict;
+        var sm = Create();
+        var d = Run(sm, new Script().Down(MouseButton.Right, 0, 0).Drag(0, 0, 0, 100).Up(MouseButton.Right, 0, 100));
+        Assert.All(d, x => Assert.Equal(Pass, x));
+        Assert.Empty(_sink.Events);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-26")]
+    public void Elevated_target_passes_through_and_reports_it()
+    {
+        _env.Verdict = TargetVerdict.Elevated;
+        var sm = Create();
+        var d = Run(sm, new Script().Down(MouseButton.Right, 0, 0).Up(MouseButton.Right, 0, 0));
+        Assert.All(d, x => Assert.Equal(Pass, x));
+        Assert.Equal([TargetBlocked], _sink.Kinds.ToList());
+    }
+
+    [Fact]
+    public void Chord_with_another_button_while_pressed_replays_both_in_order()
+    {
+        var sm = Create();
+        var d = Run(sm, new Script().Down(MouseButton.Right, 0, 0).Down(MouseButton.Left, 0, 0).Up(MouseButton.Left, 0, 0).Up(MouseButton.Right, 0, 0));
+        Assert.Equal([Swallow, Swallow, Pass, Pass], d);
+        Assert.Equal([Pressed, ReplayDown, ReplayDown], _sink.Kinds.ToList());
+        Assert.Equal(MouseButton.Right, _sink.Events[1].Button);
+        Assert.Equal(MouseButton.Left, _sink.Events[2].Button);
+    }
+
+    [Fact]
+    [Trait("Req", "NFR-02")]
+    public void Watchdog_reset_drops_a_stuck_gesture()
+    {
+        var sm = Create();
+        Run(sm, new Script().Down(MouseButton.Right, 0, 0).Drag(0, 0, 0, 100));
+        sm.RequestReset();
+        sm.Process(RawInput.Move(0, 101, 5000));
+        Assert.Equal(InputStateMachine.MouseState.Idle, sm.State);
+        Assert.Equal(GestureCancelled, _sink.Events[^1].Kind);
+    }
+
+    [Fact]
+    [Trait("Req", "NFR-01")]
+    public void Processing_events_allocates_nothing()
+    {
+        var sink = new RingBufferSink(1 << 16);
+        var sm = new InputStateMachine(_env, sink);
+        var s = new Script();
+        for (var i = 0; i < 200; i++)
+        {
+            s.Down(MouseButton.Right, 0, 0).Drag(0, 0, 0, 100, 20).Up(MouseButton.Right, 0, 100);
+            s.Down(MouseButton.Right, 0, 0).Up(MouseButton.Right, 0, 0);
+            s.Tap(0x41);
+        }
+
+        var events = s.Events.ToArray();
+        foreach (var e in events.Take(50)) sm.Process(e); // JIT warm-up
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        foreach (var e in events) sm.Process(e);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(0L, allocated);
+    }
+}

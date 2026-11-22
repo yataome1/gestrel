@@ -1,0 +1,26 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CA1707;CA1861;CA2007;CA1825;CA1063</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(UseXunitShim)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <IsTestProject>false</IsTestProject>
+    <DefineConstants>$(DefineConstants);XUNIT_SHIM</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseXunitShim)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../tools/XunitShim/XunitShim.csproj" />
+    <Compile Include="$(MSBuildThisFileDirectory)../tools/XunitShim/ShimMain.cs" Link="ShimMain.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseXunitShim)' != 'true'">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

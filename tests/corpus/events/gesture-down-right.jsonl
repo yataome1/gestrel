@@ -1,0 +1,14 @@
+# FR-01 / FR-20: an L-shaped gesture (down, then right) closes the window under the start point
+{"t":2000,"k":"down","b":"right","x":500,"y":300,"expect":"swallow"}
+{"t":2008,"k":"move","x":500,"y":315,"expect":"pass"}
+{"t":2016,"k":"move","x":501,"y":340,"expect":"pass"}
+{"t":2024,"k":"move","x":501,"y":370,"expect":"pass"}
+{"t":2032,"k":"move","x":502,"y":400,"expect":"pass"}
+{"t":2040,"k":"move","x":502,"y":430,"expect":"pass"}
+{"t":2048,"k":"move","x":503,"y":450,"expect":"pass"}
+{"t":2056,"k":"move","x":530,"y":451,"expect":"pass"}
+{"t":2064,"k":"move","x":560,"y":452,"expect":"pass"}
+{"t":2072,"k":"move","x":590,"y":452,"expect":"pass"}
+{"t":2080,"k":"move","x":620,"y":453,"expect":"pass"}
+{"t":2088,"k":"move","x":650,"y":453,"expect":"pass"}
+{"t":2096,"k":"up","b":"right","x":650,"y":453,"expect":"swallow"}

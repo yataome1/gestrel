@@ -1,0 +1,7 @@
+# FR-02: a plain right click is swallowed, then replayed as one click
+{"t":1000,"k":"down","b":"right","x":400,"y":300,"expect":"swallow"}
+{"t":1040,"k":"move","x":403,"y":302,"expect":"pass"}
+{"t":1090,"k":"up","b":"right","x":403,"y":302,"expect":"swallow"}
+# FR-06: our own replayed click passes untouched
+{"t":1091,"k":"down","b":"right","x":403,"y":302,"o":"self","expect":"pass"}
+{"t":1092,"k":"up","b":"right","x":403,"y":302,"o":"self","expect":"pass"}

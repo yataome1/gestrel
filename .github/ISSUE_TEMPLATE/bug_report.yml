@@ -1,0 +1,61 @@
+name: Bug report / 缺陷报告
+description: Something doesn't work as specified. / 行为不符合规范
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected / 现象与期望
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Gestrel version and architecture / 版本与架构
+      placeholder: 0.9.0 x64
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version / 系统版本
+      placeholder: Windows 11 24H2 (26100.2314)
+    validations:
+      required: true
+  - type: input
+    id: dpi
+    attributes:
+      label: Monitors and scaling / 显示器与缩放
+      placeholder: 2 monitors, 150% + 100%
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Target program / 目标程序
+      placeholder: chrome.exe 131
+    validations:
+      required: true
+  - type: dropdown
+    id: elevated
+    attributes:
+      label: Elevation / 是否提权
+      options:
+        - Neither is elevated / 都未提权
+        - Target is elevated / 目标程序以管理员运行
+        - Gestrel is elevated / Gestrel 以管理员运行
+    validations:
+      required: true
+  - type: textarea
+    id: diag
+    attributes:
+      label: Diagnostics package / 诊断包
+      description: Tray → Export diagnostics, then attach the zip. It contains no strokes or window titles. / 托盘 → 导出诊断包，附上 zip（不含轨迹和窗口标题）
+    validations:
+      required: true

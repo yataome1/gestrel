@@ -1,0 +1,16 @@
+# FR-03: hold still > 500 ms, then move: native right-drag is handed back to the application
+{"t":3000,"k":"down","b":"right","x":100,"y":100,"expect":"swallow"}
+{"t":3600,"k":"move","x":140,"y":100,"expect":"pass"}
+{"t":3620,"k":"move","x":200,"y":110,"expect":"pass"}
+{"t":3700,"k":"up","b":"right","x":200,"y":110,"expect":"pass"}
+# FR-04: another button while drawing cancels; its press and release are swallowed, nothing runs
+{"t":4000,"k":"down","b":"right","x":100,"y":100,"expect":"swallow"}
+{"t":4010,"k":"move","x":100,"y":140,"expect":"pass"}
+{"t":4020,"k":"move","x":100,"y":200,"expect":"pass"}
+{"t":4030,"k":"down","b":"left","x":100,"y":200,"expect":"swallow"}
+{"t":4060,"k":"up","b":"left","x":100,"y":200,"expect":"swallow"}
+{"t":4090,"k":"up","b":"right","x":100,"y":200,"expect":"swallow"}
+# FR-06: touch-generated mouse input never starts a gesture
+{"t":5000,"k":"down","b":"right","x":10,"y":10,"o":"touch","expect":"pass"}
+{"t":5010,"k":"move","x":10,"y":90,"o":"touch","expect":"pass"}
+{"t":5020,"k":"up","b":"right","x":10,"y":90,"o":"touch","expect":"pass"}

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Offline stand-in for xUnit used ONLY when NuGet is unreachable (build with -p:UseXunitShim=true).
+    It implements the subset of the xUnit API the Gestrel tests use plus a reflection runner,
+    so the exact same test sources run without packages. CI always uses the real xUnit.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Xunit</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>
