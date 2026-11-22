@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         rid: [win-x64, win-arm64]
     runs-on: ${{ matrix.rid == 'win-arm64' && 'windows-11-arm' || 'windows-latest' }}
@@ -54,7 +55,9 @@ jobs:
       - name: Checksums
         shell: pwsh
         run: Get-ChildItem Gestrel-*.zip, Gestrel-*.exe | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Out-File -Encoding ascii "SHA256SUMS-${{ matrix.rid }}.txt"
+      # Artifact attestations need a public repository (or GitHub Enterprise Cloud).
       - uses: actions/attest-build-provenance@v2
+        if: ${{ !github.event.repository.private }}
         with:
           subject-path: 'Gestrel-*'
       - uses: actions/upload-artifact@v4
@@ -78,4 +81,4 @@ jobs:
         run: |
           prerelease=""
           case "${GITHUB_REF_NAME}" in v0.*) prerelease="--prerelease";; esac
-          gh release create "${GITHUB_REF_NAME}" dist/* --draft $prerelease --repo "${GITHUB_REPOSITORY}" --title "Gestrel ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md. Verify downloads with SHA256SUMS and gh attestation verify."
+          gh release create "${GITHUB_REF_NAME}" dist/* --draft $prerelease --repo "${GITHUB_REPOSITORY}" --title "Gestrel ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md. Verify downloads with SHA256SUMS (and gh attestation verify once the repository is public)."
