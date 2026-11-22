@@ -42,7 +42,7 @@ LicenseFile=..\..\LICENSE
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
-Name: "zh"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "zh"; MessagesFile: "ChineseSimplified.isl"
 
 [Tasks]
 Name: "autostart"; Description: "{cm:AutoStartProgram,Gestrel}"; GroupDescription: "{cm:AdditionalIcons}"
