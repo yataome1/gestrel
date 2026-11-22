@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/gestrel/gestrel/main/schemas/config.v1.schema.json",
+  "$id": "https://raw.githubusercontent.com/yataome1/gestrel/main/schemas/config.v1.schema.json",
   "title": "Gestrel configuration, version 1",
   "type": "object",
   "required": ["version"],

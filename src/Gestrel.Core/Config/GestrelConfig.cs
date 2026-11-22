@@ -10,7 +10,7 @@ public sealed class GestrelConfig
 
     [JsonPropertyName("$schema")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? Schema { get; set; } = "https://raw.githubusercontent.com/gestrel/gestrel/main/schemas/config.v1.schema.json";
+    public string? Schema { get; set; } = "https://raw.githubusercontent.com/yataome1/gestrel/main/schemas/config.v1.schema.json";
 
     public int Version { get; set; } = CurrentVersion;
 

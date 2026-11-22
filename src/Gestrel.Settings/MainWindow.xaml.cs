@@ -10,8 +10,8 @@ using Gestrel.Core.Input;
 using Gestrel.Core.Localization;
 using Gestrel.Core.Recognition;
 using Microsoft.Win32;
-using WpfKey = System.Windows.Input.Key;
 using MouseButton = Gestrel.Core.Input.MouseButton;
+using WpfKey = System.Windows.Input.Key;
 
 namespace Gestrel.Settings;
 
