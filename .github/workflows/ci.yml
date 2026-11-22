@@ -39,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           dotnet run --project tools/Gestrel.Replay -c Release --no-build -- export-builtins TestResults/builtins.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results
