@@ -7,6 +7,13 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 ### Changed
 
 - New icon set (design 02, origami kestrel): application, configuration-file, and three tray states.
+- Settings UI now uses software rendering, compact workstation GC (`System.GC.ConserveMemory`), and frozen drawing resources to reduce memory footprint.
+- CI skips CodeQL analysis on private repositories and updates GitHub Actions versions.
+
+### Fixed
+
+- Settings UI now switches language immediately upon saving (FR-43), instead of keeping the previous language until restart.
+- Daemon configuration hot-reload now reliably detects atomic `config.json` replacements, immediately updates the tray tooltip language, and shows the reloaded notification (FR-40, FR-43).
 
 ## [0.9.0] - 2026-11-22
 

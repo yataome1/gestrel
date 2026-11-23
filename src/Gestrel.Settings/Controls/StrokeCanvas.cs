@@ -125,6 +125,22 @@ public sealed class GestureThumb : FrameworkElement
 
     protected override Size MeasureOverride(Size availableSize) => new(double.IsInfinity(Width) || double.IsNaN(Width) ? 48 : Width, double.IsNaN(Height) ? 48 : Height);
 
+    private static Color s_penColor;
+    private static Pen? s_pen;
+
+    private static Pen AccentPen()
+    {
+        var color = SystemColors.AccentColor;
+        if (s_pen is not null && s_penColor == color) return s_pen;
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        var pen = new Pen(brush, 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        pen.Freeze();
+        s_penColor = color;
+        s_pen = pen;
+        return pen;
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         var dc = drawingContext;
@@ -144,7 +160,6 @@ public sealed class GestureThumb : FrameworkElement
         var ox = pad + ((w - ((maxX - minX) * k)) / 2);
         var oy = pad + ((h - ((maxY - minY) * k)) / 2);
         Point P(int i) => new(ox + ((s[i] - minX) * k), oy + ((s[i + 1] - minY) * k));
-        var pen = new Pen(SystemColors.AccentColorBrush, 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
         var geo = new StreamGeometry();
         using (var ctx = geo.Open())
         {
@@ -153,7 +168,7 @@ public sealed class GestureThumb : FrameworkElement
         }
 
         geo.Freeze();
-        dc.DrawGeometry(null, pen, geo);
+        dc.DrawGeometry(null, AccentPen(), geo);
         dc.DrawEllipse(Brushes.OrangeRed, null, P(0), 3.5, 3.5);
     }
 }

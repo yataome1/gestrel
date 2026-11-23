@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using Gestrel.Core.Config;
 using Gestrel.Core.Localization;
 
@@ -13,6 +15,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         base.OnStartup(e);
         var args = e.Args;
         for (var i = 0; i < args.Length; i++)
