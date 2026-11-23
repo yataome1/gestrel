@@ -142,11 +142,48 @@ public partial class MainWindow : Window
             else MessageBox.Show(this, err, Loc.T("S.Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
+        ApplyLanguage();
         _dirty = false;
         var warnings = issues.Where(i => !i.IsError).ToList();
         SetStatus(warnings.Count == 0 ? Loc.T("S.Saved") : Loc.T("S.Saved") + "  ⚠ " + string.Join(" | ", warnings.Take(3)));
         RefreshBackups();
         return true;
+    }
+
+    private void ApplyLanguage()
+    {
+        var previous = Loc.Language;
+        Loc.SetLanguage(_config.Settings.Language);
+        if (Loc.Language == previous) return;
+
+        var wasLoading = _loading;
+        _loading = true;
+        try
+        {
+            LearnCanvas.Placeholder = Loc.T("S.Gestures.AddSample");
+            TestCanvas.Placeholder = Loc.T("S.Gestures.Test");
+            RefreshLanguageOptions();
+            RefreshRules(RuleList.SelectedIndex);
+            RefreshHotkeyScopes(HotkeyScope.SelectedIndex);
+            UpdatePendingStatus();
+            TestResult.Text = "";
+        }
+        finally
+        {
+            _loading = wasLoading;
+        }
+    }
+
+    private void RefreshLanguageOptions()
+    {
+        var items = new[]
+        {
+            new LanguageItem("auto", Loc.T("Lang.auto")),
+            new LanguageItem("zh-CN", Loc.T("Lang.zh-CN")),
+            new LanguageItem("en", Loc.T("Lang.en")),
+        };
+        LanguageBox.ItemsSource = items;
+        LanguageBox.SelectedItem = items.FirstOrDefault(l => l.Code == _config.Settings.Language);
     }
 
     private void Revert_Click(object sender, RoutedEventArgs e)
@@ -155,6 +192,7 @@ public partial class MainWindow : Window
         if (r.Config is null) return;
         _config = r.Config;
         _dirty = false;
+        ApplyLanguage();
         LoadAll();
         SetStatus("");
     }
@@ -650,9 +688,15 @@ public partial class MainWindow : Window
 
     private void UpdateSwatch()
     {
-        TrailSwatch.Background = ColorUtil.TryParse(TrailColor.Text.Trim(), out var argb)
-            ? new SolidColorBrush(Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb))
-            : Brushes.Transparent;
+        if (!ColorUtil.TryParse(TrailColor.Text.Trim(), out var argb))
+        {
+            TrailSwatch.Background = Brushes.Transparent;
+            return;
+        }
+
+        var brush = new SolidColorBrush(Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb));
+        brush.Freeze();
+        TrailSwatch.Background = brush;
     }
 
     // ------------------------------------------------------------------ import / export (FR-41, FR-33)

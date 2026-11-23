@@ -195,4 +195,28 @@ public class LocalizationTests
         Loc.SetLanguage("en");
         Assert.Equal("Not recognized", Loc.T("Hint.Unrecognized"));
     }
+
+    [Fact]
+    [Trait("Req", "FR-43")]
+    public void SetLanguage_notifies_listeners_and_switches_strings()
+    {
+        var notifications = 0;
+        void OnChanged() => notifications++;
+        Loc.Changed += OnChanged;
+        try
+        {
+            Loc.SetLanguage("zh-CN");
+            Assert.Equal("zh-CN", Loc.Language);
+            Assert.Equal("Gestrel 设置", Loc.T("S.Title"));
+
+            Loc.SetLanguage("en");
+            Assert.Equal("en", Loc.Language);
+            Assert.Equal("Gestrel Settings", Loc.T("S.Title"));
+            Assert.Equal(2, notifications);
+        }
+        finally
+        {
+            Loc.Changed -= OnChanged;
+        }
+    }
 }

@@ -228,16 +228,23 @@ internal sealed class DaemonApp : IDisposable
 
     private void WatchConfig()
     {
-        _watcher = new FileSystemWatcher(_store.Directory, ConfigStore.FileName)
+        // Watch all files in the config directory and filter by name so atomic File.Move
+        // replacements (config.json.tmp -> config.json) are always caught on Windows.
+        _watcher = new FileSystemWatcher(_store.Directory, "*")
         {
             NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.CreationTime,
             EnableRaisingEvents = true,
         };
         _reloadDebounce = new Timer(_ => _tray.Invoke(Reload));
-        FileSystemEventHandler onChange = (_, _) => _reloadDebounce.Change(300, Timeout.Infinite);
-        _watcher.Changed += onChange;
-        _watcher.Created += onChange;
-        _watcher.Renamed += (_, _) => _reloadDebounce.Change(300, Timeout.Infinite);
+        void ScheduleIfConfig(string? name)
+        {
+            if (string.Equals(name, ConfigStore.FileName, StringComparison.OrdinalIgnoreCase))
+                _reloadDebounce.Change(300, Timeout.Infinite);
+        }
+
+        _watcher.Changed += (_, e) => ScheduleIfConfig(e.Name);
+        _watcher.Created += (_, e) => ScheduleIfConfig(e.Name);
+        _watcher.Renamed += (_, e) => ScheduleIfConfig(e.Name);
     }
 
     /// <summary>FR-40: hot reload; on error keep the previous valid config and report the line.</summary>
@@ -273,6 +280,8 @@ internal sealed class DaemonApp : IDisposable
         _engine.Overlay.Apply(cfg.Settings.Trail);
         _hooks.SetKeyboard(ec.Rules.HasAnyHotkeys);
         ApplySideEffects(cfg);
+        UpdateTrayState();
+        _notifier.Info(Loc.T("App.Name"), Loc.T("Notify.ConfigReloaded"));
         Log.Info($"config reloaded (gestures={cfg.Gestures.Count}, apps={cfg.Apps.Count}, warnings={r.Warnings.Count()})");
     }
 
