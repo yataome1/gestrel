@@ -243,7 +243,7 @@ public partial class LearningWindow : Window
     private void Reinforce_Click(object sender, RoutedEventArgs e)
     {
         if (_lastStroke is null || ReinforceTarget.SelectedItem is not GestureItem target) return;
-        target.Def.Samples.Add(_lastStroke);
+        target.Def.Samples.Add((double[])_lastStroke.Clone());
         _onConfigMutated(target.Name);
         RefreshGestureList(target.Name);
         FeedbackText.Text = Loc.T("S.Learn.Reinforced", target.Name, target.Def.Samples.Count);

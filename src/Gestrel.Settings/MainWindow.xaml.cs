@@ -44,9 +44,11 @@ public sealed record BindingItem(GestureBinding Binding, double[]? Sample, strin
 
 public sealed record DisabledRuleItem(DisabledAppRule Rule, string TargetLabel, string Pattern, bool Fuzzy)
 {
+    private static readonly char[] s_parenSeparators = ['（', '('];
+
     public Visibility FuzzyVisibility => Fuzzy ? Visibility.Visible : Visibility.Collapsed;
 
-    public string FuzzyLabel => Loc.T("S.Rules.Fuzzy").Split('（', '(')[0].Trim();
+    public string FuzzyLabel => Loc.T("S.Rules.Fuzzy").Split(s_parenSeparators)[0].Trim();
 }
 
 /// <summary>

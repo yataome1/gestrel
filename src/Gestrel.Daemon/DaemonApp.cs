@@ -52,7 +52,7 @@ internal sealed class DaemonApp : IDisposable
     {
         _options = options;
         _log = log;
-        _store = new ConfigStore(options.ConfigDir);
+        _store = new ConfigStore(options.ConfigDir ?? ConfigStore.DefaultDirectory(options.Dev));
     }
 
     /// <summary>NFR-03: crash path. Remove the mouse hook first.</summary>
