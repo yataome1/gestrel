@@ -153,7 +153,7 @@ public partial class ActionsEditor : UserControl
             return IntPtr.Zero;
         }
 
-        if (msg == WmSysCommand && (((int)wParam) & 0xFFF0) == ScKeyMenu)
+        if (msg == WmSysCommand && (wParam.ToInt64() & 0xFFF0) == ScKeyMenu)
         {
             handled = true;
             return IntPtr.Zero;
@@ -162,7 +162,7 @@ public partial class ActionsEditor : UserControl
         if (msg is not (WmKeyDown or WmSysKeyDown))
             return IntPtr.Zero;
 
-        var vk = (int)wParam;
+        var vk = (int)(wParam.ToInt64() & 0xFFFF);
         if (VirtualKeys.IsModifier(vk))
         {
             if (msg == WmSysKeyDown) handled = true;

@@ -65,7 +65,16 @@ public partial class AddBindingWindow : Window
         UpdateState();
     }
 
-    private void GesturePickerList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateState();
+    private void GesturePickerList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SelectedGesture is { IsAvailable: false })
+        {
+            GesturePickerList.SelectedItem = null;
+            return;
+        }
+
+        UpdateState();
+    }
 
     private void UpdateState()
     {

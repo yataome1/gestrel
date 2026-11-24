@@ -177,7 +177,7 @@ public sealed class GestureThumb : FrameworkElement
 
     public GestureKind Kind
     {
-        get => (GestureKind)GetValue(KindProperty);
+        get => GetValue(KindProperty) is GestureKind kind ? kind : GestureKind.Stroke;
         set => SetValue(KindProperty, value);
     }
 
