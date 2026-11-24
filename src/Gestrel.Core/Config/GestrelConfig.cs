@@ -86,6 +86,14 @@ public sealed class RecognitionSettings
     public double RotationToleranceDegrees { get; set; } = 10;
 }
 
+/// <summary>Distinguishes drawn single-stroke gestures from button-chord rocker gestures (FR-07).</summary>
+[JsonConverter(typeof(CamelCaseEnumConverter<GestureKind>))]
+public enum GestureKind : byte
+{
+    Stroke = 0,
+    Rocker = 1,
+}
+
 public sealed class GestureDefinition
 {
     public string Name { get; set; } = "";
@@ -94,7 +102,11 @@ public sealed class GestureDefinition
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool BuiltIn { get; set; }
 
-    /// <summary>Each sample is a flat array [x0,y0,x1,y1,...] normalised into a 100×100 box.</summary>
+    /// <summary>Stroke (default) or Rocker button chord (FR-07).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public GestureKind Kind { get; set; } = GestureKind.Stroke;
+
+    /// <summary>Each sample is a flat array [x0,y0,x1,y1,...] normalised into a 100×100 box. Empty for rocker gestures.</summary>
     public List<double[]> Samples { get; set; } = new();
 }
 

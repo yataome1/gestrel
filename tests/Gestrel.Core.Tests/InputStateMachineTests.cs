@@ -198,6 +198,42 @@ public class InputStateMachineTests
     }
 
     [Fact]
+    [Trait("Req", "FR-07")]
+    public void Right_hold_plus_left_click_triggers_rocker_and_swallows_all_clicks()
+    {
+        var sm = Create(InputSettings.Default with { RockerLeftEnabled = true });
+        var s = new Script()
+            .Down(MouseButton.Right, 100, 100)
+            .Down(MouseButton.Left, 100, 100)
+            .Up(MouseButton.Left, 100, 100)
+            .Down(MouseButton.Left, 100, 100)
+            .Up(MouseButton.Left, 100, 100)
+            .Up(MouseButton.Right, 100, 100);
+        var d = Run(sm, s);
+
+        Assert.All(d, x => Assert.Equal(Swallow, x));
+        Assert.Equal([Pressed, RockerTriggered, RockerTriggered], _sink.Kinds.ToList());
+        Assert.Equal(InputStateMachine.MouseState.Idle, sm.State);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-07")]
+    public void Rocker_swallows_left_release_even_when_right_is_released_first()
+    {
+        var sm = Create(InputSettings.Default with { RockerLeftEnabled = true });
+        var s = new Script()
+            .Down(MouseButton.Right, 100, 100)
+            .Down(MouseButton.Left, 100, 100)
+            .Up(MouseButton.Right, 100, 100)
+            .Up(MouseButton.Left, 100, 100);
+        var d = Run(sm, s);
+
+        Assert.All(d, x => Assert.Equal(Swallow, x));
+        Assert.Equal([Pressed, RockerTriggered], _sink.Kinds.ToList());
+        Assert.Equal(InputStateMachine.MouseState.Idle, sm.State);
+    }
+
+    [Fact]
     [Trait("Req", "NFR-02")]
     public void Watchdog_reset_drops_a_stuck_gesture()
     {

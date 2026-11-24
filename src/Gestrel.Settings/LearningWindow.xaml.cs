@@ -104,7 +104,10 @@ public partial class LearningWindow : Window
 
     private void RefreshGestureList(string? selectName)
     {
-        var items = _config.Gestures.Select(g => new GestureItem(g)).ToList();
+        var items = _config.Gestures
+            .Where(g => g.Kind == GestureKind.Stroke)
+            .Select(g => new GestureItem(g))
+            .ToList();
         ReinforceTarget.ItemsSource = items;
         ReinforceTarget.SelectedItem = items.FirstOrDefault(i => i.Name == selectName) ?? items.FirstOrDefault();
     }
@@ -342,7 +345,9 @@ public partial class LearningWindow : Window
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     private Recognizer BuildRecognizer() => Recognizer.FromSamples(
-        _config.Gestures.Select(g => (g.Name, g.Samples.Select(s => (IReadOnlyList<Point2>)StrokeMath.FromFlat(s)))),
+        _config.Gestures
+            .Where(g => g.Kind == GestureKind.Stroke && g.Samples.Count > 0)
+            .Select(g => (g.Name, g.Samples.Select(s => (IReadOnlyList<Point2>)StrokeMath.FromFlat(s)))),
         new RecognizerOptions
         {
             MinScore = _config.Settings.Recognition.MinScore,

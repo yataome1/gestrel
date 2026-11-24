@@ -28,6 +28,8 @@
                   <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="8,4"
                           Content="{l:T S.Rules.Presets}" Click="Presets_Click" Tag="{Binding}" />
                   <TextBox IsReadOnly="True" Text="{Binding Keys, Mode=OneWay}"
+                           GotKeyboardFocus="KeyRecorder_GotFocus"
+                           LostKeyboardFocus="KeyRecorder_LostFocus"
                            PreviewKeyDown="KeyRecorder_PreviewKeyDown" Tag="{Binding}"
                            ToolTip="{l:T S.Rules.KeysPlaceholder}" />
                 </DockPanel>

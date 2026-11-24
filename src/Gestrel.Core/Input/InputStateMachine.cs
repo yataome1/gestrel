@@ -36,6 +36,7 @@ public sealed class InputStateMachine
         Drawing,
         Cancelled,
         PassThrough,
+        Chorded,
     }
 
     public MouseState State => _state;
@@ -108,10 +109,25 @@ public sealed class InputStateMachine
                 }
 
             case MouseState.Pressed:
+                if (_settings.RockerLeftEnabled && _active == MouseButton.Right && e.Button == MouseButton.Left)
+                {
+                    // FR-07: Right held + Left pressed → trigger built-in Right+Left rocker gesture.
+                    Suppress(e.Button);
+                    _state = MouseState.Chorded;
+                    _sink.Post(new EngineEvent(EngineEventKind.RockerTriggered, e.Button, e.X, e.Y, e.Time));
+                    return HookDecision.Swallow;
+                }
+
                 // Another button while the trigger is held: hand both to the application in order.
                 _sink.Post(new EngineEvent(EngineEventKind.ReplayDown, _active, e.X, e.Y, e.Time));
                 _sink.Post(new EngineEvent(EngineEventKind.ReplayDown, e.Button, e.X, e.Y, e.Time));
                 _state = MouseState.PassThrough;
+                return HookDecision.Swallow;
+
+            case MouseState.Chorded:
+                Suppress(e.Button);
+                if (_settings.RockerLeftEnabled && _active == MouseButton.Right && e.Button == MouseButton.Left)
+                    _sink.Post(new EngineEvent(EngineEventKind.RockerTriggered, e.Button, e.X, e.Y, e.Time));
                 return HookDecision.Swallow;
 
             case MouseState.Drawing:
@@ -146,6 +162,7 @@ public sealed class InputStateMachine
                     _sink.Post(new EngineEvent(EngineEventKind.GestureEnded, _active, e.X, e.Y, e.Time));
                     return HookDecision.Swallow;
                 case MouseState.Cancelled:
+                case MouseState.Chorded:
                     _state = MouseState.Idle;
                     return HookDecision.Swallow;
                 case MouseState.PassThrough:

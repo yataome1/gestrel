@@ -162,9 +162,10 @@ public sealed class ConfigTests : IDisposable
 
         var loaded = store.Load();
         Assert.True(loaded.Success);
-        Assert.Equal(BuiltInGestures.Create().Count + 1, loaded.Config!.Gestures.Count);
+        Assert.Equal(BuiltInGestures.Create().Count + 2, loaded.Config!.Gestures.Count);
         Assert.Contains(loaded.Config.Gestures, g => g.Name == "MyCustom" && !g.BuiltIn);
         Assert.Contains(loaded.Config.Gestures, g => g.Name == "/ Up" && g.BuiltIn);
+        Assert.Contains(loaded.Config.Gestures, g => g.Name == BuiltInGestures.RockerLeftName && g.BuiltIn && g.Kind == GestureKind.Rocker);
     }
 
     [Fact]

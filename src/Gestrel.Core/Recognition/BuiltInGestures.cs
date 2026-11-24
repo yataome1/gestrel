@@ -11,13 +11,17 @@ namespace Gestrel.Core.Recognition;
 /// </summary>
 public static class BuiltInGestures
 {
+    /// <summary>FR-07: built-in button-chord rocker gesture (hold Right mouse button, click Left).</summary>
+    public const string RockerLeftName = "Right+Left";
+
     private static readonly Lazy<IReadOnlyList<(string Name, IReadOnlyList<Point2[]> Samples)>> s_all = new(Build);
     private static readonly Lazy<Dictionary<string, IReadOnlyList<Point2[]>>> s_byName = new(() =>
         s_all.Value.ToDictionary(g => g.Name, g => g.Samples, StringComparer.Ordinal));
 
     public static IReadOnlyList<(string Name, IReadOnlyList<Point2[]> Samples)> Create() => s_all.Value;
 
-    public static bool IsBuiltIn(string name) => s_byName.Value.ContainsKey(name);
+    public static bool IsBuiltIn(string name) =>
+        s_byName.Value.ContainsKey(name) || string.Equals(name, RockerLeftName, StringComparison.Ordinal);
 
     public static IReadOnlyList<double[]>? DefaultNormalizedSamples(string name) =>
         s_byName.Value.TryGetValue(name, out var samples)

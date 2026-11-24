@@ -4,8 +4,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using Gestrel.Core.Config;
 using Gestrel.Core.Input;
+using Gestrel.Core.Localization;
 using Microsoft.Win32;
 using WpfKey = System.Windows.Input.Key;
 
@@ -14,13 +16,24 @@ namespace Gestrel.Settings;
 /// <summary>Edits an action sequence in place with type-specific option controls; valid edits commit immediately.</summary>
 public partial class ActionsEditor : UserControl
 {
+    private const int WmKeyDown = 0x0100;
+    private const int WmSysKeyDown = 0x0104;
+    private const int WmSysKeyUp = 0x0105;
+    private const int WmSysChar = 0x0106;
+    private const int WmSysCommand = 0x0112;
+    private const int ScKeyMenu = 0xF100;
+
     private readonly ObservableCollection<ActionRow> _rows = new();
     private List<ActionSpec>? _target;
+    private TextBox? _recordingBox;
+    private ActionRow? _recordingRow;
+    private HwndSource? _hookSource;
 
     public ActionsEditor()
     {
         InitializeComponent();
         List.ItemsSource = _rows;
+        Unloaded += (_, _) => DetachKeyHook();
     }
 
     /// <summary>Raised after a successful write-back.</summary>
@@ -28,8 +41,11 @@ public partial class ActionsEditor : UserControl
 
     public bool IsValid { get; private set; } = true;
 
+    public int ActionCount => _rows.Count;
+
     public void Load(List<ActionSpec>? target)
     {
+        DetachKeyHook();
         foreach (var r in _rows) r.PropertyChanged -= OnRowChanged;
         _rows.Clear();
         _target = target;
@@ -55,6 +71,7 @@ public partial class ActionsEditor : UserControl
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not ActionRow row) return;
+        if (ReferenceEquals(_recordingRow, row)) DetachKeyHook();
         row.PropertyChanged -= OnRowChanged;
         _rows.Remove(row);
         Commit();
@@ -78,9 +95,107 @@ public partial class ActionsEditor : UserControl
         Commit();
     }
 
+    private void KeyRecorder_GotFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is not TextBox tb || tb.Tag is not ActionRow row) return;
+        DetachKeyHook();
+        _recordingBox = tb;
+        _recordingRow = row;
+        tb.BorderBrush = SystemColors.AccentColorBrush;
+        tb.BorderThickness = new Thickness(1.5);
+        tb.ToolTip = Loc.T("S.Rules.KeysRecording");
+
+        if (PresentationSource.FromVisual(tb) is HwndSource src)
+        {
+            _hookSource = src;
+            src.AddHook(OnRecorderWndProc);
+        }
+    }
+
+    private void KeyRecorder_LostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (ReferenceEquals(sender, _recordingBox))
+            DetachKeyHook();
+    }
+
+    private void DetachKeyHook()
+    {
+        if (_hookSource is not null)
+        {
+            _hookSource.RemoveHook(OnRecorderWndProc);
+            _hookSource = null;
+        }
+
+        if (_recordingBox is not null)
+        {
+            _recordingBox.ClearValue(Control.BorderBrushProperty);
+            _recordingBox.ClearValue(Control.BorderThicknessProperty);
+            _recordingBox.ToolTip = Loc.T("S.Rules.KeysPlaceholder");
+            _recordingBox = null;
+        }
+
+        _recordingRow = null;
+    }
+
+    /// <summary>
+    /// Intercepts Win32 WM_KEYDOWN / WM_SYSKEYDOWN while a key-recorder TextBox has keyboard focus so
+    /// system chords like Alt+F4, Alt+Space, and F10 are recorded cleanly instead of closing the window
+    /// or opening the system menu.
+    /// </summary>
+    private IntPtr OnRecorderWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (_recordingRow is null || _recordingBox is null || !_recordingBox.IsKeyboardFocusWithin)
+            return IntPtr.Zero;
+
+        if (msg is WmSysKeyUp or WmSysChar)
+        {
+            handled = true;
+            return IntPtr.Zero;
+        }
+
+        if (msg == WmSysCommand && (wParam.ToInt64() & 0xFFF0) == ScKeyMenu)
+        {
+            handled = true;
+            return IntPtr.Zero;
+        }
+
+        if (msg is not (WmKeyDown or WmSysKeyDown))
+            return IntPtr.Zero;
+
+        var vk = (int)(wParam.ToInt64() & 0xFFFF);
+        if (VirtualKeys.IsModifier(vk))
+        {
+            if (msg == WmSysKeyDown) handled = true;
+            return IntPtr.Zero;
+        }
+
+        var mods = Modifiers.None;
+        var m = Keyboard.Modifiers;
+        if (m.HasFlag(ModifierKeys.Control)) mods |= Modifiers.Ctrl;
+        if (m.HasFlag(ModifierKeys.Alt) || ((lParam.ToInt64() >> 29) & 1) != 0) mods |= Modifiers.Alt;
+        if (m.HasFlag(ModifierKeys.Shift)) mods |= Modifiers.Shift;
+        if (m.HasFlag(ModifierKeys.Windows) || Keyboard.IsKeyDown(WpfKey.LWin) || Keyboard.IsKeyDown(WpfKey.RWin)) mods |= Modifiers.Win;
+
+        if (mods == Modifiers.None && vk is VirtualKeys.Back or VirtualKeys.Delete)
+        {
+            _recordingRow.Keys = "";
+            handled = true;
+            return IntPtr.Zero;
+        }
+
+        var text = new KeyCombo(mods, vk).ToString();
+        if (KeyCombo.TryParse(text, out _, out _))
+            _recordingRow.Keys = text;
+
+        handled = true;
+        return IntPtr.Zero;
+    }
+
     private void KeyRecorder_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Primary capture runs at Win32 WndProc level (OnRecorderWndProc); keep fallback handling here.
         e.Handled = true;
+        if (_hookSource is not null) return;
         if ((sender as FrameworkElement)?.Tag is not ActionRow row) return;
         if (e.Key is WpfKey.Back or WpfKey.Delete && Keyboard.Modifiers == ModifierKeys.None)
         {
@@ -88,7 +203,7 @@ public partial class ActionsEditor : UserControl
             return;
         }
 
-        if (RecordKey(e) is { } combo)
+        if (RecordKeyFallback(e) is { } combo)
             row.Keys = combo.ToString();
     }
 
@@ -102,11 +217,21 @@ public partial class ActionsEditor : UserControl
     {
         if (sender is not Button btn || btn.Tag is not ActionRow row) return;
         var menu = new ContextMenu { PlacementTarget = btn, Placement = PlacementMode.Bottom };
-        foreach (var preset in ActionOptions.KeyPresets)
+        foreach (var category in ActionOptions.KeyPresetCategories)
         {
-            var item = new MenuItem { Header = preset };
-            item.Click += (_, _) => row.Keys = preset;
-            menu.Items.Add(item);
+            var catItem = new MenuItem { Header = Loc.T(category.LabelKey) };
+            foreach (var preset in category.Items)
+            {
+                var sub = new MenuItem
+                {
+                    Header = Loc.T(preset.LabelKey),
+                    InputGestureText = preset.Keys,
+                };
+                sub.Click += (_, _) => row.Keys = preset.Keys;
+                catItem.Items.Add(sub);
+            }
+
+            menu.Items.Add(catItem);
         }
 
         menu.IsOpen = true;
@@ -163,7 +288,7 @@ public partial class ActionsEditor : UserControl
         Changed?.Invoke();
     }
 
-    private static KeyCombo? RecordKey(KeyEventArgs e)
+    private static KeyCombo? RecordKeyFallback(KeyEventArgs e)
     {
         var key = e.Key == WpfKey.System ? e.SystemKey : e.Key;
         if (key is WpfKey.LeftCtrl or WpfKey.RightCtrl or WpfKey.LeftAlt or WpfKey.RightAlt or WpfKey.LeftShift or WpfKey.RightShift or WpfKey.LWin or WpfKey.RWin)

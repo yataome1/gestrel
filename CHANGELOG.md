@@ -6,9 +6,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
-- **43 curated built-in system gestures** inspired by StrokeIt (cardinals, 45° diagonals, multi-segment bends, back-and-forth hairpins, circles, letters, and `?`), marked as non-deletable/non-renameable system gestures with one-click restore to default samples (`config.json` v2 with automatic migration from v1).
+- **44 curated built-in system gestures** inspired by StrokeIt (43 single-stroke gestures: cardinals, 45° diagonals, multi-segment bends, back-and-forth hairpins, circles, letters, and `?`, plus built-in **`Right+Left` rocker gesture** — hold right mouse button and click left without drawing), marked as non-deletable/non-renameable system gestures (`config.json` v2 with automatic migration from v1).
 - **Global Learning Mode**: floating topmost window (`LearningWindow`) connected to the daemon over a local-only named pipe so you can draw anywhere on screen without running actions, inspect Top-3 matched gestures with similarity scores, reinforce existing gestures, or teach new custom gestures.
-- **Directional arrows on every gesture graphic** (`GestureThumb`): start dot, filled end arrowhead, mid-path directional chevrons, and visual separation for back-and-forth strokes.
+- **Directional arrows & rocker icon on every gesture graphic** (`GestureThumb`): start dot, filled end arrowhead, mid-path directional chevrons, visual separation for back-and-forth strokes, and a vector mouse-button icon for `Right+Left`.
 - **Disable Gestrel in selected programs** (`Disabled programs` under Tab 1): match by process name, window class, or window title with optional fuzzy wildcard matching (`*`, `?`, `[abc]`, `[a-z]`, `[!abc]`) and a **drag-and-drop Finder Tool (crosshair)**.
 - **Bypass key option** in General settings (`Hold key to temporarily disable gestures`: `Ctrl` default / `Alt` / `Shift`).
 - **About tab** showing version, MIT license, local-only privacy summary, GitHub link, and diagnostics export.
@@ -16,8 +16,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Changed
 
-- **Streamlined 4-tab Settings UI** with **real-time auto-save**: *Programs & actions* (now the main/first tab), *Gesture library*, *General* (4 clean groups with preset trail color swatches, linked autostart/elevated checkboxes, and full-config Import/Export merged in), and *About*.
-- **Option-driven Action Editor**: type-specific dropdowns (Window/Media/Scroll/Click), interactive key recorder + common presets, file browser for Run/Command, Double-click / Hidden / Wait checkboxes, and step reordering.
+- **Streamlined 4-tab Settings UI** with **real-time auto-save**: *Programs & actions* (now the main/first tab with drag-and-drop reordering for custom program groups, explicit two-step Add Binding dialog, inline row removal, and edit card), *Gesture library*, *General* (4 clean groups with preset trail color swatches, linked autostart/elevated checkboxes, and full-config Import/Export merged in), and *About*.
+- **Option-driven Action Editor**: type-specific dropdowns (Window/Media/Scroll/Click), Win32-level key recorder capturing system chords such as `Alt+F4` cleanly + categorized cascading shortcut presets, file browser for Run/Command, Double-click / Hidden / Wait checkboxes, and step reordering.
 - Live hint overlay is now clamped inside the active monitor's bounds.
 - New icon set (design 02, origami kestrel): application, configuration-file, and three tray states.
 - Settings UI uses software rendering, compact workstation GC (`System.GC.ConserveMemory`), and frozen drawing resources to reduce memory footprint.

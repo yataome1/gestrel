@@ -188,6 +188,31 @@ public class EngineTests
             engine.Handle(new EngineEvent(EngineEventKind.TargetBlocked, MouseButton.Right, 1, 1, 0, (int)TargetVerdict.Elevated));
         Assert.Single(_notifier.Messages);
     }
+
+    [Fact]
+    [Trait("Req", "FR-07")]
+    public void Right_plus_left_rocker_dispatches_bound_action_without_drawing()
+    {
+        var cfg = DefaultConfig.Create();
+        cfg.Global.Gestures.Add(new GestureBinding
+        {
+            Gesture = BuiltInGestures.RockerLeftName,
+            Actions = [new KeysAction { Keys = "Alt+Left" }],
+        });
+        var (engine, sm, sink) = Create(cfg);
+        Assert.True(sm.Settings.RockerLeftEnabled);
+
+        Play(engine, sm, sink, new Script()
+            .Down(MouseButton.Right, 500, 300)
+            .Down(MouseButton.Left, 500, 300)
+            .Up(MouseButton.Left, 500, 300)
+            .Up(MouseButton.Right, 500, 300));
+
+        var (actions, ctx) = Assert.Single(_dispatcher.Dispatched);
+        Assert.Equal(BuiltInGestures.RockerLeftName, ctx.TriggerName);
+        Assert.Equal("Alt+Left", Assert.IsType<KeysAction>(actions[0]).Keys);
+        Assert.Empty(_injector.Log);
+    }
 }
 
 public class LocalizationTests
