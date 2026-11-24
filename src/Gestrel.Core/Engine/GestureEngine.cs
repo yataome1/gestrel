@@ -187,6 +187,18 @@ public sealed class GestureEngine
                 Log.Debug("replay down " + e.Button);
                 break;
 
+            case EngineEventKind.RockerTriggered:
+                if (ObserveOnly || _learningHandler is not null) break;
+                {
+                    var name = BuiltInGestures.RockerLeftName;
+                    var res = cfg.Rules.ResolveGesture(_targetApp, name);
+                    Log.Info($"rocker '{name}' target={_target?.Identity.ProcessName} scope={res?.Scope}");
+                    if (res is not null)
+                        _dispatcher.Dispatch(res.Actions, new ActionContext(_target, name, _start, new Point2(e.X, e.Y)));
+                }
+
+                break;
+
             case EngineEventKind.TargetBlocked:
                 OnBlocked(e);
                 break;

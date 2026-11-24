@@ -121,5 +121,8 @@ public sealed record InputSettings
 
     public bool GesturesEnabled { get; init; } = true;
 
+    /// <summary>FR-07: when true, holding Right and pressing Left triggers the built-in Right+Left rocker gesture.</summary>
+    public bool RockerLeftEnabled { get; init; }
+
     public static InputSettings Default { get; } = new();
 }

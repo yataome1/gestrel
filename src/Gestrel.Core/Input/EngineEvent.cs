@@ -22,6 +22,9 @@ public enum EngineEventKind : byte
     /// <summary>FR-03 / chorded buttons: inject a button press, the user will release it physically.</summary>
     ReplayDown,
 
+    /// <summary>FR-07: trigger held + secondary mouse button pressed (e.g. Right+Left rocker).</summary>
+    RockerTriggered,
+
     /// <summary>Trigger pressed over a window we must not touch. Data = (int)TargetVerdict.</summary>
     TargetBlocked,
 }

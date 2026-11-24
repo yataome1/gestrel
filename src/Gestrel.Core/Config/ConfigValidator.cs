@@ -32,7 +32,8 @@ public static class ConfigValidator
             var p = $"gestures[{i}]";
             if (string.IsNullOrWhiteSpace(g.Name)) Err(p + ".name", "Gesture name is empty.");
             else if (!names.Add(g.Name)) Err(p + ".name", $"Duplicate gesture name '{g.Name}'.");
-            if (g.Samples.Count == 0) Err(p + ".samples", $"Gesture '{g.Name}' has no samples.");
+            if (g.Kind == GestureKind.Stroke && g.Samples.Count == 0)
+                Err(p + ".samples", $"Gesture '{g.Name}' has no samples.");
             for (var j = 0; j < g.Samples.Count; j++)
             {
                 var sm = g.Samples[j];

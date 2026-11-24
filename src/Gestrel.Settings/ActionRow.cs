@@ -28,6 +28,10 @@ public sealed class OptionItem<T> : INotifyPropertyChanged
     public void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Label)));
 }
 
+public sealed record KeyPresetItem(string Keys, string LabelKey);
+
+public sealed record PresetCategory(string LabelKey, IReadOnlyList<KeyPresetItem> Items);
+
 /// <summary>Shared localized option lists for action dropdowns and general settings.</summary>
 public sealed class ActionOptions
 {
@@ -135,26 +139,44 @@ public sealed class ActionOptions
 
     public IReadOnlyList<OptionItem<string>> Languages { get; }
 
-    public static IReadOnlyList<string> KeyPresets { get; } =
+    public static IReadOnlyList<PresetCategory> KeyPresetCategories { get; } =
     [
-        "Ctrl+W",
-        "Ctrl+T",
-        "Ctrl+Shift+T",
-        "Ctrl+Tab",
-        "Ctrl+Shift+Tab",
-        "Alt+Left",
-        "Alt+Right",
-        "Alt+Up",
-        "F5",
-        "Ctrl+C",
-        "Ctrl+V",
-        "Ctrl+Z",
-        "Home",
-        "End",
-        "PageUp",
-        "PageDown",
-        "Win+D",
-        "Win+Tab",
+        new("S.Preset.CatTabs",
+        [
+            new("Ctrl+W", "S.Preset.CloseTab"),
+            new("Ctrl+T", "S.Preset.NewTab"),
+            new("Ctrl+Shift+T", "S.Preset.ReopenTab"),
+            new("Ctrl+Tab", "S.Preset.NextTab"),
+            new("Ctrl+Shift+Tab", "S.Preset.PrevTab"),
+            new("F5", "S.Preset.Refresh"),
+        ]),
+        new("S.Preset.CatNav",
+        [
+            new("Alt+Left", "S.Preset.Back"),
+            new("Alt+Right", "S.Preset.Forward"),
+            new("Alt+Up", "S.Preset.ParentFolder"),
+            new("Home", "S.Preset.PageTop"),
+            new("End", "S.Preset.PageBottom"),
+            new("PageUp", "S.Preset.PageUp"),
+            new("PageDown", "S.Preset.PageDown"),
+        ]),
+        new("S.Preset.CatEdit",
+        [
+            new("Ctrl+C", "S.Preset.Copy"),
+            new("Ctrl+V", "S.Preset.Paste"),
+            new("Ctrl+X", "S.Preset.Cut"),
+            new("Ctrl+Z", "S.Preset.Undo"),
+            new("Ctrl+Y", "S.Preset.Redo"),
+            new("Ctrl+A", "S.Preset.SelectAll"),
+        ]),
+        new("S.Preset.CatSystem",
+        [
+            new("Alt+F4", "S.Preset.CloseWindow"),
+            new("Alt+Tab", "S.Preset.SwitchWindow"),
+            new("Win+D", "S.Preset.ShowDesktop"),
+            new("Win+Tab", "S.Preset.TaskView"),
+            new("Win+L", "S.Preset.LockScreen"),
+        ]),
     ];
 
     private void RefreshAll()

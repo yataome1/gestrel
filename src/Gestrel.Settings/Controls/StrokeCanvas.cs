@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using Gestrel.Core.Config;
 using Gestrel.Core.Geometry;
 using Gestrel.Core.Recognition;
 
@@ -157,8 +158,12 @@ public sealed class GestureThumb : FrameworkElement
     public static readonly DependencyProperty SampleProperty = DependencyProperty.Register(
         nameof(Sample), typeof(object), typeof(GestureThumb), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty GestureKindProperty = DependencyProperty.Register(
+        nameof(GestureKind), typeof(GestureKind), typeof(GestureThumb), new FrameworkPropertyMetadata(GestureKind.Stroke, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private static readonly SolidColorBrush s_startBrush = CreateFrozenBrush(Color.FromRgb(0xE8, 0x5D, 0x2A));
     private static readonly Pen s_startHaloPen = CreateFrozenPen(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF), 1.0);
+    private static readonly Pen s_mouseOutlinePen = CreateFrozenPen(Color.FromArgb(0xB0, 0x80, 0x80, 0x80), 1.5);
     private static readonly Dictionary<(Color, int), Pen> s_penCache = new();
     private static Color s_accentBrushColor;
     private static SolidColorBrush? s_accentBrush;
@@ -170,6 +175,12 @@ public sealed class GestureThumb : FrameworkElement
         set => SetValue(SampleProperty, value);
     }
 
+    public GestureKind GestureKind
+    {
+        get => (GestureKind)GetValue(GestureKindProperty);
+        set => SetValue(GestureKindProperty, value);
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         var w = double.IsNaN(Width) ? (double.IsInfinity(availableSize.Width) ? 48 : availableSize.Width) : Width;
@@ -179,9 +190,16 @@ public sealed class GestureThumb : FrameworkElement
 
     protected override void OnRender(DrawingContext drawingContext)
     {
-        if (Sample is not double[] s || s.Length < 4) return;
         var minDim = Math.Min(ActualWidth, ActualHeight);
         if (minDim < 12) return;
+
+        if (GestureKind == GestureKind.Rocker)
+        {
+            DrawRockerIcon(drawingContext, ActualWidth, ActualHeight, minDim);
+            return;
+        }
+
+        if (Sample is not double[] s || s.Length < 4) return;
 
         var pad = Math.Clamp(minDim * 0.15, 4.0, 14.0);
         var w = ActualWidth - (2 * pad);
@@ -441,6 +459,52 @@ public sealed class GestureThumb : FrameworkElement
         pen = CreateFrozenPen(color, bucket / 4.0);
         s_penCache[key] = pen;
         return pen;
+    }
+
+    private static void DrawRockerIcon(DrawingContext dc, double width, double height, double minDim)
+    {
+        var pad = Math.Clamp(minDim * 0.12, 3.0, 12.0);
+        var mh = height - (2 * pad);
+        var mw = mh * 0.68;
+        if (mw > width - (2 * pad))
+        {
+            mw = width - (2 * pad);
+            mh = mw / 0.68;
+        }
+
+        var left = (width - mw) / 2;
+        var top = (height - mh) / 2;
+        var rx = mw * 0.44;
+        var splitY = top + (mh * 0.44);
+        var midX = left + (mw / 2);
+
+        // Clip button fills to the rounded mouse body silhouette.
+        var bodyClip = new RectangleGeometry(new Rect(left, top, mw, mh), rx, rx);
+        bodyClip.Freeze();
+        dc.PushClip(bodyClip);
+        try
+        {
+            // Right mouse button (held): accent fill.
+            dc.DrawRectangle(GetAccentBrush(), null, new Rect(midX, top, mw / 2, splitY - top));
+            // Left mouse button (click): warm orange-red fill.
+            dc.DrawRectangle(s_startBrush, null, new Rect(left, top, mw / 2, splitY - top));
+        }
+        finally
+        {
+            dc.Pop();
+        }
+
+        // Mouse outline and button dividers.
+        dc.DrawRoundedRectangle(null, s_mouseOutlinePen, new Rect(left, top, mw, mh), rx, rx);
+        dc.DrawLine(s_mouseOutlinePen, new Point(left + 1, splitY), new Point(left + mw - 1, splitY));
+        dc.DrawLine(s_mouseOutlinePen, new Point(midX, top + 1), new Point(midX, splitY));
+
+        // Subtle click indicator dot above left button (when thumb is large enough).
+        if (minDim >= 36)
+        {
+            var r = Math.Clamp(minDim * 0.045, 2.0, 4.0);
+            dc.DrawEllipse(Brushes.White, null, new Point(left + (mw * 0.27), top + ((splitY - top) * 0.56)), r, r);
+        }
     }
 
     private static SolidColorBrush CreateFrozenBrush(Color color)

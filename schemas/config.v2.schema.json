@@ -75,16 +75,17 @@
       },
       "additionalProperties": false
     },
+    "gestureKind": { "enum": ["stroke", "rocker"] },
     "gesture": {
       "type": "object",
-      "required": ["name", "samples"],
+      "required": ["name"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
         "builtIn": { "type": "boolean", "default": false },
+        "kind": { "$ref": "#/$defs/gestureKind", "default": "stroke" },
         "samples": {
-          "description": "Each sample is a flat array [x0, y0, x1, y1, ...] normalised into a 100x100 box.",
+          "description": "Each sample is a flat array [x0, y0, x1, y1, ...] normalised into a 100x100 box. Empty for rocker gestures.",
           "type": "array",
-          "minItems": 1,
           "items": { "type": "array", "items": { "type": "number" }, "minItems": 4 }
         }
       },

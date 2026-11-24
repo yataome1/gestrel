@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Gestrel.Core.Config;
@@ -27,6 +28,8 @@ public enum ScopeKind
 public sealed record ScopeItem(ScopeKind Kind, AppRule? App, string Icon, string Label)
 {
     public FontWeight LabelWeight => Kind == ScopeKind.App ? FontWeights.Normal : FontWeights.SemiBold;
+
+    public Visibility GripVisibility => Kind == ScopeKind.App ? Visibility.Visible : Visibility.Collapsed;
 }
 
 public sealed record GestureItem(GestureDefinition Def)
@@ -35,12 +38,16 @@ public sealed record GestureItem(GestureDefinition Def)
 
     public double[]? FirstSample => Def.Samples.FirstOrDefault();
 
+    public GestureKind Kind => Def.Kind;
+
     public string Badge => Loc.T(Def.BuiltIn ? "S.Gestures.SystemBadge" : "S.Gestures.CustomBadge");
 
-    public string Detail => $"{Def.Samples.Count} ×";
+    public string Detail => Def.Kind == GestureKind.Rocker
+        ? Loc.T("S.Gestures.RockerShort")
+        : $"{Def.Samples.Count} ×";
 }
 
-public sealed record BindingItem(GestureBinding Binding, double[]? Sample, string GestureName, string ActionSummary);
+public sealed record BindingItem(GestureBinding Binding, double[]? Sample, GestureKind Kind, string GestureName, string ActionSummary);
 
 public sealed record DisabledRuleItem(DisabledAppRule Rule, string TargetLabel, string Pattern, bool Fuzzy)
 {
@@ -52,8 +59,9 @@ public sealed record DisabledRuleItem(DisabledAppRule Rule, string TargetLabel, 
 }
 
 /// <summary>
-/// Streamlined 4-tab Settings window with real-time auto-save, drag-and-drop Finder Tool,
-/// global Learning Mode launcher, option-driven action editor, and arrow-annotated gesture library.
+/// Streamlined 4-tab Settings window with real-time auto-save, drag-and-drop program reordering,
+/// explicit Add Binding dialog, Finder Tool, global Learning Mode launcher, option-driven action
+/// editor, and arrow/rocker-annotated gesture library.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -68,6 +76,8 @@ public partial class MainWindow : Window
     private bool _savedElevated;
     private WindowInfo? _lastDisabledPicked;
     private LearningWindow? _learningWindow;
+    private Point _dragStart;
+    private ScopeItem? _dragScope;
 
     public MainWindow(ConfigStore store, ConfigLoadResult loaded)
     {
@@ -96,6 +106,7 @@ public partial class MainWindow : Window
         BindingActions.Changed += () =>
         {
             RefreshBindingList(SelectedBinding);
+            RefreshGestureUsage();
             ScheduleAutoSave();
         };
 
@@ -293,7 +304,7 @@ public partial class MainWindow : Window
     private static string Truncate(string value, int max) =>
         value.Length <= max ? value : value[..(max - 1)] + "…";
 
-    // ------------------------------------------------------------------ Tab 1: Programs & actions + Disabled apps
+    // ------------------------------------------------------------------ Tab 1: Programs & actions + drag reorder
 
     private ScopeItem? SelectedScope => RuleList.SelectedItem as ScopeItem;
 
@@ -341,14 +352,80 @@ public partial class MainWindow : Window
         ShowSelectedScope();
     }
 
+    private void RuleList_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragStart = e.GetPosition(RuleList);
+        var container = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        _dragScope = container?.DataContext is ScopeItem { Kind: ScopeKind.App } item ? item : null;
+    }
+
+    private void RuleList_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _dragScope is not { Kind: ScopeKind.App } dragging)
+            return;
+
+        var pos = e.GetPosition(RuleList);
+        if (Math.Abs(pos.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(pos.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        _dragScope = null;
+        DragDrop.DoDragDrop(RuleList, dragging, DragDropEffects.Move);
+    }
+
+    private void RuleList_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(typeof(ScopeItem)) is not ScopeItem { Kind: ScopeKind.App })
+        {
+            e.Effects = DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
+
+        var target = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ScopeItem;
+        e.Effects = target is { Kind: ScopeKind.App } ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void RuleList_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(typeof(ScopeItem)) is not ScopeItem { Kind: ScopeKind.App, App: { } sourceApp })
+            return;
+
+        var target = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ScopeItem;
+        if (target is not { Kind: ScopeKind.App, App: { } targetApp } || ReferenceEquals(sourceApp, targetApp))
+            return;
+
+        var oldIndex = _config.Apps.IndexOf(sourceApp);
+        var newIndex = _config.Apps.IndexOf(targetApp);
+        if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex)
+            return;
+
+        _config.Apps.RemoveAt(oldIndex);
+        _config.Apps.Insert(newIndex, sourceApp);
+        RefreshScopes(ScopeKind.App, sourceApp);
+        ScheduleAutoSave(immediate: true);
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? current)
+        where T : DependencyObject
+    {
+        while (current is not null)
+        {
+            if (current is T match) return match;
+            current = VisualTreeHelper.GetParent(current);
+        }
+
+        return null;
+    }
+
     private void ShowSelectedScope()
     {
         var scope = SelectedScope;
         var app = scope?.App;
-        var appIdx = app is null ? -1 : _config.Apps.IndexOf(app);
         RemoveAppButton.IsEnabled = app is not null;
-        MoveUpButton.IsEnabled = appIdx > 0;
-        MoveDownButton.IsEnabled = appIdx >= 0 && appIdx < _config.Apps.Count - 1;
 
         if (scope?.Kind == ScopeKind.Disabled)
         {
@@ -458,31 +535,26 @@ public partial class MainWindow : Window
         ScheduleAutoSave(immediate: true);
     }
 
-    private void MoveUp_Click(object sender, RoutedEventArgs e) => MoveApp(-1);
-
-    private void MoveDown_Click(object sender, RoutedEventArgs e) => MoveApp(1);
-
-    private void MoveApp(int delta)
-    {
-        if (SelectedApp is not { } app) return;
-        var idx = _config.Apps.IndexOf(app);
-        var next = idx + delta;
-        if (idx < 0 || next < 0 || next >= _config.Apps.Count) return;
-        (_config.Apps[idx], _config.Apps[next]) = (_config.Apps[next], _config.Apps[idx]);
-        RefreshScopes(ScopeKind.App, app);
-        ScheduleAutoSave(immediate: true);
-    }
-
     private void RefreshBindingList(GestureBinding? select)
     {
-        var samples = _config.Gestures.ToDictionary(g => g.Name, g => g.Samples.FirstOrDefault(), StringComparer.Ordinal);
+        var defs = _config.Gestures.ToDictionary(g => g.Name, StringComparer.Ordinal);
         var items = CurrentBindings.Select(b =>
-            new BindingItem(b, samples.GetValueOrDefault(b.Gesture), b.Gesture, ActionDescriber.Describe(b.Actions))).ToList();
+        {
+            defs.TryGetValue(b.Gesture, out var def);
+            return new BindingItem(b, def?.Samples.FirstOrDefault(), def?.Kind ?? GestureKind.Stroke, b.Gesture, ActionDescriber.Describe(b.Actions));
+        }).ToList();
+
+        BindingsHeaderText.Text = items.Count > 0
+            ? $"{Loc.T("S.Rules.Bindings")} ({items.Count})"
+            : Loc.T("S.Rules.Bindings");
+        BindingsEmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var wasLoading = _loading;
         _loading = true;
         BindingList.ItemsSource = items;
-        BindingList.SelectedItem = items.FirstOrDefault(i => ReferenceEquals(i.Binding, select)) ?? items.FirstOrDefault();
+        BindingList.SelectedItem = select is null
+            ? items.FirstOrDefault()
+            : items.FirstOrDefault(i => ReferenceEquals(i.Binding, select)) ?? items.FirstOrDefault();
         _loading = wasLoading;
 
         LoadSelectedBinding();
@@ -497,7 +569,10 @@ public partial class MainWindow : Window
     private void LoadSelectedBinding()
     {
         var b = SelectedBinding;
-        BindingEditor.IsEnabled = b is not null;
+        BindingDuplicateWarning.Text = "";
+        EditBindingCard.Visibility = b is null ? Visibility.Collapsed : Visibility.Visible;
+        SelectBindingHintText.Visibility = b is null ? Visibility.Visible : Visibility.Collapsed;
+
         var wasLoading = _loading;
         _loading = true;
         try
@@ -516,6 +591,21 @@ public partial class MainWindow : Window
     private void BindingGesture_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || SelectedBinding is not { } b || BindingGesture.SelectedItem is not GestureItem g) return;
+        if (string.Equals(b.Gesture, g.Name, StringComparison.Ordinal)) return;
+
+        // Prevent accidentally binding the same gesture twice in the same scope.
+        if (CurrentBindings.Any(other => !ReferenceEquals(other, b) && string.Equals(other.Gesture, g.Name, StringComparison.Ordinal)))
+        {
+            BindingDuplicateWarning.Text = Loc.T("S.Rules.DuplicateGesture");
+            var wasLoading = _loading;
+            _loading = true;
+            if (BindingGesture.ItemsSource is IEnumerable<GestureItem> gestureItems)
+                BindingGesture.SelectedItem = gestureItems.FirstOrDefault(item => item.Name == b.Gesture);
+            _loading = wasLoading;
+            return;
+        }
+
+        BindingDuplicateWarning.Text = "";
         b.Gesture = g.Name;
         RefreshBindingList(b);
         RefreshGestureUsage();
@@ -524,22 +614,28 @@ public partial class MainWindow : Window
 
     private void AddBinding_Click(object sender, RoutedEventArgs e)
     {
-        var used = CurrentBindings.Select(b => b.Gesture).ToHashSet(StringComparer.Ordinal);
-        var gesture = _config.Gestures.FirstOrDefault(g => !used.Contains(g.Name))?.Name
-                      ?? _config.Gestures.FirstOrDefault()?.Name
-                      ?? "Up";
-        var binding = new GestureBinding { Gesture = gesture, Actions = [new KeysAction { Keys = "Ctrl+W" }] };
+        var bound = CurrentBindings.Select(b => b.Gesture).ToHashSet(StringComparer.Ordinal);
+        var dlg = new AddBindingWindow(_config.Gestures, bound) { Owner = this };
+        if (dlg.ShowDialog() != true || dlg.ResultBinding is not { } binding)
+            return;
+
         CurrentBindings.Add(binding);
         RefreshBindingList(binding);
         RefreshGestureUsage();
         ScheduleAutoSave(immediate: true);
     }
 
-    private void RemoveBinding_Click(object sender, RoutedEventArgs e)
+    private void RemoveBindingRow_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedBinding is not { } b) return;
-        CurrentBindings.Remove(b);
-        RefreshBindingList(null);
+        if ((sender as FrameworkElement)?.Tag is not GestureBinding binding) return;
+        var idx = CurrentBindings.IndexOf(binding);
+        if (idx < 0) return;
+
+        CurrentBindings.RemoveAt(idx);
+        var nextSelect = CurrentBindings.Count == 0
+            ? null
+            : CurrentBindings[Math.Min(idx, CurrentBindings.Count - 1)];
+        RefreshBindingList(nextSelect);
         RefreshGestureUsage();
         ScheduleAutoSave(immediate: true);
     }
@@ -671,13 +767,18 @@ public partial class MainWindow : Window
     private void ShowSelectedGesture()
     {
         var g = SelectedGesture;
+        var isRocker = g?.Kind == GestureKind.Rocker;
+        GestureLargePreview.GestureKind = g?.Kind ?? GestureKind.Stroke;
         GestureLargePreview.Sample = g?.Samples.FirstOrDefault();
         GestureDetailName.Text = g?.Name ?? "";
         GestureDetailBadge.Text = g is null ? "" : Loc.T(g.BuiltIn ? "S.Gestures.SystemBadge" : "S.Gestures.CustomBadge");
         SystemGestureControls.Visibility = g is { BuiltIn: true } ? Visibility.Visible : Visibility.Collapsed;
         CustomGestureControls.Visibility = g is { BuiltIn: false } ? Visibility.Visible : Visibility.Collapsed;
+        GestureSystemInfoText.Text = isRocker ? Loc.T("S.Gestures.RockerDesc") : Loc.T("S.Gestures.SystemProtected");
+        RestoreDefaultButton.Visibility = isRocker ? Visibility.Collapsed : Visibility.Visible;
+        SamplesSection.Visibility = isRocker ? Visibility.Collapsed : Visibility.Visible;
         RenameBox.Text = g?.Name ?? "";
-        SampleList.ItemsSource = g?.Samples.ToList();
+        SampleList.ItemsSource = isRocker ? null : g?.Samples.ToList();
         RefreshGestureUsage();
     }
 
@@ -702,7 +803,7 @@ public partial class MainWindow : Window
 
     private void RestoreDefaultSamples_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedGesture is not { BuiltIn: true } g) return;
+        if (SelectedGesture is not { BuiltIn: true, Kind: GestureKind.Stroke } g) return;
         var defaults = BuiltInGestures.DefaultNormalizedSamples(g.Name);
         if (defaults is null) return;
         g.Samples = defaults.Select(s => (double[])s.Clone()).ToList();

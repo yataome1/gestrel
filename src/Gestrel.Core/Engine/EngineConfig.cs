@@ -31,8 +31,12 @@ public sealed class EngineConfig
             RotationToleranceDegrees = c.Settings.Recognition.RotationToleranceDegrees,
         };
         var recognizer = Recognizer.FromSamples(
-            c.Gestures.Select(g => (g.Name, g.Samples.Select(s => (IReadOnlyList<Point2>)StrokeMath.FromFlat(s)))),
+            c.Gestures
+                .Where(g => g.Kind == GestureKind.Stroke && g.Samples.Count > 0)
+                .Select(g => (g.Name, g.Samples.Select(s => (IReadOnlyList<Point2>)StrokeMath.FromFlat(s)))),
             options);
+        var rockerLeftEnabled = c.Global.Gestures.Any(b => b.Gesture == BuiltInGestures.RockerLeftName)
+                                || c.Apps.Any(a => a.Gestures.Any(b => b.Gesture == BuiltInGestures.RockerLeftName));
         return new EngineConfig
         {
             Recognizer = recognizer,
@@ -43,6 +47,7 @@ public sealed class EngineConfig
                 BypassModifier = c.Settings.BypassKey.ToModifiers(),
                 MoveThresholdDip = c.Settings.MoveThresholdDip,
                 HoldTimeoutMs = c.Settings.HoldTimeoutMs,
+                RockerLeftEnabled = rockerLeftEnabled,
             },
             TrailEnabled = c.Settings.Trail.Enabled,
             HintsEnabled = c.Settings.Hints.Enabled,
