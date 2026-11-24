@@ -192,7 +192,7 @@
                                 Content="✕" Tag="{Binding Binding}" Click="RemoveBindingRow_Click"
                                 ToolTip="{l:T S.Rules.RemoveBinding}" />
                         <c:GestureThumb DockPanel.Dock="Left" Width="30" Height="30"
-                                        Sample="{Binding Sample}" GestureKind="{Binding Kind}" />
+                                        Sample="{Binding Sample}" Kind="{Binding Kind}" />
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                           <TextBlock FontWeight="SemiBold" Text="{Binding GestureName}" />
                           <TextBlock Margin="8,0" Opacity="0.55" Text="→" />
@@ -218,7 +218,7 @@
                         <ComboBox.ItemTemplate>
                           <DataTemplate>
                             <StackPanel Orientation="Horizontal">
-                              <c:GestureThumb Width="24" Height="24" Sample="{Binding FirstSample}" GestureKind="{Binding Kind}" />
+                              <c:GestureThumb Width="24" Height="24" Sample="{Binding FirstSample}" Kind="{Binding Kind}" />
                               <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Name}" />
                             </StackPanel>
                           </DataTemplate>
@@ -267,7 +267,7 @@
                 <DataTemplate>
                   <DockPanel Margin="2,3">
                     <c:GestureThumb DockPanel.Dock="Left" Width="40" Height="40"
-                                    Sample="{Binding FirstSample}" GestureKind="{Binding Kind}" />
+                                    Sample="{Binding FirstSample}" Kind="{Binding Kind}" />
                     <Border DockPanel.Dock="Right" VerticalAlignment="Center" Padding="6,1" Margin="6,0,2,0"
                             CornerRadius="4" BorderThickness="1" BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
                       <TextBlock FontSize="11" Opacity="0.8" Text="{Binding Badge}" />

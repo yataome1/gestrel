@@ -158,8 +158,8 @@ public sealed class GestureThumb : FrameworkElement
     public static readonly DependencyProperty SampleProperty = DependencyProperty.Register(
         nameof(Sample), typeof(object), typeof(GestureThumb), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    public static readonly DependencyProperty GestureKindProperty = DependencyProperty.Register(
-        nameof(GestureKind), typeof(GestureKind), typeof(GestureThumb), new FrameworkPropertyMetadata(GestureKind.Stroke, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty KindProperty = DependencyProperty.Register(
+        nameof(Kind), typeof(GestureKind), typeof(GestureThumb), new FrameworkPropertyMetadata(GestureKind.Stroke, FrameworkPropertyMetadataOptions.AffectsRender));
 
     private static readonly SolidColorBrush s_startBrush = CreateFrozenBrush(Color.FromRgb(0xE8, 0x5D, 0x2A));
     private static readonly Pen s_startHaloPen = CreateFrozenPen(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF), 1.0);
@@ -175,10 +175,10 @@ public sealed class GestureThumb : FrameworkElement
         set => SetValue(SampleProperty, value);
     }
 
-    public GestureKind GestureKind
+    public GestureKind Kind
     {
-        get => (GestureKind)GetValue(GestureKindProperty);
-        set => SetValue(GestureKindProperty, value);
+        get => (GestureKind)GetValue(KindProperty);
+        set => SetValue(KindProperty, value);
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -193,7 +193,7 @@ public sealed class GestureThumb : FrameworkElement
         var minDim = Math.Min(ActualWidth, ActualHeight);
         if (minDim < 12) return;
 
-        if (GestureKind == GestureKind.Rocker)
+        if (Kind == GestureKind.Rocker)
         {
             DrawRockerIcon(drawingContext, ActualWidth, ActualHeight, minDim);
             return;

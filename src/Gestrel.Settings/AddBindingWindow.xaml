@@ -46,7 +46,7 @@
             <DataTemplate>
               <Border Width="134" Padding="6,5" Opacity="{Binding ItemOpacity}" IsHitTestVisible="{Binding IsAvailable}">
                 <StackPanel Orientation="Horizontal">
-                  <c:GestureThumb Width="34" Height="34" Sample="{Binding FirstSample}" GestureKind="{Binding Kind}" />
+                  <c:GestureThumb Width="34" Height="34" Sample="{Binding FirstSample}" Kind="{Binding Kind}" />
                   <StackPanel Margin="7,0,0,0" VerticalAlignment="Center" Width="82">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding SubLabel}" FontSize="10" Opacity="0.72"

@@ -409,12 +409,12 @@ public partial class MainWindow : Window
         ScheduleAutoSave(immediate: true);
     }
 
-    private static T? FindAncestor<T>(DependencyObject? current)
-        where T : DependencyObject
+    private static TAncestor? FindAncestor<TAncestor>(DependencyObject? current)
+        where TAncestor : DependencyObject
     {
         while (current is not null)
         {
-            if (current is T match) return match;
+            if (current is TAncestor match) return match;
             current = VisualTreeHelper.GetParent(current);
         }
 
@@ -768,7 +768,7 @@ public partial class MainWindow : Window
     {
         var g = SelectedGesture;
         var isRocker = g?.Kind == GestureKind.Rocker;
-        GestureLargePreview.GestureKind = g?.Kind ?? GestureKind.Stroke;
+        GestureLargePreview.Kind = g?.Kind ?? GestureKind.Stroke;
         GestureLargePreview.Sample = g?.Samples.FirstOrDefault();
         GestureDetailName.Text = g?.Name ?? "";
         GestureDetailBadge.Text = g is null ? "" : Loc.T(g.BuiltIn ? "S.Gestures.SystemBadge" : "S.Gestures.CustomBadge");
