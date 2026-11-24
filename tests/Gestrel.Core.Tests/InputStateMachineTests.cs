@@ -223,7 +223,12 @@ public class InputStateMachineTests
         }
 
         var events = s.Events.ToArray();
-        foreach (var e in events.Take(50)) sm.Process(e); // JIT warm-up
+        // Warm up past tiered-JIT promotion so background re-JIT never allocates during measurement.
+        for (var round = 0; round < 3; round++)
+        {
+            foreach (var e in events) sm.Process(e);
+        }
+
         var before = GC.GetAllocatedBytesForCurrentThread();
         foreach (var e in events) sm.Process(e);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
