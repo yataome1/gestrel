@@ -208,9 +208,9 @@ public class EngineTests
             .Up(MouseButton.Left, 500, 300)
             .Up(MouseButton.Right, 500, 300));
 
-        Assert.Single(_dispatcher.Dispatched);
-        Assert.Equal(BuiltInGestures.RockerLeftName, _dispatcher.Dispatched[0].Context.TriggerName);
-        Assert.Equal("Alt+Left", ((KeysAction)_dispatcher.Dispatched[0].Actions[0]).Keys);
+        var (actions, ctx) = Assert.Single(_dispatcher.Dispatched);
+        Assert.Equal(BuiltInGestures.RockerLeftName, ctx.TriggerName);
+        Assert.Equal("Alt+Left", Assert.IsType<KeysAction>(actions[0]).Keys);
         Assert.Empty(_injector.Log);
     }
 }

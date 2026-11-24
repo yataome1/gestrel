@@ -78,6 +78,7 @@ public partial class MainWindow : Window
     private LearningWindow? _learningWindow;
     private Point _dragStart;
     private ScopeItem? _dragScope;
+    private AppRule? _draggingApp;
 
     public MainWindow(ConfigStore store, ConfigLoadResult loaded)
     {
@@ -361,7 +362,7 @@ public partial class MainWindow : Window
 
     private void RuleList_PreviewMouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _dragScope is not { Kind: ScopeKind.App } dragging)
+        if (e.LeftButton != MouseButtonState.Pressed || _dragScope is not { Kind: ScopeKind.App, App: { } app })
             return;
 
         var pos = e.GetPosition(RuleList);
@@ -372,12 +373,20 @@ public partial class MainWindow : Window
         }
 
         _dragScope = null;
-        DragDrop.DoDragDrop(RuleList, dragging, DragDropEffects.Move);
+        _draggingApp = app;
+        try
+        {
+            DragDrop.DoDragDrop(RuleList, "Gestrel.AppReorder", DragDropEffects.Move);
+        }
+        finally
+        {
+            _draggingApp = null;
+        }
     }
 
     private void RuleList_DragOver(object sender, DragEventArgs e)
     {
-        if (e.Data.GetData(typeof(ScopeItem)) is not ScopeItem { Kind: ScopeKind.App })
+        if (_draggingApp is null)
         {
             e.Effects = DragDropEffects.None;
             e.Handled = true;
@@ -391,7 +400,7 @@ public partial class MainWindow : Window
 
     private void RuleList_Drop(object sender, DragEventArgs e)
     {
-        if (e.Data.GetData(typeof(ScopeItem)) is not ScopeItem { Kind: ScopeKind.App, App: { } sourceApp })
+        if (_draggingApp is not { } sourceApp)
             return;
 
         var target = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ScopeItem;
@@ -415,7 +424,9 @@ public partial class MainWindow : Window
         while (current is not null)
         {
             if (current is TAncestor match) return match;
-            current = VisualTreeHelper.GetParent(current);
+            current = current is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
         }
 
         return null;
