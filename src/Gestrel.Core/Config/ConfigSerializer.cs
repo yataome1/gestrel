@@ -46,13 +46,33 @@ public static class ConfigSerializer
         return o;
     }
 
+    private static readonly JsonSerializerOptions s_compactOptions = CreateCompactOptions();
+
+    private static JsonSerializerOptions CreateCompactOptions()
+    {
+        var o = new JsonSerializerOptions(ConfigJsonContext.Default.Options)
+        {
+            WriteIndented = false,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            TypeInfoResolver = ConfigJsonContext.Default,
+        };
+        o.MakeReadOnly();
+        return o;
+    }
+
     private static JsonTypeInfo<GestrelConfig> ConfigInfo => (JsonTypeInfo<GestrelConfig>)Options.GetTypeInfo(typeof(GestrelConfig));
+
+    private static JsonTypeInfo<Recognition.LearnStrokeMessage> LearnInfo => (JsonTypeInfo<Recognition.LearnStrokeMessage>)s_compactOptions.GetTypeInfo(typeof(Recognition.LearnStrokeMessage));
 
     internal static JsonTypeInfo<T> Info<T>() => (JsonTypeInfo<T>)Options.GetTypeInfo(typeof(T));
 
     public static string Serialize(GestrelConfig config) => JsonSerializer.Serialize(config, ConfigInfo);
 
     public static GestrelConfig Clone(GestrelConfig config) => JsonSerializer.Deserialize(Serialize(config), ConfigInfo)!;
+
+    public static string SerializeLearnMessage(Recognition.LearnStrokeMessage msg) => JsonSerializer.Serialize(msg, LearnInfo);
+
+    public static Recognition.LearnStrokeMessage? DeserializeLearnMessage(string line) => JsonSerializer.Deserialize(line, LearnInfo);
 
     /// <summary>
     /// Parses, migrates and validates. Syntax and type errors carry 1-based line numbers.

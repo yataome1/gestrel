@@ -8,8 +8,12 @@ public sealed record RecognizerOptions
     /// <summary>Minimum cosine similarity for a match to be accepted.</summary>
     public double MinScore { get; init; } = 0.88;
 
-    /// <summary>Maximum rotation (degrees) the matcher may apply. Limits $1-style rotation invariance (FR-10).</summary>
-    public double RotationToleranceDegrees { get; init; } = 20;
+    /// <summary>
+    /// Maximum rotation (degrees) the matcher may apply (FR-10). Bounded to ±10° so cardinal
+    /// lines (0°/90°) and 45° diagonals (/ Up, \ Down, ...) stay cleanly separated while still
+    /// tolerating natural hand tilt.
+    /// </summary>
+    public double RotationToleranceDegrees { get; init; } = 10;
 
     /// <summary>Best match must beat the best different gesture by this much, otherwise reject as ambiguous.</summary>
     public double MinMargin { get; init; } = 0.02;
@@ -202,5 +206,16 @@ public sealed class Recognizer
         }
 
         return map;
+    }
+
+    /// <summary>Top <paramref name="count"/> candidate gestures sorted by descending similarity (FR-14).</summary>
+    public List<LearnCandidate> TopCandidates(IReadOnlyList<Point2> stroke, int count = 3)
+    {
+        if (stroke.Count < 2 || _templates.Length == 0 || count <= 0) return [];
+        return ScoresByGesture(StrokeFeatures.From(stroke))
+            .OrderByDescending(kv => kv.Value)
+            .Take(count)
+            .Select(kv => new LearnCandidate { Name = kv.Key, Score = kv.Value })
+            .ToList();
     }
 }

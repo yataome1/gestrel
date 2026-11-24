@@ -1,15 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/yataome1/gestrel/main/schemas/config.v1.schema.json",
-  "title": "Gestrel configuration, version 1",
+  "$id": "https://raw.githubusercontent.com/yataome1/gestrel/main/schemas/config.v2.schema.json",
+  "title": "Gestrel configuration, version 2",
   "type": "object",
   "required": ["version"],
   "properties": {
     "$schema": { "type": "string" },
-    "version": { "const": 1 },
+    "version": { "const": 2 },
     "settings": { "$ref": "#/$defs/settings" },
     "gestures": {
-      "description": "Gesture library. Bindings refer to gestures by name.",
+      "description": "Gesture library: built-in system gestures and custom learned gestures.",
       "type": "array",
       "items": { "$ref": "#/$defs/gesture" }
     },
@@ -18,13 +18,19 @@
       "description": "Program groups, tried in order; the first match wins.",
       "type": "array",
       "items": { "$ref": "#/$defs/app" }
+    },
+    "disabledApps": {
+      "description": "Programs where Gestrel is disabled.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/disabledApp" }
     }
   },
   "additionalProperties": false,
   "$defs": {
-    "modifier": { "enum": ["ctrl", "alt", "shift", "win"] },
+    "bypassModifier": { "enum": ["ctrl", "alt", "shift"] },
     "button": { "enum": ["right", "middle", "x1", "x2"] },
     "anyButton": { "enum": ["left", "right", "middle", "x1", "x2"] },
+    "matchTarget": { "enum": ["process", "windowClass", "windowTitle"] },
     "color": { "type": "string", "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$" },
     "settings": {
       "type": "object",
@@ -32,11 +38,11 @@
         "trigger": {
           "type": "object",
           "properties": {
-            "button": { "$ref": "#/$defs/button" },
-            "modifiers": { "type": "array", "items": { "$ref": "#/$defs/modifier" }, "uniqueItems": true }
+            "button": { "$ref": "#/$defs/button" }
           },
           "additionalProperties": false
         },
+        "bypassKey": { "$ref": "#/$defs/bypassModifier", "default": "ctrl" },
         "moveThresholdDip": { "type": "number", "minimum": 2, "maximum": 200, "default": 12 },
         "holdTimeoutMs": { "type": "integer", "minimum": 100, "maximum": 10000, "default": 500 },
         "trail": {
@@ -57,17 +63,15 @@
           "type": "object",
           "properties": {
             "minScore": { "type": "number", "minimum": 0.5, "maximum": 0.999, "default": 0.88 },
-            "rotationToleranceDegrees": { "type": "number", "minimum": 0, "maximum": 45, "default": 20 }
+            "rotationToleranceDegrees": { "type": "number", "minimum": 0, "maximum": 45, "default": 10 }
           },
           "additionalProperties": false
         },
         "disableInFullscreen": { "type": "boolean", "default": true },
-        "hotkeysEnabled": { "type": "boolean", "default": true },
-        "pauseHotkey": { "type": ["string", "null"], "examples": ["Ctrl+Alt+Shift+G"] },
         "language": { "enum": ["auto", "zh-CN", "en"] },
         "startWithWindows": { "type": "boolean" },
         "startElevated": { "type": "boolean" },
-        "notifyUnrecognized": { "type": "boolean" }
+        "notifyUnrecognized": { "type": "boolean", "default": false }
       },
       "additionalProperties": false
     },
@@ -76,6 +80,7 @@
       "required": ["name", "samples"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
+        "builtIn": { "type": "boolean", "default": false },
         "samples": {
           "description": "Each sample is a flat array [x0, y0, x1, y1, ...] normalised into a 100x100 box.",
           "type": "array",
@@ -88,8 +93,7 @@
     "group": {
       "type": "object",
       "properties": {
-        "gestures": { "type": "array", "items": { "$ref": "#/$defs/gestureBinding" } },
-        "hotkeys": { "type": "array", "items": { "$ref": "#/$defs/hotkeyBinding" } }
+        "gestures": { "type": "array", "items": { "$ref": "#/$defs/gestureBinding" } }
       },
       "additionalProperties": false
     },
@@ -105,15 +109,25 @@
             "process": { "type": "string", "description": "Process name(s), e.g. \"chrome.exe|msedge.exe\"." },
             "path": { "type": "string", "description": "Full executable path, case-insensitive." },
             "windowClass": { "type": "string" },
-            "titleRegex": { "type": "string", "description": ".NET regular expression, case-insensitive." }
+            "title": { "type": "string", "description": "Window title (exact or wildcard when fuzzy is true)." },
+            "titleRegex": { "type": "string", "description": "Optional .NET regular expression, case-insensitive." },
+            "fuzzy": { "type": "boolean", "default": false, "description": "Enable wildcard substring matching (*, ?, [...])." }
           },
           "minProperties": 1,
           "additionalProperties": false
         },
         "inheritGlobal": { "type": "boolean", "default": true },
-        "disabled": { "type": "boolean", "default": false },
-        "gestures": { "type": "array", "items": { "$ref": "#/$defs/gestureBinding" } },
-        "hotkeys": { "type": "array", "items": { "$ref": "#/$defs/hotkeyBinding" } }
+        "gestures": { "type": "array", "items": { "$ref": "#/$defs/gestureBinding" } }
+      },
+      "additionalProperties": false
+    },
+    "disabledApp": {
+      "type": "object",
+      "required": ["target", "pattern"],
+      "properties": {
+        "target": { "$ref": "#/$defs/matchTarget" },
+        "pattern": { "type": "string", "minLength": 1 },
+        "fuzzy": { "type": "boolean", "default": false }
       },
       "additionalProperties": false
     },
@@ -122,15 +136,6 @@
       "required": ["gesture", "actions"],
       "properties": {
         "gesture": { "type": "string" },
-        "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } }
-      },
-      "additionalProperties": false
-    },
-    "hotkeyBinding": {
-      "type": "object",
-      "required": ["keys", "actions"],
-      "properties": {
-        "keys": { "type": "string", "examples": ["Ctrl+Alt+T", "Win+Shift+F2"] },
         "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } }
       },
       "additionalProperties": false

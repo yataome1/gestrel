@@ -42,9 +42,6 @@ public interface IInputInjector
     void KeyTap(int vk);
 
     void Wheel(ScrollDirection direction, int notches);
-
-    /// <summary>Injects mask key down/up, then releases <paramref name="vk"/>.</summary>
-    void ReleaseWithMask(int vk);
 }
 
 /// <summary>Trail and live hint display (FR-05, FR-16).</summary>
@@ -90,7 +87,6 @@ public sealed class SystemClock : IClock
 public sealed record ActionContext(
     WindowInfo? Target,
     string TriggerName,
-    bool FromHotkey,
     Point2 Start,
     Point2 End);
 

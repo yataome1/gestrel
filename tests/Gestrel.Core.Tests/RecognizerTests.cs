@@ -40,6 +40,17 @@ public class RecognizerTests
 
     [Fact]
     [Trait("Req", "FR-10")]
+    public void Diagonals_are_distinguished_from_cardinals()
+    {
+        var r = BuiltIns();
+        Assert.Equal("/ Up", r.Recognize(Line(0, 200, 200, 0)).Name);
+        Assert.Equal("/ Down", r.Recognize(Line(200, 0, 0, 200)).Name);
+        Assert.Equal("\\ Up", r.Recognize(Line(200, 200, 0, 0)).Name);
+        Assert.Equal("\\ Down", r.Recognize(Line(0, 0, 200, 200)).Name);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-10")]
     public void Clockwise_and_counterclockwise_circles_are_different_gestures()
     {
         var r = BuiltIns();
@@ -94,13 +105,15 @@ public class RecognizerTests
 
     [Fact]
     [Trait("Req", "FR-15")]
-    public void Built_in_set_has_about_twenty_gestures_and_each_sample_recognizes_itself()
+    public void Built_in_set_has_strokeit_system_gestures_and_each_sample_recognizes_itself()
     {
         var set = BuiltInGestures.Create();
-        Assert.InRange(set.Count, 18, 24);
+        Assert.InRange(set.Count, 36, 48);
         var r = BuiltIns();
         foreach (var (name, samples) in set)
         {
+            Assert.True(BuiltInGestures.IsBuiltIn(name));
+            Assert.NotNull(BuiltInGestures.DefaultNormalizedSamples(name));
             foreach (var s in samples)
             {
                 var res = r.Recognize(s);
@@ -152,6 +165,18 @@ public class RecognizerTests
         var res = r.Recognize(zig);
         Assert.False(res.Accepted);
         Assert.NotNull(res.Name);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-14")]
+    public void Top_candidates_returns_ranked_matches()
+    {
+        var r = BuiltIns();
+        var top = r.TopCandidates(Line(0, 200, 0, 0), 3);
+        Assert.Equal(3, top.Count);
+        Assert.Equal("Up", top[0].Name);
+        Assert.True(top[0].Score >= top[1].Score);
+        Assert.True(top[1].Score >= top[2].Score);
     }
 
     [Fact]

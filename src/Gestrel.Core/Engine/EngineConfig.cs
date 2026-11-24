@@ -19,7 +19,7 @@ public sealed class EngineConfig
 
     public bool HintsEnabled { get; init; } = true;
 
-    public bool NotifyUnrecognized { get; init; } = true;
+    public bool NotifyUnrecognized { get; init; }
 
     public bool DisableInFullscreen { get; init; } = true;
 
@@ -40,7 +40,7 @@ public sealed class EngineConfig
             Input = new InputSettings
             {
                 TriggerButton = c.Settings.Trigger.Button,
-                TriggerModifiers = c.Settings.Trigger.ModifierFlags(),
+                BypassModifier = c.Settings.BypassKey.ToModifiers(),
                 MoveThresholdDip = c.Settings.MoveThresholdDip,
                 HoldTimeoutMs = c.Settings.HoldTimeoutMs,
             },

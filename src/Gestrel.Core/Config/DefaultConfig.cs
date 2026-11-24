@@ -8,14 +8,7 @@ public static class DefaultConfig
     public static GestrelConfig Create()
     {
         var c = new GestrelConfig();
-        foreach (var (name, samples) in BuiltInGestures.Create())
-        {
-            c.Gestures.Add(new GestureDefinition
-            {
-                Name = name,
-                Samples = samples.Select(s => StrokeMath.ToFlat(StrokeMath.NormalizeForStorage(s))).ToList(),
-            });
-        }
+        EnsureBuiltInGestures(c);
 
         c.Global.Gestures.AddRange(
         [
@@ -58,6 +51,60 @@ public static class DefaultConfig
             ],
         });
         return c;
+    }
+
+    /// <summary>
+    /// FR-15: guarantees every system gesture exists in <paramref name="c"/> and is marked
+    /// <see cref="GestureDefinition.BuiltIn"/>, without removing user-trained samples or custom gestures.
+    /// </summary>
+    public static bool EnsureBuiltInGestures(GestrelConfig c)
+    {
+        var changed = false;
+        var existing = c.Gestures.ToDictionary(g => g.Name, StringComparer.Ordinal);
+        var builtIns = BuiltInGestures.Create();
+        var insertAt = 0;
+
+        foreach (var (name, samples) in builtIns)
+        {
+            if (existing.TryGetValue(name, out var def))
+            {
+                if (!def.BuiltIn)
+                {
+                    def.BuiltIn = true;
+                    changed = true;
+                }
+
+                if (def.Samples.Count == 0)
+                {
+                    def.Samples = samples.Select(s => StrokeMath.ToFlat(StrokeMath.NormalizeForStorage(s))).ToList();
+                    changed = true;
+                }
+            }
+            else
+            {
+                c.Gestures.Insert(insertAt, new GestureDefinition
+                {
+                    Name = name,
+                    BuiltIn = true,
+                    Samples = samples.Select(s => StrokeMath.ToFlat(StrokeMath.NormalizeForStorage(s))).ToList(),
+                });
+                changed = true;
+            }
+
+            insertAt++;
+        }
+
+        // Clear stale builtIn flag on any non-system custom gesture.
+        foreach (var g in c.Gestures)
+        {
+            if (g.BuiltIn && !BuiltInGestures.IsBuiltIn(g.Name))
+            {
+                g.BuiltIn = false;
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     private static GestureBinding Bind(string gesture, params ActionSpec[] actions) =>

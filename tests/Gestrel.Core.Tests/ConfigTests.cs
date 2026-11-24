@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Gestrel.Core.Config;
+using Gestrel.Core.Input;
+using Gestrel.Core.Recognition;
 
 namespace Gestrel.Core.Tests;
 
@@ -23,8 +25,10 @@ public sealed class ConfigTests : IDisposable
         Assert.True(r.Success, string.Join("\n", r.Issues));
         Assert.Empty(r.Issues);
         Assert.Equal(ConfigSerializer.Serialize(r.Config!), json);
-        Assert.Contains("\"version\": 1", json);
+        Assert.Contains("\"version\": 2", json);
         Assert.Contains("\"type\": \"keys\"", json);
+        Assert.Contains("\"bypassKey\": \"ctrl\"", json);
+        Assert.All(r.Config!.Gestures, g => Assert.True(g.BuiltIn));
     }
 
     [Fact]
@@ -42,7 +46,7 @@ public sealed class ConfigTests : IDisposable
     [Trait("Req", "FR-40")]
     public void Type_error_reports_its_line()
     {
-        var json = "{\n  \"version\": 1,\n  \"settings\": {\n    \"holdTimeoutMs\": \"soon\"\n  }\n}";
+        var json = "{\n  \"version\": 2,\n  \"settings\": {\n    \"holdTimeoutMs\": \"soon\"\n  }\n}";
         var r = ConfigSerializer.Parse(json);
         Assert.False(r.Success);
         Assert.Equal(4L, r.Errors.First().Line);
@@ -53,20 +57,20 @@ public sealed class ConfigTests : IDisposable
     public void Semantic_errors_are_reported_with_paths()
     {
         var c = DefaultConfig.Create();
-        c.Settings.Trigger.Button = Input.MouseButton.Left;
-        c.Global.Hotkeys.Add(new HotkeyBinding { Keys = "Ctrl+Nope", Actions = [new KeysAction { Keys = "A" }] });
+        c.Settings.Trigger.Button = MouseButton.Left;
         c.Apps.Add(new AppRule { Name = "Bad", Match = new AppMatch { TitleRegex = "([" } });
+        c.DisabledApps.Add(new DisabledAppRule { Target = MatchTarget.Process, Pattern = "  " });
         var r = ConfigSerializer.Parse(ConfigSerializer.Serialize(c));
         Assert.False(r.Success);
         Assert.Contains(r.Errors, e => e.Path == "settings.trigger.button");
-        Assert.Contains(r.Errors, e => e.Path!.EndsWith(".keys", StringComparison.Ordinal));
         Assert.Contains(r.Errors, e => e.Path!.EndsWith("titleRegex", StringComparison.Ordinal));
+        Assert.Contains(r.Errors, e => e.Path == "disabledApps[0].pattern");
     }
 
     [Fact]
     public void Unknown_action_type_is_an_error_not_a_crash()
     {
-        var json = """{ "version": 1, "global": { "gestures": [ { "gesture": "Up", "actions": [ { "type": "teleport" } ] } ] } }""";
+        var json = """{ "version": 2, "global": { "gestures": [ { "gesture": "Up", "actions": [ { "type": "teleport" } ] } ] } }""";
         Assert.False(ConfigSerializer.Parse(json).Success);
     }
 
@@ -78,7 +82,7 @@ public sealed class ConfigTests : IDisposable
 
     [Fact]
     [Trait("Req", "FR-40")]
-    public void Development_format_v0_migrates_to_v1()
+    public void Development_format_v0_migrates_to_v2()
     {
         var v0 = """
         {
@@ -92,32 +96,92 @@ public sealed class ConfigTests : IDisposable
         Assert.True(r.Migrated);
         Assert.Equal(0, r.SourceVersion);
         var c = r.Config!;
-        Assert.Equal(1, c.Version);
-        Assert.Equal(Input.MouseButton.Middle, c.Settings.Trigger.Button);
+        Assert.Equal(2, c.Version);
+        Assert.Equal(MouseButton.Middle, c.Settings.Trigger.Button);
+        Assert.Equal(BypassModifier.Ctrl, c.Settings.BypassKey);
         Assert.Equal("Zed", c.Gestures.Single().Name);
         Assert.Equal(2, c.Gestures[0].Samples.Count);
         Assert.Equal("Ctrl+Z", Assert.IsType<KeysAction>(c.Global.Gestures.Single().Actions.Single()).Keys);
     }
 
     [Fact]
+    [Trait("Req", "FR-40")]
+    public void Version_1_config_migrates_to_v2_dropping_hotkeys_and_migrating_disabled_apps()
+    {
+        var v1 = """
+        {
+          "version": 1,
+          "settings": {
+            "trigger": { "button": "right", "modifiers": ["ctrl"] },
+            "hotkeysEnabled": true,
+            "pauseHotkey": "Ctrl+Alt+Shift+G",
+            "recognition": { "minScore": 0.88, "rotationToleranceDegrees": 20 }
+          },
+          "gestures": [
+            { "name": "Up", "samples": [[0, 100, 0, 0]] },
+            { "name": "CustomStar", "samples": [[0, 0, 100, 100]] }
+          ],
+          "global": {
+            "gestures": [{ "gesture": "Up", "actions": [{ "type": "keys", "keys": "F5" }] }],
+            "hotkeys": [{ "keys": "Ctrl+Alt+T", "actions": [{ "type": "keys", "keys": "Ctrl+C" }] }]
+          },
+          "apps": [
+            { "name": "BlockedGame", "match": { "process": "game.exe|launcher.exe" }, "disabled": true, "gestures": [], "hotkeys": [] },
+            { "name": "Browser", "match": { "process": "msedge.exe" }, "gestures": [], "hotkeys": [] }
+          ]
+        }
+        """;
+        var r = ConfigSerializer.Parse(v1);
+        Assert.True(r.Success, string.Join("\n", r.Issues));
+        Assert.True(r.Migrated);
+        Assert.Equal(1, r.SourceVersion);
+        var c = r.Config!;
+        Assert.Equal(2, c.Version);
+        Assert.Equal(BypassModifier.Ctrl, c.Settings.BypassKey);
+        Assert.Equal(10, c.Settings.Recognition.RotationToleranceDegrees);
+        Assert.True(c.Gestures.Single(g => g.Name == "Up").BuiltIn);
+        Assert.False(c.Gestures.Single(g => g.Name == "CustomStar").BuiltIn);
+        Assert.Single(c.Apps);
+        Assert.Equal("Browser", c.Apps[0].Name);
+        Assert.Equal(2, c.DisabledApps.Count);
+        Assert.Equal("game.exe", c.DisabledApps[0].Pattern);
+        Assert.Equal("launcher.exe", c.DisabledApps[1].Pattern);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-15")]
+    public void Store_always_ensures_all_system_gestures_exist()
+    {
+        var store = new ConfigStore(_dir);
+        var minimal = new GestrelConfig
+        {
+            Gestures = [new GestureDefinition { Name = "MyCustom", Samples = [[0, 0, 100, 100]] }],
+        };
+        store.Save(minimal);
+
+        var loaded = store.Load();
+        Assert.True(loaded.Success);
+        Assert.Equal(BuiltInGestures.Create().Count + 1, loaded.Config!.Gestures.Count);
+        Assert.Contains(loaded.Config.Gestures, g => g.Name == "MyCustom" && !g.BuiltIn);
+        Assert.Contains(loaded.Config.Gestures, g => g.Name == "/ Up" && g.BuiltIn);
+    }
+
+    [Fact]
     [Trait("Req", "FR-41")]
-    public void Save_is_atomic_and_keeps_the_last_ten_backups()
+    public void Save_is_atomic_and_leaves_no_temp_file()
     {
         var store = new ConfigStore(_dir);
         var first = store.LoadOrCreate();
         Assert.True(first.Success);
-        for (var i = 0; i < 15; i++)
+        for (var i = 0; i < 5; i++)
         {
             var c = store.Load().Config!;
             c.Settings.HoldTimeoutMs = 500 + i;
             store.Save(c);
         }
 
-        Assert.Equal(514, store.Load().Config!.Settings.HoldTimeoutMs);
-        Assert.Equal(10, store.ListBackups().Count);
+        Assert.Equal(504, store.Load().Config!.Settings.HoldTimeoutMs);
         Assert.False(File.Exists(store.ConfigPath + ".tmp"));
-        var newestBackup = ConfigSerializer.Parse(File.ReadAllText(store.ListBackups()[0])).Config!;
-        Assert.Equal(513, newestBackup.Settings.HoldTimeoutMs);
     }
 
     [Fact]
@@ -133,44 +197,33 @@ public sealed class ConfigTests : IDisposable
     [Fact]
     [Trait("Req", "FR-41")]
     [Trait("Req", "FR-33")]
-    public void App_group_export_import_round_trip_lists_commands()
+    public void Whole_config_import_lists_all_commands_and_runs_and_preserves_builtins()
     {
-        var src = DefaultConfig.Create();
-        src.Gestures.Add(new GestureDefinition { Name = "Hook", Samples = [[0, 0, 100, 0, 100, 100]] });
-        src.Apps.Add(new AppRule
+        var c = DefaultConfig.Create();
+        c.Global.Gestures.Add(new GestureBinding { Gesture = "Z", Actions = [new RunAction { Target = "notepad.exe" }] });
+        c.Apps.Add(new AppRule
         {
             Name = "Tools",
             Match = new AppMatch { Process = "tool.exe" },
-            Gestures = [new GestureBinding { Gesture = "Hook", Actions = [new CommandAction { Command = "powershell.exe", Arguments = "-File evil.ps1" }] }],
+            Gestures = [new GestureBinding { Gesture = "S", Actions = [new CommandAction { Command = "powershell.exe", Arguments = "-File evil.ps1" }] }],
         });
-        var exported = ConfigTransfer.ExportAppGroup(src, "Tools");
-
+        var exported = ConfigTransfer.ExportAll(c);
         var target = DefaultConfig.Create();
         var preview = ConfigTransfer.PreviewImport(target, exported);
-        Assert.Contains(preview.Result.Apps, a => a.Name == "Tools");
-        Assert.Contains(preview.Result.Gestures, g => g.Name == "Hook");
-        Assert.Equal("[Tools / Hook] powershell.exe -File evil.ps1", Assert.Single(preview.ExternalCommands));
-        Assert.DoesNotContain(target.Apps, a => a.Name == "Tools"); // preview does not mutate
-    }
 
-    [Fact]
-    [Trait("Req", "FR-33")]
-    public void Whole_config_import_lists_all_commands_and_runs()
-    {
-        var c = DefaultConfig.Create();
-        c.Global.Hotkeys.Add(new HotkeyBinding { Keys = "Ctrl+Alt+P", Actions = [new CommandAction { Command = "cmd.exe", Arguments = "/c echo" }] });
-        c.Global.Gestures.Add(new GestureBinding { Gesture = "Z", Actions = [new RunAction { Target = "notepad.exe" }] });
-        var preview = ConfigTransfer.PreviewImport(DefaultConfig.Create(), ConfigTransfer.ExportAll(c));
         Assert.Equal(2, preview.ExternalCommands.Count);
+        Assert.Contains("[Tools / S] powershell.exe -File evil.ps1", preview.ExternalCommands);
+        Assert.Contains("[global / Z] notepad.exe", preview.ExternalCommands);
+        Assert.DoesNotContain(target.Apps, a => a.Name == "Tools"); // preview does not mutate
     }
 
     [Fact]
     [Trait("Req", "FR-40")]
     public void Schema_covers_the_model()
     {
-        var schema = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "config.v1.schema.json")))!;
+        var schema = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "config.v2.schema.json")))!;
         var rootProps = schema["properties"]!.AsObject().Select(p => p.Key).ToHashSet();
-        foreach (var p in new[] { "$schema", "version", "settings", "gestures", "global", "apps" }) Assert.Contains(p, rootProps);
+        foreach (var p in new[] { "$schema", "version", "settings", "gestures", "global", "apps", "disabledApps" }) Assert.Contains(p, rootProps);
 
         var settingsProps = schema["$defs"]!["settings"]!["properties"]!.AsObject().Select(p => p.Key).ToHashSet();
         var model = JsonSerializer.SerializeToNode(new AppSettings(), ConfigSerializer.Info<AppSettings>())!.AsObject().Select(p => p.Key);

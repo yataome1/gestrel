@@ -12,24 +12,12 @@ public sealed class FakeEnvironment : IInputEnvironment
 
     public double Scale { get; set; } = 1.0;
 
-    public RuleSet? Rules { get; set; }
-
-    public CompiledApp? ForegroundApp { get; set; }
-
     public bool Paused { get; set; }
 
     public TargetVerdict QueryTarget(int x, int y, out double dpiScale)
     {
         dpiScale = Scale;
         return Paused ? TargetVerdict.Paused : Verdict;
-    }
-
-    public bool TryResolveHotkey(KeyCombo combo, out int bindingId, out int generation)
-    {
-        bindingId = -1;
-        generation = Rules?.Generation ?? 0;
-        if (Paused || Rules is null) return false;
-        return Rules.TryResolveHotkey(ForegroundApp, combo, out bindingId);
     }
 }
 
@@ -60,10 +48,6 @@ public sealed class Script
     public Script Move(int x, int y) { Events.Add(RawInput.Move(x, y, Time)); return this; }
 
     public Script Wait(long ms) { Time += ms; return this; }
-
-    public Script Key(bool down, int vk) { Events.Add(RawInput.Key(down, vk, Time)); return this; }
-
-    public Script Tap(int vk) => Key(true, vk).Key(false, vk);
 
     /// <summary>Moves in small steps from (x0,y0) to (x1,y1), 8 ms apart.</summary>
     public Script Drag(int x0, int y0, int x1, int y1, int steps = 10)
@@ -125,8 +109,6 @@ public sealed class FakeInjector : IInputInjector
     public void KeyTap(int vk) => Log.Add($"tap {vk:X2}");
 
     public void Wheel(ScrollDirection direction, int notches) => Log.Add($"wheel {direction} {notches}");
-
-    public void ReleaseWithMask(int vk) => Log.Add($"release {vk:X2}");
 }
 
 public sealed class FakeOverlay : IOverlay
