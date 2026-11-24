@@ -28,13 +28,6 @@ internal sealed class AllowAll : IInputEnvironment
         dpiScale = 1;
         return TargetVerdict.Allowed;
     }
-
-    public bool TryResolveHotkey(KeyCombo combo, out int bindingId, out int generation)
-    {
-        bindingId = -1;
-        generation = 0;
-        return false;
-    }
 }
 
 internal sealed class CollectingSink : IEngineSink
@@ -88,7 +81,7 @@ public sealed unsafe class DesktopTests
         var sink = new CollectingSink();
         var sm = new InputStateMachine(new AllowAll(), sink);
         using var hooks = new LowLevelHooks(sm);
-        hooks.Start(keyboard: false);
+        hooks.Start();
         Pump(100);
 
         // Our own tagged click: must not start anything.

@@ -230,6 +230,14 @@ internal static unsafe class Monitors
         return ScaleOf(mon);
     }
 
+    public static RECT BoundsAt(int x, int y)
+    {
+        var mon = User32.MonitorFromPoint(new POINT { X = x, Y = y }, Win32.MONITOR_DEFAULTTONEAREST);
+        var mi = new MONITORINFO { cbSize = (uint)sizeof(MONITORINFO) };
+        if (User32.GetMonitorInfoW(mon, &mi)) return mi.rcMonitor;
+        return new RECT { Left = 0, Top = 0, Right = 1920, Bottom = 1080 };
+    }
+
     public static double ScaleOf(nint monitor)
     {
         uint dx, dy;

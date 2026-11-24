@@ -1,5 +1,4 @@
 using Gestrel.Core.Input;
-using Gestrel.Core.Platform;
 using Gestrel.Core.Rules;
 using Gestrel.Platform.Windows.Native;
 
@@ -22,6 +21,7 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
     private volatile bool _paused;
     private volatile bool _fullscreen;
     private volatile bool _disableInFullscreen = true;
+    private volatile bool _learningMode;
 
     public HookEnvironment(RuleSet rules, bool selfElevated)
     {
@@ -34,6 +34,13 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
     {
         get => _paused;
         set => _paused = value;
+    }
+
+    /// <summary>FR-14: when true, gestures can be drawn anywhere on screen (including over Settings).</summary>
+    public bool LearningMode
+    {
+        get => _learningMode;
+        set => _learningMode = value;
     }
 
     /// <summary>Updated by the daemon's timer (FR-25).</summary>
@@ -58,8 +65,12 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
     public TargetVerdict QueryTarget(int x, int y, out double dpiScale)
     {
         dpiScale = 1;
-        if (_paused) return TargetVerdict.Paused;
-        if (_disableInFullscreen && _fullscreen) return TargetVerdict.Fullscreen;
+        var learning = _learningMode;
+        if (!learning)
+        {
+            if (_paused) return TargetVerdict.Paused;
+            if (_disableInFullscreen && _fullscreen) return TargetVerdict.Fullscreen;
+        }
 
         var hwnd = User32.WindowFromPoint(new POINT { X = x, Y = y });
         var root = hwnd == 0 ? 0 : User32.GetAncestor(hwnd, Win32.GA_ROOT);
@@ -67,27 +78,10 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         if (root == 0) return TargetVerdict.Allowed;
 
         ref var e = ref Lookup(root);
-        if (e.Own) return TargetVerdict.Disabled; // the settings program draws its own strokes
         if (e.Elevated && !_selfElevated) return TargetVerdict.Elevated;
-        return _rules.IsDisabled(e.App) ? TargetVerdict.Disabled : TargetVerdict.Allowed;
-    }
-
-    public bool TryResolveHotkey(KeyCombo combo, out int bindingId, out int generation)
-    {
-        var rules = _rules;
-        generation = rules.Generation;
-        bindingId = -1;
-        if (_paused || !rules.HotkeysEnabled) return false;
-        var fg = User32.GetForegroundWindow();
-        CompiledApp? app = null;
-        if (fg != 0)
-        {
-            ref var e = ref Lookup(fg);
-            if (e.Own) return false;
-            app = e.App;
-        }
-
-        return rules.TryResolveHotkey(app, combo, out bindingId);
+        if (learning) return TargetVerdict.Allowed;
+        if (e.Own) return TargetVerdict.Disabled; // normal gestures ignore Settings window
+        return e.Disabled ? TargetVerdict.Disabled : TargetVerdict.Allowed;
     }
 
     private ref Entry Lookup(nint hwnd)
@@ -109,7 +103,7 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         slot.Generation = rules.Generation;
         slot.Elevated = info?.IsElevated == true;
         slot.Own = string.Equals(info?.Identity.ProcessName, "Gestrel.Settings.exe", StringComparison.OrdinalIgnoreCase);
-        slot.App = info is null ? null : rules.MatchApp(info.Identity);
+        slot.Disabled = info is not null && rules.IsDisabled(info.Identity);
         return ref slot;
     }
 
@@ -120,7 +114,7 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         public int Generation;
         public bool Elevated;
         public bool Own;
-        public CompiledApp? App;
+        public bool Disabled;
     }
 }
 

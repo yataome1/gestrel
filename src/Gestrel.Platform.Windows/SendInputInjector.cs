@@ -100,15 +100,6 @@ public sealed unsafe class SendInputInjector : IInputInjector
         Send(&input, 1);
     }
 
-    public void ReleaseWithMask(int vk)
-    {
-        var inputs = stackalloc INPUT[3];
-        inputs[0] = Key(VirtualKeys.MaskKey, false);
-        inputs[1] = Key(VirtualKeys.MaskKey, true);
-        inputs[2] = Key(vk, true);
-        Send(inputs, 3);
-    }
-
     /// <summary>A no-op key press; prevents Start/menu activation and grants foreground rights.</summary>
     public static void TapMaskKey()
     {
@@ -116,16 +107,6 @@ public sealed unsafe class SendInputInjector : IInputInjector
         inputs[0] = Key(VirtualKeys.MaskKey, false);
         inputs[1] = Key(VirtualKeys.MaskKey, true);
         Send(inputs, 2);
-    }
-
-    /// <summary>NFR-03: release keys whose physical release we swallowed but never re-injected.</summary>
-    public static void ForceRelease(IEnumerable<int> vks)
-    {
-        foreach (var vk in vks)
-        {
-            var input = Key(vk, true);
-            Send(&input, 1);
-        }
     }
 
     /// <summary>

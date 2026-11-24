@@ -58,6 +58,7 @@ internal sealed class EngineThread : IDisposable
             try
             {
                 while (Sink.Queue.TryDequeue(out var e)) Engine.Handle(e);
+                Engine.CheckCancelKey();
                 Overlay.Flush();
             }
             catch (Exception ex)

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Gestrel.Core.Config;
+using Gestrel.Core.Diagnostics;
 using Gestrel.Core.Input;
 using Gestrel.Core.Recognition;
 
@@ -232,5 +233,43 @@ public sealed class ConfigTests : IDisposable
         var schemaText = schema.ToJsonString();
         foreach (var type in new[] { "keys", "window", "run", "text", "scroll", "click", "media", "delay", "command" })
             Assert.Contains($"\"const\":\"{type}\"", schemaText);
+    }
+
+    [Fact]
+    [Trait("Req", "NFR-08")]
+    public void Diagnostics_redacts_sensitive_fields()
+    {
+        var c = DefaultConfig.Create();
+        c.Apps.Add(new AppRule
+        {
+            Name = "Secret",
+            Match = new AppMatch { Process = "app.exe", Title = "Top Secret Doc", TitleRegex = "secret.*" },
+            Gestures =
+            [
+                new GestureBinding
+                {
+                    Gesture = "Up",
+                    Actions =
+                    [
+                        new TextAction { Text = "hunter2" },
+                        new CommandAction { Command = "cmd.exe", Arguments = "/c echo secret" },
+                        new RunAction { Target = "app.exe", Arguments = "--token=abc" },
+                    ],
+                },
+            ],
+        });
+        c.DisabledApps.Add(new DisabledAppRule { Target = MatchTarget.WindowTitle, Pattern = "Private Window" });
+        c.DisabledApps.Add(new DisabledAppRule { Target = MatchTarget.Process, Pattern = "game.exe" });
+
+        var s = DiagnosticsPackage.Sanitize(c);
+        var secretApp = s.Apps.Single(a => a.Name == "Secret");
+        Assert.All(s.Gestures.SelectMany(g => g.Samples), sample => Assert.All(sample, v => Assert.Equal(0, v)));
+        Assert.Equal("<redacted>", secretApp.Match.Title);
+        Assert.Equal("<redacted>", secretApp.Match.TitleRegex);
+        Assert.Equal("<redacted>", ((TextAction)secretApp.Gestures[0].Actions[0]).Text);
+        Assert.Equal("<redacted>", ((CommandAction)secretApp.Gestures[0].Actions[1]).Arguments);
+        Assert.Equal("<redacted>", ((RunAction)secretApp.Gestures[0].Actions[2]).Arguments);
+        Assert.Equal("<redacted>", s.DisabledApps[0].Pattern);
+        Assert.Equal("game.exe", s.DisabledApps[1].Pattern);
     }
 }
