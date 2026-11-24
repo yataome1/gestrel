@@ -152,7 +152,14 @@ public sealed unsafe class OverlayRenderer : IOverlay, IDisposable
             var w = rc.Width + (2 * pad);
             var h = rc.Height + (2 * pad);
             var offset = (int)Math.Round(18 * scale);
-            _hint.Allocate(_hintX + offset, _hintY + offset, w, h);
+            var mon = Monitors.BoundsAt(_hintX, _hintY);
+            var hx = _hintX + offset;
+            var hy = _hintY + offset;
+            if (hx + w > mon.Right) hx = _hintX - offset - w;
+            if (hy + h > mon.Bottom) hy = _hintY - offset - h;
+            hx = Math.Clamp(hx, mon.Left, Math.Max(mon.Left, mon.Right - w));
+            hy = Math.Clamp(hy, mon.Top, Math.Max(mon.Top, mon.Bottom - h));
+            _hint.Allocate(hx, hy, w, h);
             if (!_hint.HasBuffer) return;
             var bg = _hintRecognized ? 0xFF1F3A2Bu : 0xFF3A2A1Fu;
             new Span<uint>(_hint.Pixels, w * h).Fill(bg);

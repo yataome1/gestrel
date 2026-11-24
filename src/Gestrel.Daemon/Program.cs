@@ -18,7 +18,7 @@ internal static class Program
             return 0;
         }
 
-        var logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), options.Dev ? "Gestrel-dev" : "Gestrel", "logs");
+        var logDir = DiagnosticsPackage.DefaultLogDirectory(options.Dev);
         using var log = new RollingFileLog(logDir);
         Log.SetSink(log);
         Log.MinLevel = options.Verbose || options.NoSwallow ? LogLevel.Debug : LogLevel.Info;

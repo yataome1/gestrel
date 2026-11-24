@@ -1,117 +1,386 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Windows;
 using Gestrel.Core.Config;
 using Gestrel.Core.Input;
+using Gestrel.Core.Localization;
 
 namespace Gestrel.Settings;
 
-/// <summary>Editable row for one action: a type plus up to two text parameters (see S.Rules.ParamHelp).</summary>
+/// <summary>Localized option item whose label updates in place when the UI language changes.</summary>
+public sealed class OptionItem<T> : INotifyPropertyChanged
+{
+    private readonly string _locKey;
+
+    public OptionItem(T value, string locKey)
+    {
+        Value = value;
+        _locKey = locKey;
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public T Value { get; }
+
+    public string Label => Loc.T(_locKey);
+
+    public void Refresh() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Label)));
+}
+
+/// <summary>Shared localized option lists for action dropdowns and general settings.</summary>
+public sealed class ActionOptions
+{
+    public static ActionOptions Instance { get; } = new();
+
+    private ActionOptions()
+    {
+        ActionTypes =
+        [
+            new("keys", "ActionType.keys"),
+            new("window", "ActionType.window"),
+            new("media", "ActionType.media"),
+            new("scroll", "ActionType.scroll"),
+            new("click", "ActionType.click"),
+            new("run", "ActionType.run"),
+            new("text", "ActionType.text"),
+            new("delay", "ActionType.delay"),
+            new("command", "ActionType.command"),
+        ];
+
+        WindowOps =
+        [
+            new(WindowOperation.Minimize, "Action.window.Minimize"),
+            new(WindowOperation.Maximize, "Action.window.Maximize"),
+            new(WindowOperation.Restore, "Action.window.Restore"),
+            new(WindowOperation.ToggleMaximize, "Action.window.ToggleMaximize"),
+            new(WindowOperation.Close, "Action.window.Close"),
+            new(WindowOperation.MoveToNextMonitor, "Action.window.MoveToNextMonitor"),
+            new(WindowOperation.ToggleTopmost, "Action.window.ToggleTopmost"),
+            new(WindowOperation.Activate, "Action.window.Activate"),
+        ];
+
+        MediaKeys =
+        [
+            new(MediaKey.PlayPause, "Action.media.PlayPause"),
+            new(MediaKey.Next, "Action.media.Next"),
+            new(MediaKey.Previous, "Action.media.Previous"),
+            new(MediaKey.Stop, "Action.media.Stop"),
+            new(MediaKey.VolumeUp, "Action.media.VolumeUp"),
+            new(MediaKey.VolumeDown, "Action.media.VolumeDown"),
+            new(MediaKey.Mute, "Action.media.Mute"),
+        ];
+
+        ScrollDirections =
+        [
+            new(ScrollDirection.Up, "Action.scroll.Up"),
+            new(ScrollDirection.Down, "Action.scroll.Down"),
+            new(ScrollDirection.Left, "Action.scroll.Left"),
+            new(ScrollDirection.Right, "Action.scroll.Right"),
+        ];
+
+        ClickButtons =
+        [
+            new(MouseButton.Left, "Button.Left"),
+            new(MouseButton.Right, "Button.Right"),
+            new(MouseButton.Middle, "Button.Middle"),
+        ];
+
+        ClickPositions =
+        [
+            new(ClickPosition.Current, "ClickAt.Current"),
+            new(ClickPosition.Start, "ClickAt.Start"),
+        ];
+
+        TriggerButtons =
+        [
+            new(MouseButton.Right, "Button.Right"),
+            new(MouseButton.Middle, "Button.Middle"),
+            new(MouseButton.X1, "Button.X1"),
+            new(MouseButton.X2, "Button.X2"),
+        ];
+
+        BypassKeys =
+        [
+            new(BypassModifier.Ctrl, "Bypass.Ctrl"),
+            new(BypassModifier.Alt, "Bypass.Alt"),
+            new(BypassModifier.Shift, "Bypass.Shift"),
+        ];
+
+        Languages =
+        [
+            new("auto", "Lang.auto"),
+            new("zh-CN", "Lang.zh-CN"),
+            new("en", "Lang.en"),
+        ];
+
+        Loc.Changed += RefreshAll;
+    }
+
+    public IReadOnlyList<OptionItem<string>> ActionTypes { get; }
+
+    public IReadOnlyList<OptionItem<WindowOperation>> WindowOps { get; }
+
+    public IReadOnlyList<OptionItem<MediaKey>> MediaKeys { get; }
+
+    public IReadOnlyList<OptionItem<ScrollDirection>> ScrollDirections { get; }
+
+    public IReadOnlyList<OptionItem<MouseButton>> ClickButtons { get; }
+
+    public IReadOnlyList<OptionItem<ClickPosition>> ClickPositions { get; }
+
+    public IReadOnlyList<OptionItem<MouseButton>> TriggerButtons { get; }
+
+    public IReadOnlyList<OptionItem<BypassModifier>> BypassKeys { get; }
+
+    public IReadOnlyList<OptionItem<string>> Languages { get; }
+
+    public static IReadOnlyList<string> KeyPresets { get; } =
+    [
+        "Ctrl+W",
+        "Ctrl+T",
+        "Ctrl+Shift+T",
+        "Ctrl+Tab",
+        "Ctrl+Shift+Tab",
+        "Alt+Left",
+        "Alt+Right",
+        "Alt+Up",
+        "F5",
+        "Ctrl+C",
+        "Ctrl+V",
+        "Ctrl+Z",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
+        "Win+D",
+        "Win+Tab",
+    ];
+
+    private void RefreshAll()
+    {
+        foreach (var i in ActionTypes) i.Refresh();
+        foreach (var i in WindowOps) i.Refresh();
+        foreach (var i in MediaKeys) i.Refresh();
+        foreach (var i in ScrollDirections) i.Refresh();
+        foreach (var i in ClickButtons) i.Refresh();
+        foreach (var i in ClickPositions) i.Refresh();
+        foreach (var i in TriggerButtons) i.Refresh();
+        foreach (var i in BypassKeys) i.Refresh();
+        foreach (var i in Languages) i.Refresh();
+    }
+}
+
+/// <summary>Option-driven editable model for a single action step inside ActionsEditor.</summary>
 public sealed class ActionRow : INotifyPropertyChanged
 {
-    public static IReadOnlyList<string> Types { get; } = ["keys", "window", "run", "text", "scroll", "click", "media", "delay", "command"];
-
     private string _type = "keys";
-    private string _p1 = "";
-    private string _p2 = "";
-    private CommandAction? _command; // keeps timeout/wait/hidden of an existing command
+    private string _keys = "Ctrl+W";
+    private WindowOperation _windowOp = WindowOperation.Minimize;
+    private MediaKey _mediaKey = MediaKey.PlayPause;
+    private ScrollDirection _scrollDir = ScrollDirection.Down;
+    private string _scrollAmount = "3";
+    private MouseButton _clickButton = MouseButton.Left;
+    private ClickPosition _clickAt = ClickPosition.Current;
+    private bool _clickDouble;
+    private string _runTarget = "";
+    private string _runArgs = "";
+    private string _textValue = "";
+    private string _delayMs = "100";
+    private string _commandProgram = "";
+    private string _commandArgs = "";
+    private bool _commandHidden = true;
+    private bool _commandWait;
+    private int _commandTimeoutMs = 10_000;
+    private string? _commandWorkingDir;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Type
     {
         get => _type;
-        set => Set(ref _type, value);
+        set
+        {
+            if (_type == value) return;
+            _type = value;
+            Notify(nameof(Type));
+            Notify(nameof(KeysVisibility));
+            Notify(nameof(WindowVisibility));
+            Notify(nameof(MediaVisibility));
+            Notify(nameof(ScrollVisibility));
+            Notify(nameof(ClickVisibility));
+            Notify(nameof(RunVisibility));
+            Notify(nameof(TextVisibility));
+            Notify(nameof(DelayVisibility));
+            Notify(nameof(CommandVisibility));
+        }
     }
 
-    public string Param
-    {
-        get => _p1;
-        set => Set(ref _p1, value);
-    }
+    public Visibility KeysVisibility => Type == "keys" ? Visibility.Visible : Visibility.Collapsed;
 
-    public string Param2
-    {
-        get => _p2;
-        set => Set(ref _p2, value);
-    }
+    public Visibility WindowVisibility => Type == "window" ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility MediaVisibility => Type == "media" ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility ScrollVisibility => Type == "scroll" ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility ClickVisibility => Type == "click" ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility RunVisibility => Type == "run" ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility TextVisibility => Type == "text" ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility DelayVisibility => Type == "delay" ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility CommandVisibility => Type == "command" ? Visibility.Visible : Visibility.Collapsed;
+
+    public string Keys { get => _keys; set => Set(ref _keys, value); }
+
+    public WindowOperation WindowOp { get => _windowOp; set => Set(ref _windowOp, value); }
+
+    public MediaKey MediaKey { get => _mediaKey; set => Set(ref _mediaKey, value); }
+
+    public ScrollDirection ScrollDir { get => _scrollDir; set => Set(ref _scrollDir, value); }
+
+    public string ScrollAmount { get => _scrollAmount; set => Set(ref _scrollAmount, value); }
+
+    public MouseButton ClickButton { get => _clickButton; set => Set(ref _clickButton, value); }
+
+    public ClickPosition ClickAt { get => _clickAt; set => Set(ref _clickAt, value); }
+
+    public bool ClickDouble { get => _clickDouble; set => Set(ref _clickDouble, value); }
+
+    public string RunTarget { get => _runTarget; set => Set(ref _runTarget, value); }
+
+    public string RunArgs { get => _runArgs; set => Set(ref _runArgs, value); }
+
+    public string TextValue { get => _textValue; set => Set(ref _textValue, value); }
+
+    public string DelayMs { get => _delayMs; set => Set(ref _delayMs, value); }
+
+    public string CommandProgram { get => _commandProgram; set => Set(ref _commandProgram, value); }
+
+    public string CommandArgs { get => _commandArgs; set => Set(ref _commandArgs, value); }
+
+    public bool CommandHidden { get => _commandHidden; set => Set(ref _commandHidden, value); }
+
+    public bool CommandWait { get => _commandWait; set => Set(ref _commandWait, value); }
 
     public static ActionRow From(ActionSpec a)
     {
         var r = new ActionRow { Type = a.TypeName };
-        (r.Param, r.Param2) = a switch
+        switch (a)
         {
-            KeysAction k => (k.Keys, ""),
-            WindowAction w => (Camel(w.Op.ToString()), ""),
-            RunAction run => (run.Target, run.Arguments ?? ""),
-            TextAction t => (t.Text, ""),
-            ScrollAction s => (Camel(s.Direction.ToString()), s.Amount.ToString(CultureInfo.InvariantCulture)),
-            ClickAction c => (Camel(c.Button.ToString()), Camel(c.At.ToString())),
-            MediaAction m => (Camel(m.Key.ToString()), ""),
-            DelayAction d => (d.Ms.ToString(CultureInfo.InvariantCulture), ""),
-            CommandAction cmd => (cmd.Command, cmd.Arguments ?? ""),
-            _ => ("", ""),
-        };
-        r._command = a as CommandAction;
+            case KeysAction k:
+                r.Keys = k.Keys;
+                break;
+            case WindowAction w:
+                r.WindowOp = w.Op;
+                break;
+            case MediaAction m:
+                r.MediaKey = m.Key;
+                break;
+            case ScrollAction s:
+                r.ScrollDir = s.Direction;
+                r.ScrollAmount = s.Amount.ToString(CultureInfo.InvariantCulture);
+                break;
+            case ClickAction c:
+                r.ClickButton = c.Button is MouseButton.Left or MouseButton.Right or MouseButton.Middle ? c.Button : MouseButton.Left;
+                r.ClickAt = c.At;
+                r.ClickDouble = c.Double;
+                break;
+            case RunAction run:
+                r.RunTarget = run.Target;
+                r.RunArgs = run.Arguments ?? "";
+                break;
+            case TextAction t:
+                r.TextValue = t.Text;
+                break;
+            case DelayAction d:
+                r.DelayMs = d.Ms.ToString(CultureInfo.InvariantCulture);
+                break;
+            case CommandAction cmd:
+                r.CommandProgram = cmd.Command;
+                r.CommandArgs = cmd.Arguments ?? "";
+                r.CommandHidden = cmd.Hidden;
+                r.CommandWait = cmd.Wait;
+                r._commandTimeoutMs = cmd.TimeoutMs;
+                r._commandWorkingDir = cmd.WorkingDirectory;
+                break;
+        }
+
         return r;
     }
 
-    /// <summary>Converts back; throws FormatException with a readable message on bad input.</summary>
     public ActionSpec ToSpec()
     {
-        var p1 = Param.Trim();
-        var p2 = Param2.Trim();
         switch (Type)
         {
             case "keys":
-                if (!KeySequence.TryParse(p1, out _, out var err)) throw new FormatException($"keys '{p1}': {err}");
-                return new KeysAction { Keys = p1 };
-            case "window":
-                return new WindowAction { Op = ParseEnum<WindowOperation>(p1) };
-            case "run":
-                if (p1.Length == 0) throw new FormatException("run: target is empty");
-                return new RunAction { Target = p1, Arguments = p2.Length == 0 ? null : p2 };
-            case "text":
-                return new TextAction { Text = Param };
-            case "scroll":
-                return new ScrollAction { Direction = ParseEnum<ScrollDirection>(p1), Amount = p2.Length == 0 ? 3 : ParseInt(p2) };
-            case "click":
-                return new ClickAction { Button = ParseEnum<MouseButton>(p1.Length == 0 ? "left" : p1), At = p2.Length == 0 ? ClickPosition.Current : ParseEnum<ClickPosition>(p2) };
-            case "media":
-                return new MediaAction { Key = ParseEnum<MediaKey>(p1) };
-            case "delay":
-                return new DelayAction { Ms = ParseInt(p1) };
-            case "command":
-                if (p1.Length == 0) throw new FormatException("command: program is empty");
-                return new CommandAction
                 {
-                    Command = p1,
-                    Arguments = p2.Length == 0 ? null : p2,
-                    TimeoutMs = _command?.TimeoutMs ?? 10_000,
-                    Wait = _command?.Wait ?? false,
-                    Hidden = _command?.Hidden ?? true,
-                    WorkingDirectory = _command?.WorkingDirectory,
-                };
+                    var k = Keys.Trim();
+                    if (!KeySequence.TryParse(k, out _, out var err)) throw new FormatException(err ?? "Invalid key shortcut");
+                    return new KeysAction { Keys = k };
+                }
+
+            case "window":
+                return new WindowAction { Op = WindowOp };
+            case "media":
+                return new MediaAction { Key = MediaKey };
+            case "scroll":
+                {
+                    var amount = ParseInt(ScrollAmount.Trim(), 1, 100);
+                    return new ScrollAction { Direction = ScrollDir, Amount = amount };
+                }
+
+            case "click":
+                return new ClickAction { Button = ClickButton, At = ClickAt, Double = ClickDouble };
+            case "run":
+                {
+                    var target = RunTarget.Trim();
+                    if (target.Length == 0) throw new FormatException(Loc.T("S.Rules.TargetPlaceholder"));
+                    var args = RunArgs.Trim();
+                    return new RunAction { Target = target, Arguments = args.Length == 0 ? null : args };
+                }
+
+            case "text":
+                return new TextAction { Text = TextValue };
+            case "delay":
+                return new DelayAction { Ms = ParseInt(DelayMs.Trim(), 1, 30_000) };
+            case "command":
+                {
+                    var prog = CommandProgram.Trim();
+                    if (prog.Length == 0) throw new FormatException(Loc.T("S.Rules.CommandPlaceholder"));
+                    var args = CommandArgs.Trim();
+                    return new CommandAction
+                    {
+                        Command = prog,
+                        Arguments = args.Length == 0 ? null : args,
+                        Hidden = CommandHidden,
+                        Wait = CommandWait,
+                        TimeoutMs = _commandTimeoutMs,
+                        WorkingDirectory = _commandWorkingDir,
+                    };
+                }
+
             default:
-                throw new FormatException("unknown action type " + Type);
+                throw new FormatException("Unknown action type: " + Type);
         }
     }
 
-    private static T ParseEnum<T>(string s)
-        where T : struct, Enum =>
-        Enum.TryParse<T>(s, ignoreCase: true, out var v) && Enum.IsDefined(v)
-            ? v
-            : throw new FormatException($"'{s}' is not one of: {string.Join(", ", Enum.GetNames<T>().Select(Camel))}");
-
-    private static int ParseInt(string s) =>
-        int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : throw new FormatException($"'{s}' is not a number");
-
-    private static string Camel(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s[1..];
-
-    private void Set(ref string field, string value, [CallerMemberName] string? name = null)
+    private static int ParseInt(string s, int min, int max)
     {
-        if (field == value) return;
-        field = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        if (!int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) || v < min || v > max)
+            throw new FormatException($"{s} ({min}..{max})");
+        return v;
     }
+
+    private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        field = value;
+        Notify(name);
+    }
+
+    private void Notify(string? name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }

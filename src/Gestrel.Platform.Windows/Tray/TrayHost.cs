@@ -1,5 +1,4 @@
 using Gestrel.Core.Diagnostics;
-using Gestrel.Core.Localization;
 using Gestrel.Platform.Windows.Native;
 
 namespace Gestrel.Platform.Windows.Tray;
@@ -7,12 +6,11 @@ namespace Gestrel.Platform.Windows.Tray;
 public sealed record TrayMenuItem(int Id, string Text, bool Checked = false, bool Separator = false, bool Enabled = true);
 
 /// <summary>
-/// The daemon's hidden main window: tray icon (FR-24, FR-42), pause hotkey via RegisterHotKey,
-/// power/session notifications (NFR-02) and periodic timers. Runs on the main thread.
+/// The daemon's hidden main window: tray icon (FR-24, FR-42), power/session notifications (NFR-02)
+/// and periodic timers. Runs on the main thread.
 /// </summary>
 public sealed unsafe class TrayHost : NativeWindow
 {
-    public const int PauseHotkeyId = 1;
     private const uint CallbackMessage = Win32.WM_APP + 10;
     private const uint InvokeMessage = Win32.WM_APP + 11;
     private const uint IconId = 1;
@@ -39,8 +37,6 @@ public sealed unsafe class TrayHost : NativeWindow
     public Func<IReadOnlyList<TrayMenuItem>>? MenuProvider { get; set; }
 
     public event Action<int>? MenuCommand;
-
-    public event Action<int>? HotkeyPressed;
 
     public event Action<int>? Timer;
 
@@ -76,20 +72,6 @@ public sealed unsafe class TrayHost : NativeWindow
         Shell32.Shell_NotifyIconW(Win32.NIM_MODIFY, &d);
     }
 
-    public bool RegisterPauseHotkey(Core.Input.KeyCombo? combo)
-    {
-        User32.UnregisterHotKey(Handle, PauseHotkeyId);
-        if (combo is not { } c) return true;
-        uint mods = Win32.MOD_NOREPEAT;
-        if (c.Modifiers.HasFlag(Core.Input.Modifiers.Ctrl)) mods |= Win32.MOD_CONTROL;
-        if (c.Modifiers.HasFlag(Core.Input.Modifiers.Alt)) mods |= Win32.MOD_ALT;
-        if (c.Modifiers.HasFlag(Core.Input.Modifiers.Shift)) mods |= Win32.MOD_SHIFT;
-        if (c.Modifiers.HasFlag(Core.Input.Modifiers.Win)) mods |= Win32.MOD_WIN;
-        var ok = User32.RegisterHotKey(Handle, PauseHotkeyId, mods, (uint)c.Key);
-        if (!ok) Log.Warn($"RegisterHotKey failed for pause hotkey {c}");
-        return ok;
-    }
-
     public void StartTimer(int id, uint intervalMs) => User32.SetTimer(Handle, (nuint)id, intervalMs, 0);
 
     /// <summary>Runs <paramref name="action"/> on the tray thread.</summary>
@@ -121,7 +103,6 @@ public sealed unsafe class TrayHost : NativeWindow
             _added = false;
         }
 
-        User32.UnregisterHotKey(Handle, PauseHotkeyId);
         Wtsapi32.WTSUnRegisterSessionNotification(Handle);
         foreach (var icon in _icons.Values) User32.DestroyIcon(icon);
         _icons.Clear();
@@ -145,9 +126,6 @@ public sealed unsafe class TrayHost : NativeWindow
                 return 0;
             case InvokeMessage:
                 DrainInvokes();
-                return 0;
-            case Win32.WM_HOTKEY:
-                HotkeyPressed?.Invoke((int)wParam);
                 return 0;
             case Win32.WM_TIMER:
                 Timer?.Invoke((int)wParam);

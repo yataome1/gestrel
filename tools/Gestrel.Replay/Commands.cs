@@ -34,14 +34,14 @@ internal static class Commands
     /// <summary>
     /// Event stream format (one JSON object per line, '#' lines ignored):
     /// {"t":1000,"k":"down","b":"right","x":10,"y":20,"m":["ctrl"],"o":"physical","expect":"swallow"}
-    /// k: move|down|up|wheel|keydown|keyup; vk for keys; o: physical|self|other|touch.
+    /// k: move|down|up|wheel; o: physical|self|other|touch.
     /// </summary>
     public static int Replay(string[] args)
     {
         if (args.Length < 1) return Fail("replay <events.jsonl> [--config <file>]");
         var config = Option(args, "--config") is { } cfgPath ? ConfigSerializer.Parse(File.ReadAllText(cfgPath)).Config! : DefaultConfig.Create();
         var ec = EngineConfig.From(config);
-        var env = new ReplayEnvironment(ec.Rules);
+        var env = new ReplayEnvironment();
         var sink = new ListSink();
         var sm = new InputStateMachine(env, sink, ec.Input);
         var log = new ReplayPlatform();
@@ -82,15 +82,11 @@ internal static class Commands
             "down" => RawKind.MouseDown,
             "up" => RawKind.MouseUp,
             "wheel" => RawKind.Wheel,
-            "keydown" => RawKind.KeyDown,
-            "keyup" => RawKind.KeyUp,
             var k => throw new FormatException("unknown kind " + k),
         };
         var button = o.TryGetProperty("b", out var b) ? Enum.Parse<MouseButton>(b.GetString()!, true) : MouseButton.None;
         var x = o.TryGetProperty("x", out var xe) ? xe.GetInt32() : 0;
         var y = o.TryGetProperty("y", out var ye) ? ye.GetInt32() : 0;
-        var vk = 0;
-        if (o.TryGetProperty("vk", out var v)) vk = v.ValueKind == JsonValueKind.Number ? v.GetInt32() : VirtualKeys.TryParse(v.GetString()!, out var p) ? p : 0;
         var mods = Modifiers.None;
         if (o.TryGetProperty("m", out var m))
             foreach (var mm in m.EnumerateArray()) mods |= Enum.Parse<Modifiers>(mm.GetString()!, true);
@@ -101,12 +97,11 @@ internal static class Commands
             "touch" => EventOrigin.TouchOrPen,
             _ => EventOrigin.Physical,
         };
-        return new RawInput(kind, button, x, y, vk, t, origin, mods);
+        return new RawInput(kind, button, x, y, t, origin, mods);
     }
 
     private static string Describe(RawInput e) => e.Kind switch
     {
-        RawKind.KeyDown or RawKind.KeyUp => VirtualKeys.NameOf(e.VirtualKey),
         RawKind.MouseMove => $"{e.X},{e.Y}",
         _ => $"{e.Button} {e.X},{e.Y}",
     };
@@ -138,18 +133,12 @@ internal sealed class ListSink : IEngineSink
     }
 }
 
-internal sealed class ReplayEnvironment(RuleSet rules) : IInputEnvironment
+internal sealed class ReplayEnvironment : IInputEnvironment
 {
     public TargetVerdict QueryTarget(int x, int y, out double dpiScale)
     {
         dpiScale = 1;
         return TargetVerdict.Allowed;
-    }
-
-    public bool TryResolveHotkey(KeyCombo combo, out int bindingId, out int generation)
-    {
-        generation = rules.Generation;
-        return rules.TryResolveHotkey(null, combo, out bindingId);
     }
 }
 
@@ -194,8 +183,6 @@ internal sealed class ReplayPlatform : IWindowService, IInputInjector, IOverlay,
     public void KeyTap(int vk) => _log.Add("inject tap");
 
     public void Wheel(ScrollDirection direction, int notches) => _log.Add("inject wheel");
-
-    public void ReleaseWithMask(int vk) => _log.Add($"inject masked release {VirtualKeys.NameOf(vk)}");
 
     public void Begin(int x, int y)
     {

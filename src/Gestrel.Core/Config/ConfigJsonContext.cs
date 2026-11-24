@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Gestrel.Core.Recognition;
 
 namespace Gestrel.Core.Config;
 
@@ -8,8 +9,8 @@ public sealed class CamelCaseEnumConverter<TEnum>() : JsonStringEnumConverter<TE
     where TEnum : struct, Enum;
 
 /// <summary>
-/// Source-generated serialisation metadata for the configuration format, so the daemon can be
-/// compiled with Native AOT (no runtime reflection).
+/// Source-generated serialisation metadata for the configuration format and learning IPC messages,
+/// so the daemon can be compiled with Native AOT (no runtime reflection).
 /// </summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
@@ -19,6 +20,6 @@ public sealed class CamelCaseEnumConverter<TEnum>() : JsonStringEnumConverter<TE
     AllowOutOfOrderMetadataProperties = true,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip)]
 [JsonSerializable(typeof(GestrelConfig))]
-[JsonSerializable(typeof(AppGroupExport))]
 [JsonSerializable(typeof(AppSettings))]
+[JsonSerializable(typeof(LearnStrokeMessage))]
 internal sealed partial class ConfigJsonContext : JsonSerializerContext;

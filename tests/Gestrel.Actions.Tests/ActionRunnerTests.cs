@@ -26,8 +26,8 @@ public sealed class ActionRunnerTests : IDisposable
 
     private ActionRunner Runner() => new(_windows, _input, _shell) { ActivationSettleMs = 0 };
 
-    private ActionContext Ctx(WindowInfo? target = null, bool hotkey = false) =>
-        new(target ?? FakeWindows.Window(42, "target.exe", "Cls", "Title"), "Down-Right", hotkey, new Point2(10, 20), new Point2(30, 40));
+    private ActionContext Ctx(WindowInfo? target = null) =>
+        new(target ?? FakeWindows.Window(42, "target.exe", "Cls", "Title"), "Down-Right", new Point2(10, 20), new Point2(30, 40));
 
     [Fact]
     [Trait("Req", "FR-30")]
@@ -78,7 +78,7 @@ public sealed class ActionRunnerTests : IDisposable
             new KeysAction { Keys = "Ctrl+Nope" },
             new MediaAction { Key = MediaKey.Next },
         };
-        var failure = Runner().RunSequence(actions, Ctx(hotkey: true));
+        var failure = Runner().RunSequence(actions, Ctx());
         Assert.NotNull(failure);
         Assert.Equal([$"tap {VirtualKeys.VolumeMute:X2}"], _input.Log);
     }
@@ -87,7 +87,7 @@ public sealed class ActionRunnerTests : IDisposable
     [Trait("Req", "FR-31")]
     public void Window_action_without_target_fails_the_sequence()
     {
-        var ctx = new ActionContext(null, "x", true, default, default);
+        var ctx = new ActionContext(null, "x", default, default);
         Assert.NotNull(Runner().RunSequence([new WindowAction { Op = WindowOperation.Close }], ctx));
     }
 
@@ -136,7 +136,7 @@ public sealed class ActionRunnerTests : IDisposable
         var done = new ManualResetEventSlim();
         var failures = new List<string>();
         using var d = new ActionDispatcher(Runner(), (t, m) => { failures.Add(m); done.Set(); });
-        d.Dispatch([new KeysAction { Keys = "Bad+Key" }], Ctx(hotkey: true));
+        d.Dispatch([new KeysAction { Keys = "Bad+Key" }], Ctx());
         Assert.True(done.Wait(5000));
         Assert.Single(failures);
     }

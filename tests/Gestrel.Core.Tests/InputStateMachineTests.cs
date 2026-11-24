@@ -51,14 +51,22 @@ public class InputStateMachineTests
         Assert.Equal(Swallow, sm.Process(RawInput.Down(trigger, 0, 0, 3)));
     }
 
-    [Fact]
+    [Theory]
     [Trait("Req", "FR-01")]
-    public void Trigger_modifiers_must_match_exactly()
+    [InlineData(Modifiers.Ctrl)]
+    [InlineData(Modifiers.Alt)]
+    [InlineData(Modifiers.Shift)]
+    public void Holding_bypass_key_temporarily_disables_gestures(Modifiers bypass)
     {
-        var sm = Create(InputSettings.Default with { TriggerModifiers = Modifiers.Ctrl });
-        Assert.Equal(Pass, sm.Process(RawInput.Down(MouseButton.Right, 0, 0, 1)));
-        sm.Process(RawInput.Up(MouseButton.Right, 0, 0, 2));
-        Assert.Equal(Swallow, sm.Process(RawInput.Down(MouseButton.Right, 0, 0, 3, Modifiers.Ctrl)));
+        var sm = Create(InputSettings.Default with { BypassModifier = bypass });
+        // Holding the bypass key passes everything straight through.
+        Assert.Equal(Pass, sm.Process(RawInput.Down(MouseButton.Right, 0, 0, 1, bypass)));
+        Assert.Equal(Pass, sm.Process(RawInput.Move(100, 100, 2)));
+        Assert.Equal(Pass, sm.Process(RawInput.Up(MouseButton.Right, 100, 100, 3)));
+        Assert.Empty(_sink.Events);
+
+        // Without the bypass key (or with a different modifier), gestures work normally.
+        Assert.Equal(Swallow, sm.Process(RawInput.Down(MouseButton.Right, 0, 0, 4, Modifiers.None)));
     }
 
     [Fact]
@@ -120,20 +128,7 @@ public class InputStateMachineTests
 
     [Fact]
     [Trait("Req", "FR-04")]
-    public void Escape_cancels_without_action_or_replay()
-    {
-        var sm = Create();
-        var s = new Script().Down(MouseButton.Right, 0, 0).Drag(0, 0, 0, 100).Key(true, VirtualKeys.Escape).Key(false, VirtualKeys.Escape).Drag(0, 100, 50, 100).Up(MouseButton.Right, 50, 100);
-        var d = Run(sm, s);
-        Assert.Equal(Swallow, d[^1]);
-        Assert.Contains(GestureCancelled, _sink.Kinds);
-        Assert.DoesNotContain(GestureEnded, _sink.Kinds);
-        Assert.DoesNotContain(ReplayClick, _sink.Kinds);
-        Assert.Equal(4, d.Count(x => x == Swallow)); // trigger down, Esc down, Esc up, trigger up
-    }
-
-    [Fact]
-    [Trait("Req", "FR-04")]
+    [Trait("Req", "NFR-03")]
     public void Another_button_cancels_and_both_its_press_and_release_are_swallowed()
     {
         var sm = Create();
@@ -225,7 +220,6 @@ public class InputStateMachineTests
         {
             s.Down(MouseButton.Right, 0, 0).Drag(0, 0, 0, 100, 20).Up(MouseButton.Right, 0, 100);
             s.Down(MouseButton.Right, 0, 0).Up(MouseButton.Right, 0, 0);
-            s.Tap(0x41);
         }
 
         var events = s.Events.ToArray();

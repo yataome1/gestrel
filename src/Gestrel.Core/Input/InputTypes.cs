@@ -22,10 +22,30 @@ public enum Modifiers : byte
     Win = 8,
 }
 
+/// <summary>FR-01: holding this keyboard modifier temporarily disables mouse gestures.</summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(Config.CamelCaseEnumConverter<BypassModifier>))]
+public enum BypassModifier : byte
+{
+    Ctrl = 1,
+    Alt = 2,
+    Shift = 3,
+}
+
+public static class BypassModifierExtensions
+{
+    public static Modifiers ToModifiers(this BypassModifier bypass) => bypass switch
+    {
+        BypassModifier.Ctrl => Modifiers.Ctrl,
+        BypassModifier.Alt => Modifiers.Alt,
+        BypassModifier.Shift => Modifiers.Shift,
+        _ => Modifiers.Ctrl,
+    };
+}
+
 /// <summary>Where a hooked event came from (FR-06).</summary>
 public enum EventOrigin : byte
 {
-    /// <summary>A real mouse or keyboard.</summary>
+    /// <summary>A real mouse.</summary>
     Physical = 0,
 
     /// <summary>Injected by Gestrel itself (tagged via dwExtraInfo).</summary>
@@ -44,12 +64,10 @@ public enum RawKind : byte
     MouseDown = 1,
     MouseUp = 2,
     Wheel = 3,
-    KeyDown = 4,
-    KeyUp = 5,
 }
 
 /// <summary>
-/// One low-level hook event, already decoded. A plain struct so the hook path never allocates.
+/// One low-level mouse hook event, already decoded. A plain struct so the hook path never allocates.
 /// Coordinates are physical pixels in virtual-screen space. Time is milliseconds (monotonic).
 /// </summary>
 public readonly record struct RawInput(
@@ -57,22 +75,18 @@ public readonly record struct RawInput(
     MouseButton Button,
     int X,
     int Y,
-    int VirtualKey,
     long Time,
     EventOrigin Origin,
     Modifiers Modifiers)
 {
     public static RawInput Move(int x, int y, long t, EventOrigin o = EventOrigin.Physical) =>
-        new(RawKind.MouseMove, MouseButton.None, x, y, 0, t, o, Modifiers.None);
+        new(RawKind.MouseMove, MouseButton.None, x, y, t, o, Modifiers.None);
 
     public static RawInput Down(MouseButton b, int x, int y, long t, Modifiers m = Modifiers.None, EventOrigin o = EventOrigin.Physical) =>
-        new(RawKind.MouseDown, b, x, y, 0, t, o, m);
+        new(RawKind.MouseDown, b, x, y, t, o, m);
 
     public static RawInput Up(MouseButton b, int x, int y, long t, EventOrigin o = EventOrigin.Physical) =>
-        new(RawKind.MouseUp, b, x, y, 0, t, o, Modifiers.None);
-
-    public static RawInput Key(bool down, int vk, long t, EventOrigin o = EventOrigin.Physical) =>
-        new(down ? RawKind.KeyDown : RawKind.KeyUp, MouseButton.None, 0, 0, vk, t, o, Modifiers.None);
+        new(RawKind.MouseUp, b, x, y, t, o, Modifiers.None);
 }
 
 public enum HookDecision : byte
@@ -96,7 +110,8 @@ public sealed record InputSettings
 {
     public MouseButton TriggerButton { get; init; } = MouseButton.Right;
 
-    public Modifiers TriggerModifiers { get; init; } = Modifiers.None;
+    /// <summary>FR-01: holding this modifier key temporarily bypasses gestures.</summary>
+    public Modifiers BypassModifier { get; init; } = Modifiers.Ctrl;
 
     /// <summary>FR-01: movement (device independent pixels) before a press becomes a gesture.</summary>
     public double MoveThresholdDip { get; init; } = 12;

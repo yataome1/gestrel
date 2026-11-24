@@ -2,12 +2,12 @@
 
 [简体中文](README.zh-CN.md)
 
-Mouse gestures for Windows 11. Hold the right button, draw a stroke, and Gestrel runs an action on the window under the cursor. Hotkeys can trigger the same actions.
+Lightweight, pure mouse gestures for Windows 11. Hold the right mouse button, draw a stroke anywhere on screen, and Gestrel runs an action on the window under the cursor.
 
-Gestrel keeps what made StrokeIt great (learn any shape, per-program actions, extensible actions) and rebuilds it for Windows 11: mixed-DPI multi-monitor, ARM64, readable JSON config, and an open specification with regression tests.
+Gestrel keeps what made StrokeIt great (a rich built-in gesture library, learn any shape anywhere on screen, per-program actions, drag-and-drop window finder, extensible actions) and rebuilds it for Windows 11: mixed-DPI multi-monitor, ARM64, readable JSON config, and an open specification with regression tests.
 
-- **Small**: the resident `Gestrel.exe` is a Native AOT single file of a few MB that needs no runtime (the settings app uses the .NET 10 Desktop Runtime).
-- **Safe input handling**: zero-allocation hook path, self-healing hooks, and fail-safe release of every swallowed key.
+- **Small & pure**: the resident `Gestrel.exe` is a Native AOT single file of a few MB using only a mouse hook (no keyboard hook, no runtime required). The settings app uses the .NET 10 Desktop Runtime.
+- **Safe input handling**: zero-allocation hook path, self-healing hooks, and hold-key bypass (`Ctrl` by default) to pass drags straight through.
 - **Private**: no network access, no telemetry. Strokes are stored only as normalized samples you save.
 
 ## Install
@@ -19,29 +19,32 @@ Gestrel keeps what made StrokeIt great (learn any shape, per-program actions, ex
 
 | Gesture | Action |
 | --- | --- |
-| ↓→ | Close window (Ctrl+W in browsers) |
-| ← / → | Back / forward |
-| ↑ / ↓ | Maximize-restore / minimize |
-| ↑↓ | Refresh |
+| ↓→ (`Down-Right`) | Close window (`Ctrl+W` in browsers) |
+| ← / → (`Left` / `Right`) | Back / forward |
+| ↑ / ↓ (`Up` / `Down`) | Maximize-restore / minimize |
+| ↑↓ (`Up-Down`) | Refresh |
 | ○ clockwise / counter-clockwise | Volume up / down |
 
-Press Esc while drawing to cancel. Click the tray icon to pause. See the [user guide](docs/user-guide/README.md) and the [configuration reference](docs/config-reference.md).
+Press `Esc` while drawing to cancel, hold `Ctrl` (configurable to `Alt`/`Shift`) to temporarily bypass gestures, or click the tray icon to pause. Open **Learning mode** from Settings or the tray menu to draw anywhere on screen and reinforce existing gestures or teach new ones.
+
+See the [user guide](docs/user-guide/README.md) and the [configuration reference](docs/config-reference.md).
 
 ## Coming from StrokeIt
 
 | StrokeIt | Gestrel |
 | --- | --- |
-| Learn any gesture | Yes, three samples, with conflict warnings |
-| Per-application actions | Program groups that match process, path, window class, or title regex |
-| Action plug-ins | Built-in actions plus external commands with context in environment variables |
-| Binary config | Versioned JSON with a schema, hot reload, and automatic backups |
+| Built-in gesture library | 43 curated, conflict-free built-in system gestures with direction arrows |
+| Learn any gesture | Global Learning Mode: draw anywhere on screen to reinforce or create gestures (with conflict warnings) |
+| Per-application actions & disable | Program groups + Disabled programs list with drag-and-drop Finder Tool and wildcard fuzzy match (`*`, `?`, `[abc]`) |
+| Action plug-ins | Option-driven built-in actions plus external commands with context in environment variables |
+| Binary config | Versioned JSON (`v2`) with schema, real-time auto-save, and hot reload |
 | StrokeIt config import | Not supported (the format isn't documented) |
 
 ## Known limitations
 
-- Windows blocks input into administrator windows from non-elevated programs. Enable "Start as administrator at logon" if you need gestures there.
+- Windows blocks input into administrator windows from non-elevated programs. Enable "Start as administrator" in Settings if you need gestures there.
 - Games that read raw input aren't supported. Full-screen programs are excluded automatically.
-- Wheel and rocker gestures and key remapping are planned for 1.x.
+- Wheel and rocker gestures are planned for 1.x.
 
 ## Build
 

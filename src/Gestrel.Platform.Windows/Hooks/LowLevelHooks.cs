@@ -8,9 +8,9 @@ using Gestrel.Platform.Windows.Native;
 namespace Gestrel.Platform.Windows.Hooks;
 
 /// <summary>
-/// Owns WH_MOUSE_LL / WH_KEYBOARD_LL on a dedicated thread with its own message loop.
-/// The callbacks decode the event, ask the <see cref="InputStateMachine"/> and return. They do no
-/// I/O, take no locks and allocate nothing (NFR-01). Callback latency is recorded in a histogram.
+/// Owns WH_MOUSE_LL on a dedicated thread with its own message loop.
+/// The callback decodes the event, asks the <see cref="InputStateMachine"/> and returns. It does
+/// no I/O, takes no locks and allocates nothing (NFR-01). Callback latency is recorded in a histogram.
 /// </summary>
 public sealed unsafe class LowLevelHooks : IDisposable
 {
@@ -19,7 +19,6 @@ public sealed unsafe class LowLevelHooks : IDisposable
 
     private const uint MsgInstall = Win32.WM_APP + 1;
     private const uint MsgUninstall = Win32.WM_APP + 2;
-    private const uint MsgKeyboard = Win32.WM_APP + 3;
     private const nuint TouchSignatureMask = 0xFFFFFF00;
     private const nuint TouchSignature = 0xFF515700;
 
@@ -30,8 +29,6 @@ public sealed unsafe class LowLevelHooks : IDisposable
     private readonly ManualResetEventSlim _ready = new();
     private uint _threadId;
     private nint _mouseHook;
-    private nint _keyboardHook;
-    private volatile bool _wantKeyboard;
 
     public LowLevelHooks(InputStateMachine machine)
     {
@@ -53,33 +50,23 @@ public sealed unsafe class LowLevelHooks : IDisposable
 
     public int ReinstallCount => _reinstalls;
 
-    public bool KeyboardInstalled => _keyboardHook != 0;
-
     private long _lastEventTick;
     private POINT _lastPoint;
     private int _reinstalls;
 
-    public void Start(bool keyboard)
+    public void Start()
     {
         if (Interlocked.CompareExchange(ref s_instance, this, null) is not null)
             throw new InvalidOperationException("Only one hook owner per process.");
-        _wantKeyboard = keyboard;
         _thread.Start();
         _ready.Wait();
     }
 
-    /// <summary>FR-53: install or remove the keyboard hook when hotkeys are toggled.</summary>
-    public void SetKeyboard(bool enabled)
-    {
-        _wantKeyboard = enabled;
-        User32.PostThreadMessageW(_threadId, MsgKeyboard, 0, 0);
-    }
-
-    /// <summary>NFR-02: reinstall after Windows silently removed a hook (timeout, session change, resume).</summary>
+    /// <summary>NFR-02: reinstall after Windows silently removed the hook (timeout, session change, resume).</summary>
     public void Reinstall(string reason)
     {
         Interlocked.Increment(ref _reinstalls);
-        Log.Warn("reinstalling hooks: " + reason);
+        Log.Warn("reinstalling mouse hook: " + reason);
         User32.PostThreadMessageW(_threadId, MsgInstall, 0, 0);
     }
 
@@ -87,9 +74,7 @@ public sealed unsafe class LowLevelHooks : IDisposable
     public void EmergencyUninstall()
     {
         var m = Interlocked.Exchange(ref _mouseHook, 0);
-        var k = Interlocked.Exchange(ref _keyboardHook, 0);
         if (m != 0) User32.UnhookWindowsHookEx(m);
-        if (k != 0) User32.UnhookWindowsHookEx(k);
     }
 
     public void Dispose()
@@ -123,9 +108,6 @@ public sealed unsafe class LowLevelHooks : IDisposable
                 case MsgUninstall:
                     Uninstall();
                     break;
-                case MsgKeyboard:
-                    InstallKeyboardIfWanted();
-                    break;
                 default:
                     User32.TranslateMessage(&msg);
                     User32.DispatchMessageW(&msg);
@@ -141,32 +123,13 @@ public sealed unsafe class LowLevelHooks : IDisposable
         var module = Kernel32.GetModuleHandleW(null);
         _mouseHook = User32.SetWindowsHookExW(Win32.WH_MOUSE_LL, &MouseProc, module, 0);
         if (_mouseHook == 0) Log.Error($"SetWindowsHookEx(WH_MOUSE_LL) failed: {Marshal.GetLastPInvokeError()}");
-        InstallKeyboardIfWanted();
         _lastEventTick = Environment.TickCount64;
-    }
-
-    private void InstallKeyboardIfWanted()
-    {
-        if (_wantKeyboard && _keyboardHook == 0)
-        {
-            _keyboardHook = User32.SetWindowsHookExW(Win32.WH_KEYBOARD_LL, &KeyboardProc, Kernel32.GetModuleHandleW(null), 0);
-            if (_keyboardHook == 0) Log.Error($"SetWindowsHookEx(WH_KEYBOARD_LL) failed: {Marshal.GetLastPInvokeError()}");
-            else Log.Info("keyboard hook installed");
-        }
-        else if (!_wantKeyboard && _keyboardHook != 0)
-        {
-            User32.UnhookWindowsHookEx(_keyboardHook);
-            _keyboardHook = 0;
-            Log.Info("keyboard hook removed");
-        }
     }
 
     private void Uninstall()
     {
         if (_mouseHook != 0) User32.UnhookWindowsHookEx(_mouseHook);
-        if (_keyboardHook != 0) User32.UnhookWindowsHookEx(_keyboardHook);
         _mouseHook = 0;
-        _keyboardHook = 0;
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
@@ -182,24 +145,6 @@ public sealed unsafe class LowLevelHooks : IDisposable
             catch
             {
                 // Never let an exception cross the native boundary; pass the event.
-            }
-        }
-
-        return User32.CallNextHookEx(0, nCode, wParam, lParam);
-    }
-
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
-    private static nint KeyboardProc(int nCode, nint wParam, nint lParam)
-    {
-        var self = s_instance;
-        if (nCode >= 0 && self is not null)
-        {
-            try
-            {
-                if (self.OnKeyboard((uint)wParam, (KBDLLHOOKSTRUCT*)lParam)) return 1;
-            }
-            catch
-            {
             }
         }
 
@@ -234,18 +179,7 @@ public sealed unsafe class LowLevelHooks : IDisposable
 
         var origin = Classify(info->flags & (Win32.LLMHF_INJECTED | Win32.LLMHF_LOWER_IL_INJECTED), info->dwExtraInfo);
         var mods = kind == RawKind.MouseDown ? CurrentModifiers() : Modifiers.None;
-        var e = new RawInput(kind, button, info->pt.X, info->pt.Y, 0, now, origin, mods);
-        var decision = _machine.Process(e);
-        Latency.Record(Stopwatch.GetTimestamp() - start);
-        return decision == HookDecision.Swallow && !ObserveOnly;
-    }
-
-    private bool OnKeyboard(uint message, KBDLLHOOKSTRUCT* info)
-    {
-        var start = Stopwatch.GetTimestamp();
-        var up = message is Win32.WM_KEYUP or Win32.WM_SYSKEYUP;
-        var origin = Classify(info->flags & (Win32.LLKHF_INJECTED | Win32.LLKHF_LOWER_IL_INJECTED), info->dwExtraInfo);
-        var e = RawInput.Key(!up, (int)info->vkCode, Environment.TickCount64, origin);
+        var e = new RawInput(kind, button, info->pt.X, info->pt.Y, now, origin, mods);
         var decision = _machine.Process(e);
         Latency.Record(Stopwatch.GetTimestamp() - start);
         return decision == HookDecision.Swallow && !ObserveOnly;

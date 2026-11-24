@@ -4,17 +4,29 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Gestrel.Core.Geometry;
+using Gestrel.Core.Recognition;
 
 namespace Gestrel.Settings.Controls;
 
 /// <summary>
-/// Drawing surface for learning and testing gestures. Captures strokes inside this window, so the
-/// daemon does not interfere (it ignores Gestrel's own windows).
+/// Drawing and preview surface for Learning Mode. Accepts local mouse strokes (fallback when the
+/// daemon is not running) and displays completed or streamed strokes with directional arrows.
 /// </summary>
 public sealed class StrokeCanvas : Border
 {
     private readonly Canvas _canvas = new() { Background = Brushes.Transparent, ClipToBounds = true };
-    private readonly TextBlock _placeholder = new() { Opacity = 0.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12) };
+    private readonly GestureThumb _preview = new() { IsHitTestVisible = false, Margin = new Thickness(4) };
+    private readonly TextBlock _placeholder = new()
+    {
+        Opacity = 0.55,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center,
+        TextAlignment = TextAlignment.Center,
+        TextWrapping = TextWrapping.Wrap,
+        Margin = new Thickness(14),
+        IsHitTestVisible = false,
+    };
+
     private Polyline? _line;
     private List<Point2>? _points;
 
@@ -24,9 +36,10 @@ public sealed class StrokeCanvas : Border
         BorderBrush = SystemColors.ActiveBorderBrush;
         CornerRadius = new CornerRadius(6);
         Background = Brushes.Transparent;
-        MinHeight = 180;
+        MinHeight = 120;
         var grid = new Grid();
         grid.Children.Add(_placeholder);
+        grid.Children.Add(_preview);
         grid.Children.Add(_canvas);
         Child = grid;
         _canvas.MouseDown += OnDown;
@@ -43,18 +56,29 @@ public sealed class StrokeCanvas : Border
         set => _placeholder.Text = value;
     }
 
-    public void Show(IReadOnlyList<Point2> points)
+    public void Show(double[]? flatSample)
     {
         _canvas.Children.Clear();
-        if (points.Count < 2) return;
-        var w = Math.Max(10, _canvas.ActualWidth - 20);
-        var h = Math.Max(10, _canvas.ActualHeight - 20);
-        double minX = points.Min(p => p.X), minY = points.Min(p => p.Y);
-        var size = Math.Max(points.Max(p => p.X) - minX, points.Max(p => p.Y) - minY);
-        var k = size > 0 ? Math.Min(w, h) / size : 1;
-        var line = NewLine();
-        foreach (var p in points) line.Points.Add(new Point(10 + ((p.X - minX) * k), 10 + ((p.Y - minY) * k)));
-        _canvas.Children.Add(line);
+        _preview.Sample = flatSample;
+        _placeholder.Visibility = flatSample is { Length: >= 4 } ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    public void Show(IReadOnlyList<Point2> points)
+    {
+        if (points.Count < 2)
+        {
+            Clear();
+            return;
+        }
+
+        Show(StrokeMath.ToFlat(points));
+    }
+
+    public void Clear()
+    {
+        _canvas.Children.Clear();
+        _preview.Sample = null;
+        _placeholder.Visibility = Visibility.Visible;
     }
 
     private Polyline NewLine() => new()
@@ -70,6 +94,8 @@ public sealed class StrokeCanvas : Border
     {
         if (e.ChangedButton is not (MouseButton.Left or MouseButton.Right)) return;
         _canvas.Children.Clear();
+        _preview.Sample = null;
+        _placeholder.Visibility = Visibility.Collapsed;
         _line = NewLine();
         _canvas.Children.Add(_line);
         _points = new List<Point2>();
@@ -96,10 +122,21 @@ public sealed class StrokeCanvas : Border
     {
         var pts = _points;
         _points = null;
-        if (pts is null || pts.Count < 3) return;
+        if (pts is null || pts.Count < 3)
+        {
+            if (_preview.Sample is null) Clear();
+            return;
+        }
+
         var len = 0.0;
         for (var i = 1; i < pts.Count; i++) len += pts[i - 1].DistanceTo(pts[i]);
-        if (len < 20) return; // a click, not a stroke
+        if (len < 20)
+        {
+            if (_preview.Sample is null) Clear();
+            return;
+        }
+
+        Show(pts);
         StrokeCompleted?.Invoke(pts);
     }
 
@@ -110,11 +147,21 @@ public sealed class StrokeCanvas : Border
     }
 }
 
-/// <summary>Small preview of a stored sample; the dot marks where the stroke starts (direction matters).</summary>
+/// <summary>
+/// Renders a gesture stroke with clear direction cues: orange-red start dot, accent path,
+/// filled end arrowhead, mid-path directional chevrons, and clean visual separation for
+/// retraced back-and-forth strokes (e.g. Up-Down, Left-Right).
+/// </summary>
 public sealed class GestureThumb : FrameworkElement
 {
     public static readonly DependencyProperty SampleProperty = DependencyProperty.Register(
         nameof(Sample), typeof(object), typeof(GestureThumb), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private static readonly SolidColorBrush s_startBrush = CreateFrozenBrush(Color.FromRgb(0xE8, 0x5D, 0x2A));
+    private static readonly Pen s_startHaloPen = CreateFrozenPen(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF), 1.0);
+    private static readonly Dictionary<(Color, int), Pen> s_penCache = new();
+    private static Color s_accentBrushColor;
+    private static SolidColorBrush? s_accentBrush;
 
     /// <summary>A flat [x0,y0,...] sample. Typed as object because WPF templates reject array-typed properties.</summary>
     public object? Sample
@@ -123,31 +170,24 @@ public sealed class GestureThumb : FrameworkElement
         set => SetValue(SampleProperty, value);
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(double.IsInfinity(Width) || double.IsNaN(Width) ? 48 : Width, double.IsNaN(Height) ? 48 : Height);
-
-    private static Color s_penColor;
-    private static Pen? s_pen;
-
-    private static Pen AccentPen()
+    protected override Size MeasureOverride(Size availableSize)
     {
-        var color = SystemColors.AccentColor;
-        if (s_pen is not null && s_penColor == color) return s_pen;
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        var pen = new Pen(brush, 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
-        pen.Freeze();
-        s_penColor = color;
-        s_pen = pen;
-        return pen;
+        var w = double.IsNaN(Width) ? (double.IsInfinity(availableSize.Width) ? 48 : availableSize.Width) : Width;
+        var h = double.IsNaN(Height) ? (double.IsInfinity(availableSize.Height) ? 48 : availableSize.Height) : Height;
+        return new Size(w, h);
     }
 
     protected override void OnRender(DrawingContext drawingContext)
     {
-        var dc = drawingContext;
         if (Sample is not double[] s || s.Length < 4) return;
-        var pad = 6.0;
+        var minDim = Math.Min(ActualWidth, ActualHeight);
+        if (minDim < 12) return;
+
+        var pad = Math.Clamp(minDim * 0.15, 4.0, 14.0);
         var w = ActualWidth - (2 * pad);
         var h = ActualHeight - (2 * pad);
+        if (w <= 1 || h <= 1) return;
+
         double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
         for (var i = 0; i + 1 < s.Length; i += 2)
         {
@@ -155,20 +195,270 @@ public sealed class GestureThumb : FrameworkElement
             minY = Math.Min(minY, s[i + 1]); maxY = Math.Max(maxY, s[i + 1]);
         }
 
-        var size = Math.Max(maxX - minX, maxY - minY);
-        var k = size > 0 ? Math.Min(w, h) / size : 1;
-        var ox = pad + ((w - ((maxX - minX) * k)) / 2);
-        var oy = pad + ((h - ((maxY - minY) * k)) / 2);
-        Point P(int i) => new(ox + ((s[i] - minX) * k), oy + ((s[i + 1] - minY) * k));
+        var spanX = maxX - minX;
+        var spanY = maxY - minY;
+        var primarySpan = Math.Max(spanX, spanY);
+        var minorSpan = Math.Min(spanX, spanY);
+        var k = primarySpan > double.Epsilon ? Math.Min(w, h) / primarySpan : 1.0;
+        var ox = pad + ((w - (spanX * k)) / 2);
+        var oy = pad + ((h - (spanY * k)) / 2);
+
+        var count = s.Length / 2;
+        var pts = new Point[count];
+        for (var i = 0; i < count; i++)
+            pts[i] = new Point(ox + ((s[2 * i] - minX) * k), oy + ((s[(2 * i) + 1] - minY) * k));
+
+        var rawLen = PathLength(pts);
+        var isHairpin = primarySpan > 1e-3 && minorSpan < primarySpan * 0.16 && rawLen > (primarySpan * k * 1.45);
+        var turnIndex = -1;
+        if (isHairpin)
+            pts = SeparateHairpin(pts, Math.Clamp(minDim * 0.12, 2.8, 7.0), out turnIndex);
+
+        var strokeThickness = Math.Clamp(minDim * 0.048, 1.8, 3.2);
+        var accentBrush = GetAccentBrush();
+        var accentPen = GetAccentPen(strokeThickness);
+        var arrowLen = Math.Clamp(minDim * 0.21, 5.5, 11.5);
+
+        // Draw main path
+        var pathGeo = new StreamGeometry();
+        using (var ctx = pathGeo.Open())
+        {
+            ctx.BeginFigure(pts[0], false, false);
+            for (var i = 1; i < pts.Length; i++) ctx.LineTo(pts[i], true, true);
+        }
+
+        pathGeo.Freeze();
+        drawingContext.DrawGeometry(null, accentPen, pathGeo);
+
+        // Draw mid-path directional chevrons
+        var cum = CumulativeLengths(pts);
+        var totalLen = cum[^1];
+        if (minDim >= 34 && totalLen > 1e-3)
+        {
+            var chevLen = arrowLen * 0.62;
+            var chevPen = GetAccentPen(Math.Max(1.5, strokeThickness * 0.85));
+            if (isHairpin && turnIndex > 0 && turnIndex + 1 < pts.Length)
+            {
+                var leg1Mid = cum[turnIndex] * 0.52;
+                var leg2Mid = cum[turnIndex + 1] + ((totalLen - cum[turnIndex + 1]) * 0.45);
+                DrawChevronAt(drawingContext, pts, cum, leg1Mid, chevLen, chevPen);
+                DrawChevronAt(drawingContext, pts, cum, leg2Mid, chevLen, chevPen);
+            }
+            else if (totalLen >= arrowLen * 5.2)
+            {
+                DrawChevronAt(drawingContext, pts, cum, totalLen * 0.35, chevLen, chevPen, skipSharpCorners: true);
+                DrawChevronAt(drawingContext, pts, cum, totalLen * 0.68, chevLen, chevPen, skipSharpCorners: true);
+            }
+            else if (totalLen >= arrowLen * 2.8)
+            {
+                DrawChevronAt(drawingContext, pts, cum, totalLen * 0.5, chevLen, chevPen, skipSharpCorners: true);
+            }
+        }
+
+        // Draw filled end arrowhead
+        if (TryEndDirection(pts, Math.Max(2.5, arrowLen * 0.45), out var ux, out var uy))
+        {
+            var tip = pts[^1];
+            var halfW = arrowLen * 0.52;
+            var bx = tip.X - (ux * arrowLen);
+            var by = tip.Y - (uy * arrowLen);
+            var px = -uy * halfW;
+            var py = ux * halfW;
+            var head = new StreamGeometry();
+            using (var ctx = head.Open())
+            {
+                ctx.BeginFigure(tip, true, true);
+                ctx.LineTo(new Point(bx + px, by + py), false, false);
+                ctx.LineTo(new Point(bx - px, by - py), false, false);
+            }
+
+            head.Freeze();
+            drawingContext.DrawGeometry(accentBrush, null, head);
+        }
+
+        // Draw start dot on top
+        var dotR = Math.Clamp(minDim * 0.07, 2.3, 4.4);
+        drawingContext.DrawEllipse(s_startBrush, s_startHaloPen, pts[0], dotR, dotR);
+    }
+
+    private static Point[] SeparateHairpin(Point[] pts, double offset, out int turnIndex)
+    {
+        turnIndex = 0;
+        var maxDistSq = -1.0;
+        for (var i = 1; i < pts.Length; i++)
+        {
+            var dx = pts[i].X - pts[0].X;
+            var dy = pts[i].Y - pts[0].Y;
+            var d = (dx * dx) + (dy * dy);
+            if (d > maxDistSq)
+            {
+                maxDistSq = d;
+                turnIndex = i;
+            }
+        }
+
+        if (turnIndex <= 0 || turnIndex >= pts.Length - 1 || maxDistSq < 1e-6)
+            return pts;
+
+        var dist = Math.Sqrt(maxDistSq);
+        var dx1 = (pts[turnIndex].X - pts[0].X) / dist;
+        var dy1 = (pts[turnIndex].Y - pts[0].Y) / dist;
+        var px = -dy1 * offset;
+        var py = dx1 * offset;
+
+        var separated = new Point[pts.Length + 1];
+        for (var i = 0; i <= turnIndex; i++)
+            separated[i] = new Point(pts[i].X - px, pts[i].Y - py);
+        for (var i = turnIndex; i < pts.Length; i++)
+            separated[i + 1] = new Point(pts[i].X + px, pts[i].Y + py);
+        return separated;
+    }
+
+    private static double PathLength(Point[] pts)
+    {
+        var total = 0.0;
+        for (var i = 1; i < pts.Length; i++) total += Dist(pts[i - 1], pts[i]);
+        return total;
+    }
+
+    private static double[] CumulativeLengths(Point[] pts)
+    {
+        var cum = new double[pts.Length];
+        for (var i = 1; i < pts.Length; i++) cum[i] = cum[i - 1] + Dist(pts[i - 1], pts[i]);
+        return cum;
+    }
+
+    private static double Dist(Point a, Point b)
+    {
+        var dx = b.X - a.X;
+        var dy = b.Y - a.Y;
+        return Math.Sqrt((dx * dx) + (dy * dy));
+    }
+
+    private static bool TryEndDirection(Point[] pts, double lookback, out double ux, out double uy)
+    {
+        var end = pts[^1];
+        for (var i = pts.Length - 2; i >= 0; i--)
+        {
+            var dx = end.X - pts[i].X;
+            var dy = end.Y - pts[i].Y;
+            var d = Math.Sqrt((dx * dx) + (dy * dy));
+            if (d >= lookback || i == 0)
+            {
+                if (d < 1e-6)
+                {
+                    ux = uy = 0;
+                    return false;
+                }
+
+                ux = dx / d;
+                uy = dy / d;
+                return true;
+            }
+        }
+
+        ux = uy = 0;
+        return false;
+    }
+
+    private static void DrawChevronAt(DrawingContext dc, Point[] pts, double[] cum, double targetDist, double chevLen, Pen pen, bool skipSharpCorners = false)
+    {
+        var total = cum[^1];
+        if (targetDist <= 1.0 || targetDist >= total - 1.0) return;
+        var pos = SampleAt(pts, cum, targetDist);
+        var before = SampleAt(pts, cum, Math.Max(0, targetDist - 2.5));
+        var after = SampleAt(pts, cum, Math.Min(total, targetDist + 2.5));
+
+        if (skipSharpCorners)
+        {
+            var dx1 = pos.X - before.X;
+            var dy1 = pos.Y - before.Y;
+            var dx2 = after.X - pos.X;
+            var dy2 = after.Y - pos.Y;
+            var d1 = Math.Sqrt((dx1 * dx1) + (dy1 * dy1));
+            var d2 = Math.Sqrt((dx2 * dx2) + (dy2 * dy2));
+            if (d1 < 1e-3 || d2 < 1e-3) return;
+            var cos = ((dx1 * dx2) + (dy1 * dy2)) / (d1 * d2);
+            if (cos < 0.78) return; // avoid cluttering sharp corners
+        }
+
+        var dx = after.X - before.X;
+        var dy = after.Y - before.Y;
+        var d = Math.Sqrt((dx * dx) + (dy * dy));
+        if (d < 1e-4) return;
+        var ux = dx / d;
+        var uy = dy / d;
+        var halfW = chevLen * 0.58;
+        var bx = pos.X - (ux * chevLen);
+        var by = pos.Y - (uy * chevLen);
+        var px = -uy * halfW;
+        var py = ux * halfW;
+
         var geo = new StreamGeometry();
         using (var ctx = geo.Open())
         {
-            ctx.BeginFigure(P(0), false, false);
-            for (var i = 2; i + 1 < s.Length; i += 2) ctx.LineTo(P(i), true, true);
+            ctx.BeginFigure(new Point(bx + px, by + py), false, false);
+            ctx.LineTo(pos, true, true);
+            ctx.LineTo(new Point(bx - px, by - py), true, true);
         }
 
         geo.Freeze();
-        dc.DrawGeometry(null, AccentPen(), geo);
-        dc.DrawEllipse(Brushes.OrangeRed, null, P(0), 3.5, 3.5);
+        dc.DrawGeometry(null, pen, geo);
+    }
+
+    private static Point SampleAt(Point[] pts, double[] cum, double dist)
+    {
+        for (var i = 1; i < pts.Length; i++)
+        {
+            if (cum[i] >= dist)
+            {
+                var seg = cum[i] - cum[i - 1];
+                if (seg < 1e-6) return pts[i];
+                var t = (dist - cum[i - 1]) / seg;
+                return new Point(pts[i - 1].X + ((pts[i].X - pts[i - 1].X) * t), pts[i - 1].Y + ((pts[i].Y - pts[i - 1].Y) * t));
+            }
+        }
+
+        return pts[^1];
+    }
+
+    private static SolidColorBrush GetAccentBrush()
+    {
+        var color = SystemColors.AccentColor;
+        if (s_accentBrush is not null && s_accentBrushColor == color) return s_accentBrush;
+        s_accentBrush = CreateFrozenBrush(color);
+        s_accentBrushColor = color;
+        return s_accentBrush;
+    }
+
+    private static Pen GetAccentPen(double thickness)
+    {
+        var color = SystemColors.AccentColor;
+        var bucket = (int)Math.Round(thickness * 4);
+        var key = (color, bucket);
+        if (s_penCache.TryGetValue(key, out var pen)) return pen;
+        if (s_penCache.Count > 16) s_penCache.Clear();
+        pen = CreateFrozenPen(color, bucket / 4.0);
+        s_penCache[key] = pen;
+        return pen;
+    }
+
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        var b = new SolidColorBrush(color);
+        b.Freeze();
+        return b;
+    }
+
+    private static Pen CreateFrozenPen(Color color, double thickness)
+    {
+        var p = new Pen(CreateFrozenBrush(color), thickness)
+        {
+            StartLineCap = PenLineCap.Round,
+            EndLineCap = PenLineCap.Round,
+            LineJoin = PenLineJoin.Round,
+        };
+        p.Freeze();
+        return p;
     }
 }

@@ -135,7 +135,7 @@ public sealed class ActionRunner
 
     private void EnsureForeground(ActionContext ctx)
     {
-        if (ctx.Target is null || ctx.FromHotkey) return;
+        if (ctx.Target is null) return;
         var fg = _windows.GetForegroundWindow();
         if (fg?.Handle == ctx.Target.Handle) return;
         if (!_windows.IsWindow(ctx.Target.Handle)) throw new ActionFailedException("target window is gone");
@@ -155,7 +155,7 @@ public sealed class ExternalCommandRunner
         var id = ctx.Target?.Identity;
         return new Dictionary<string, string>
         {
-            ["GESTREL_SOURCE"] = ctx.FromHotkey ? "hotkey" : "gesture",
+            ["GESTREL_SOURCE"] = "gesture",
             ["GESTREL_GESTURE"] = ctx.TriggerName,
             ["GESTREL_HWND"] = (ctx.Target?.Handle ?? 0).ToString(CultureInfo.InvariantCulture),
             ["GESTREL_PID"] = (ctx.Target?.ProcessId ?? 0).ToString(CultureInfo.InvariantCulture),

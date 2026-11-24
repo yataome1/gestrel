@@ -15,6 +15,8 @@ public static class ConfigValidator
         var s = c.Settings;
         if (s.Trigger.Button is MouseButton.Left or MouseButton.None)
             Err("settings.trigger.button", "Trigger must be right, middle, x1 or x2.");
+        if (!Enum.IsDefined(s.BypassKey))
+            Err("settings.bypassKey", "Bypass key must be ctrl, alt or shift.");
         if (s.MoveThresholdDip is < 2 or > 200) Err("settings.moveThresholdDip", "Must be between 2 and 200.");
         if (s.HoldTimeoutMs is < 100 or > 10_000) Err("settings.holdTimeoutMs", "Must be between 100 and 10000.");
         if (!ColorUtil.TryParse(s.Trail.Color, out _)) Err("settings.trail.color", $"Invalid color '{s.Trail.Color}', use #RRGGBB or #AARRGGBB.");
@@ -22,8 +24,6 @@ public static class ConfigValidator
         if (s.Recognition.MinScore is < 0.5 or > 0.999) Err("settings.recognition.minScore", "Must be between 0.5 and 0.999.");
         if (s.Recognition.RotationToleranceDegrees is < 0 or > 45) Err("settings.recognition.rotationToleranceDegrees", "Must be between 0 and 45.");
         if (s.Language is not ("auto" or "zh-CN" or "en")) Err("settings.language", "Must be auto, zh-CN or en.");
-        if (!string.IsNullOrWhiteSpace(s.PauseHotkey) && !KeyCombo.TryParse(s.PauseHotkey, out _, out var pe))
-            Err("settings.pauseHotkey", $"Invalid key combination: {pe}");
 
         var names = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < c.Gestures.Count; i++)
@@ -49,7 +49,7 @@ public static class ConfigValidator
             var p = $"apps[{i}]";
             if (string.IsNullOrWhiteSpace(a.Name)) Err(p + ".name", "Program group name is empty.");
             else if (!appNames.Add(a.Name)) Warn(p + ".name", $"Duplicate program group name '{a.Name}'.");
-            if (a.Match.IsEmpty) Err(p + ".match", "At least one of process, path, windowClass or titleRegex is required.");
+            if (a.Match.IsEmpty) Err(p + ".match", "At least one of process, path, windowClass, title or titleRegex is required.");
             if (a.Match.TitleRegex is { } rx)
             {
                 try
@@ -62,10 +62,17 @@ public static class ConfigValidator
                 }
             }
 
-            ValidateGroup(new BindingGroup { Gestures = a.Gestures, Hotkeys = a.Hotkeys }, p, names, issues);
+            ValidateGroup(new BindingGroup { Gestures = a.Gestures }, p, names, issues);
         }
 
-        issues.AddRange(HotkeyConflicts.Find(c).Select(h => new ConfigIssue(h.Message, false, Path: h.Path)));
+        for (var i = 0; i < c.DisabledApps.Count; i++)
+        {
+            var d = c.DisabledApps[i];
+            var p = $"disabledApps[{i}]";
+            if (!Enum.IsDefined(d.Target)) Err(p + ".target", "Target must be process, windowClass or windowTitle.");
+            if (string.IsNullOrWhiteSpace(d.Pattern)) Err(p + ".pattern", "Disabled program pattern is empty.");
+        }
+
         return issues;
     }
 
@@ -81,15 +88,6 @@ public static class ConfigValidator
             if (!seen.Add(b.Gesture))
                 issues.Add(new ConfigIssue($"Gesture '{b.Gesture}' is bound twice in this group; the first binding wins.", false, Path: p));
             ValidateActions(b.Actions, p + ".actions", issues);
-        }
-
-        for (var i = 0; i < g.Hotkeys.Count; i++)
-        {
-            var h = g.Hotkeys[i];
-            var p = $"{path}.hotkeys[{i}]";
-            if (!KeyCombo.TryParse(h.Keys, out _, out var err))
-                issues.Add(new ConfigIssue($"Invalid key combination '{h.Keys}': {err}", true, Path: p + ".keys"));
-            ValidateActions(h.Actions, p + ".actions", issues);
         }
     }
 

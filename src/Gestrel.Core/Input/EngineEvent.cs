@@ -22,12 +22,6 @@ public enum EngineEventKind : byte
     /// <summary>FR-03 / chorded buttons: inject a button press, the user will release it physically.</summary>
     ReplayDown,
 
-    /// <summary>FR-50: hotkey matched. Data = binding id, Data2 = config generation.</summary>
-    HotkeyFired,
-
-    /// <summary>Release a Win/Alt key that we swallowed, preceded by a mask key. Data = vk.</summary>
-    ReleaseWithMask,
-
     /// <summary>Trigger pressed over a window we must not touch. Data = (int)TargetVerdict.</summary>
     TargetBlocked,
 }
@@ -39,8 +33,7 @@ public readonly record struct EngineEvent(
     int X,
     int Y,
     long Time,
-    int Data = 0,
-    int Data2 = 0);
+    int Data = 0);
 
 public interface IEngineSink
 {

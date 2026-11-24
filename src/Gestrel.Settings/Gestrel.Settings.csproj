@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Gestrel.Core\Gestrel.Core.csproj" />
+    <ProjectReference Include="..\Gestrel.Platform.Windows\Gestrel.Platform.Windows.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="..\..\assets\gestrel-256.png" Link="gestrel-256.png" />

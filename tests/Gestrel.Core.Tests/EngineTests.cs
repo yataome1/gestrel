@@ -2,6 +2,7 @@ using Gestrel.Core.Config;
 using Gestrel.Core.Engine;
 using Gestrel.Core.Input;
 using Gestrel.Core.Localization;
+using Gestrel.Core.Recognition;
 
 namespace Gestrel.Core.Tests;
 
@@ -103,10 +104,11 @@ public class EngineTests
 
     [Fact]
     [Trait("Req", "FR-11")]
-    [Trait("Req", "FR-14")]
-    public void Unrecognized_stroke_runs_nothing_and_offers_learning()
+    public void Unrecognized_stroke_runs_nothing_and_notifies_when_enabled()
     {
-        var (engine, sm, sink) = Create();
+        var c = DefaultConfig.Create();
+        c.Settings.NotifyUnrecognized = true;
+        var (engine, sm, sink) = Create(c);
         var s = new Script().Down(MouseButton.Right, 100, 100)
             .Drag(100, 100, 160, 180, 6).Drag(160, 180, 220, 90, 6).Drag(220, 90, 260, 200, 6).Drag(260, 200, 330, 110, 6).Drag(330, 110, 360, 190, 6)
             .Up(MouseButton.Right, 360, 190);
@@ -114,6 +116,32 @@ public class EngineTests
         Assert.Empty(_dispatcher.Dispatched);
         Assert.Single(_notifier.Unrecognizeds);
         Assert.Equal(Loc.T("Hint.Unrecognized"), _overlay.Hints[^1]);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-14")]
+    public void Learning_mode_captures_normalized_stroke_and_candidates_without_running_actions()
+    {
+        var (engine, sm, sink) = Create();
+        LearnStrokeMessage? captured = null;
+        engine.LearningHandler = msg => captured = msg;
+
+        Play(engine, sm, sink, DownRight(500, 300));
+
+        Assert.Empty(_dispatcher.Dispatched);
+        Assert.Empty(_notifier.Unrecognizeds);
+        Assert.NotNull(captured);
+        Assert.True(captured!.Accepted);
+        Assert.Equal("Down-Right", captured.RecognizedName);
+        Assert.Equal(3, captured.Candidates.Count);
+        Assert.Equal("Down-Right", captured.Candidates[0].Name);
+        Assert.All(captured.Stroke, v => Assert.InRange(v, 0.0, 100.0));
+        // Round-trip over the AOT JSON serializer used on the named pipe
+        var json = ConfigSerializer.SerializeLearnMessage(captured);
+        var roundTrip = ConfigSerializer.DeserializeLearnMessage(json);
+        Assert.NotNull(roundTrip);
+        Assert.Equal("Down-Right", roundTrip!.RecognizedName);
+        Assert.Equal(3, roundTrip.Candidates.Count);
     }
 
     [Fact]
@@ -149,25 +177,6 @@ public class EngineTests
         Assert.Empty(_injector.Log);
         Assert.Empty(_dispatcher.Dispatched);
         Assert.Equal("Down-Right", engine.LastEvaluation!.Recognition.Name);
-    }
-
-    [Fact]
-    [Trait("Req", "FR-50")]
-    public void Hotkey_actions_target_the_foreground_window()
-    {
-        var c = DefaultConfig.Create();
-        c.Global.Hotkeys.Add(new HotkeyBinding { Keys = "Ctrl+Alt+M", Actions = [new WindowAction { Op = WindowOperation.Minimize }] });
-        var (engine, _, _) = Create(c);
-        _windows.Foreground = FakeWindows.Window(77, "fg.exe");
-        var rules = engine.Config.Rules;
-        Assert.True(rules.TryResolveHotkey(null, KeyCombo.Parse("Ctrl+Alt+M"), out var id));
-        engine.Handle(new EngineEvent(EngineEventKind.HotkeyFired, MouseButton.None, 0, 0, 0, id, rules.Generation));
-        var (_, ctx) = Assert.Single(_dispatcher.Dispatched);
-        Assert.Equal((nint)77, ctx.Target!.Handle);
-        Assert.True(ctx.FromHotkey);
-
-        engine.Handle(new EngineEvent(EngineEventKind.HotkeyFired, MouseButton.None, 0, 0, 0, id, rules.Generation - 1));
-        Assert.Single(_dispatcher.Dispatched); // stale generation ignored
     }
 
     [Fact]

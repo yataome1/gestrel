@@ -17,8 +17,11 @@ public class RuleSetTests
             Gestures = [new GestureBinding { Gesture = "Down-Right", Actions = [new KeysAction { Keys = "Ctrl+W" }] }],
         });
         c.Apps.Add(new AppRule { Name = "ByClass", Match = new AppMatch { WindowClass = "CabinetWClass" }, Gestures = [new GestureBinding { Gesture = "Up", Actions = [new KeysAction { Keys = "Alt+Up" }] }] });
-        c.Apps.Add(new AppRule { Name = "ByTitle", Match = new AppMatch { TitleRegex = @"^Report \d+" }, InheritGlobal = false, Gestures = [new GestureBinding { Gesture = "Up", Actions = [new KeysAction { Keys = "PageUp" }] }] });
-        c.Apps.Add(new AppRule { Name = "ByPath", Match = new AppMatch { Path = @"C:\Tools\app.exe" }, Disabled = true });
+        c.Apps.Add(new AppRule { Name = "ByTitle", Match = new AppMatch { Title = "Report *", Fuzzy = true }, InheritGlobal = false, Gestures = [new GestureBinding { Gesture = "Up", Actions = [new KeysAction { Keys = "PageUp" }] }] });
+        c.Apps.Add(new AppRule { Name = "ByPath", Match = new AppMatch { Path = @"C:\Tools\app.exe" } });
+        c.DisabledApps.Add(new DisabledAppRule { Target = MatchTarget.Process, Pattern = "photoshop.exe", Fuzzy = false });
+        c.DisabledApps.Add(new DisabledAppRule { Target = MatchTarget.WindowClass, Pattern = "UnrealWindow", Fuzzy = false });
+        c.DisabledApps.Add(new DisabledAppRule { Target = MatchTarget.WindowTitle, Pattern = "not*p[ao]d", Fuzzy = true });
         return c;
     }
 
@@ -46,7 +49,7 @@ public class RuleSetTests
         Assert.Equal("Browsers", r.Scope);
         Assert.IsType<KeysAction>(r.Actions[0]);
         Assert.Equal("global", rules.ResolveGesture(chrome, "Left")!.Scope);
-        Assert.Equal("global", rules.ResolveGesture(null, "Down-Right")!.Scope);
+        Assert.Equal("global", rules.ResolveGesture((CompiledApp?)null, "Down-Right")!.Scope);
     }
 
     [Fact]
@@ -59,14 +62,34 @@ public class RuleSetTests
         Assert.Null(rules.ResolveGesture(app, "Down-Right"));
     }
 
-    [Fact]
+    [Theory]
     [Trait("Req", "FR-23")]
-    public void Disabled_program_resolves_nothing()
+    [InlineData("photoshop.exe", null, null, true)]
+    [InlineData("Photoshop", null, null, true)]
+    [InlineData("myphotoshop.exe", null, null, false)]
+    [InlineData("game.exe", "UnrealWindow", null, true)]
+    [InlineData("editor.exe", null, "my notepad", true)]
+    [InlineData("editor.exe", null, "the notXpod", true)]
+    [InlineData("editor.exe", null, "notepad", true)]
+    [InlineData("editor.exe", null, "noteped", false)]
+    public void Disabled_programs_match_by_process_class_or_title_with_exact_and_fuzzy_wildcards(string process, string? cls, string? title, bool expectedDisabled)
     {
         var rules = RuleSet.Compile(Config());
-        var app = rules.MatchApp(new AppIdentity("app.exe", @"C:\Tools\app.exe", null, null));
-        Assert.True(rules.IsDisabled(app));
-        Assert.Null(rules.ResolveGesture(app, "Down-Right"));
+        var id = new AppIdentity(process, null, cls, title);
+        Assert.Equal(expectedDisabled, rules.IsDisabled(id));
+        if (expectedDisabled) Assert.Null(rules.ResolveGesture(id, "Down-Right"));
+    }
+
+    [Fact]
+    [Trait("Req", "FR-23")]
+    public void Wildcard_matcher_handles_question_mark_ranges_and_negation()
+    {
+        Assert.True(WildcardMatcher.IsMatch("test1.txt", "test?.txt", fuzzy: true));
+        Assert.False(WildcardMatcher.IsMatch("test12.txt", "test?.txt", fuzzy: true));
+        Assert.True(WildcardMatcher.IsMatch("Item-B", "item-[a-c]", fuzzy: true));
+        Assert.False(WildcardMatcher.IsMatch("Item-Z", "item-[a-c]", fuzzy: true));
+        Assert.True(WildcardMatcher.IsMatch("notXpod", "not[!a]p[ao]d", fuzzy: true));
+        Assert.False(WildcardMatcher.IsMatch("notapod", "not[!a]p[ao]d", fuzzy: true));
     }
 
     [Fact]

@@ -26,13 +26,22 @@ internal static class Corpus
         foreach (var (name, samples) in BuiltInGestures.Create())
         {
             var list = Enumerable.Range(0, per).Select(i => syn.Perturb(samples[i % samples.Count])).ToList();
-            Write(Path.Combine(dir, $"synthetic-{name.ToLowerInvariant()}.json"), name, list);
+            Write(Path.Combine(dir, $"synthetic-{SafeFileName(name)}.json"), name, list);
         }
 
         Write(Path.Combine(dir, "synthetic-negatives.json"), null, Enumerable.Range(0, negatives).Select(_ => syn.NonGesture()).ToList());
         Console.WriteLine($"synthetic corpus written to {dir} (seed {seed})");
         return 0;
     }
+
+    private static string SafeFileName(string name) =>
+        name.ToLowerInvariant()
+            .Replace("/", "slash-", StringComparison.Ordinal)
+            .Replace("\\", "backslash-", StringComparison.Ordinal)
+            .Replace("?", "question", StringComparison.Ordinal)
+            .Replace(' ', '-')
+            .Replace("--", "-", StringComparison.Ordinal)
+            .Trim('-');
 
     private static void Write(string path, string? gesture, List<Point2[]> strokes)
     {
