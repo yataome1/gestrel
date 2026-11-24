@@ -4,16 +4,34 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### Added
+
+- **43 curated built-in system gestures** inspired by StrokeIt (cardinals, 45° diagonals, multi-segment bends, back-and-forth hairpins, circles, letters, and `?`), marked as non-deletable/non-renameable system gestures with one-click restore to default samples (`config.json` v2 with automatic migration from v1).
+- **Global Learning Mode**: floating topmost window (`LearningWindow`) connected to the daemon over a local-only named pipe so you can draw anywhere on screen without running actions, inspect Top-3 matched gestures with similarity scores, reinforce existing gestures, or teach new custom gestures.
+- **Directional arrows on every gesture graphic** (`GestureThumb`): start dot, filled end arrowhead, mid-path directional chevrons, and visual separation for back-and-forth strokes.
+- **Disable Gestrel in selected programs** (`Disabled programs` under Tab 1): match by process name, window class, or window title with optional fuzzy wildcard matching (`*`, `?`, `[abc]`, `[a-z]`, `[!abc]`) and a **drag-and-drop Finder Tool (crosshair)**.
+- **Bypass key option** in General settings (`Hold key to temporarily disable gestures`: `Ctrl` default / `Alt` / `Shift`).
+- **About tab** showing version, MIT license, local-only privacy summary, GitHub link, and diagnostics export.
+- **Single-instance Settings window** (Mutex + local Named Pipe activation).
+
 ### Changed
 
+- **Streamlined 4-tab Settings UI** with **real-time auto-save**: *Programs & actions* (now the main/first tab), *Gesture library*, *General* (4 clean groups with preset trail color swatches, linked autostart/elevated checkboxes, and full-config Import/Export merged in), and *About*.
+- **Option-driven Action Editor**: type-specific dropdowns (Window/Media/Scroll/Click), interactive key recorder + common presets, file browser for Run/Command, Double-click / Hidden / Wait checkboxes, and step reordering.
+- Live hint overlay is now clamped inside the active monitor's bounds.
 - New icon set (design 02, origami kestrel): application, configuration-file, and three tray states.
-- Settings UI now uses software rendering, compact workstation GC (`System.GC.ConserveMemory`), and frozen drawing resources to reduce memory footprint.
+- Settings UI uses software rendering, compact workstation GC (`System.GC.ConserveMemory`), and frozen drawing resources to reduce memory footprint.
 - CI skips CodeQL analysis on private repositories and updates GitHub Actions versions.
+
+### Removed
+
+- Removed the Hotkeys feature (`WH_KEYBOARD_LL` keyboard hook, Hotkeys tab, pause hotkey, `specs/007-hotkeys`) to keep Gestrel focused as a pure, lightweight mouse gesture tool.
+- Removed cluttered General/Backup controls (`MoveThresholdDip`, `HoldTimeoutMs`, `MinScore`, `TriggerModifiers`, per-group export, and 10-file backup history UI; internal defaults remain editable in JSON if desired).
 
 ### Fixed
 
-- Settings UI now switches language immediately upon saving (FR-43), instead of keeping the previous language until restart.
-- Daemon configuration hot-reload now reliably detects atomic `config.json` replacements, immediately updates the tray tooltip language, and shows the reloaded notification (FR-40, FR-43).
+- Settings UI now switches language immediately (FR-43), instead of keeping the previous language until restart.
+- Daemon configuration hot-reload reliably detects atomic `config.json` replacements and immediately updates tray language (FR-40, FR-43).
 
 ## [0.9.0] - 2026-11-22
 
