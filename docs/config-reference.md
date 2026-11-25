@@ -66,12 +66,12 @@
 
 | type | 字段 | 说明 |
 | --- | --- | --- |
-| `keys` | `keys` | `Ctrl+W`；多个组合用空格分隔，如 `Ctrl+K Ctrl+C` |
+| `keys` | `keys` | `Ctrl+W`；多段组合用空格分隔（`Ctrl+K Ctrl+C`）；支持鼠标按键与滚轮（`MouseLeft`/`MouseRight`/`MouseMiddle`/`MouseX1`/`MouseX2`/`WheelUp`/`WheelDown`，如 `Ctrl+MouseLeft`、`Shift+WheelDown`） |
 | `window` | `op` | `minimize` `maximize` `restore` `toggleMaximize` `close` `moveToNextMonitor` `toggleTopmost` `activate` |
 | `run` | `target`, `arguments`, `workingDirectory` | 通过外壳打开程序、文件或 URL |
 | `text` | `text` | 输入 Unicode 文本 |
-| `scroll` | `direction`, `amount` | 滚轮格数（1–100） |
-| `click` | `button`, `at` (`start`/`current`), `double` | 合成单击或双击 |
+| `scroll` | `direction`, `amount`, `modifiers` | 滚轮格数（1–100）；可选 `modifiers`（如 `["shift"]`、`["ctrl", "shift"]` 用于 Excel 横向滚动） |
+| `click` | `button`, `at` (`start`/`current`), `double` | 合成单击或双击（支持 `left`/`right`/`middle`/`x1`/`x2`） |
 | `media` | `key` | `playPause` `next` `previous` `stop` `volumeUp` `volumeDown` `mute` |
 | `delay` | `ms` | 1–30000 毫秒 |
 | `command` | `command`, `arguments`, `workingDirectory`, `timeoutMs`, `wait`, `hidden` | 外部程序，见下 |

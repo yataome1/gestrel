@@ -110,7 +110,7 @@ public partial class AddBindingWindow : Window
         ConfirmButton.IsEnabled = ready;
         HintText.Text = g is not { IsAvailable: true }
             ? Loc.T("S.BindDlg.PickHint")
-            : $"{g.Name}  →  {ActionDescriber.Describe(_draftActions)}";
+            : $"{g.Name}  →  {ActionDescriber.DescribeChain(_draftActions)}";
     }
 
     private void Confirm_Click(object sender, RoutedEventArgs e)

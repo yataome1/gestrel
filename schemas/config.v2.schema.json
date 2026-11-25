@@ -171,7 +171,8 @@
         {
           "properties": {
             "type": { "const": "scroll" }, "direction": { "enum": ["up", "down", "left", "right"] },
-            "amount": { "type": "integer", "minimum": 1, "maximum": 100 }
+            "amount": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "modifiers": { "type": "array", "items": { "$ref": "#/$defs/bypassModifier" } }
           },
           "additionalProperties": false
         },

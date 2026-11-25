@@ -54,7 +54,19 @@ public sealed record GestureCardItem(GestureDefinition Def, int UsageCount, stri
         : Visibility.Visible;
 }
 
-public sealed record BindingItem(GestureBinding Binding, double[]? Sample, GestureKind Kind, string GestureName, string ActionSummary);
+public sealed record BindingItem(
+    GestureBinding Binding,
+    double[]? Sample,
+    GestureKind Kind,
+    string GestureName,
+    string ActionSummary,
+    string ActionTooltip,
+    int StepCount)
+{
+    public Visibility StepBadgeVisibility => StepCount > 1 ? Visibility.Visible : Visibility.Collapsed;
+
+    public string StepBadgeText => Loc.T("S.Rules.StepCount", StepCount);
+}
 
 public sealed record DisabledRuleItem(DisabledAppRule Rule, string TargetLabel, string Pattern, bool Fuzzy)
 {
@@ -567,7 +579,14 @@ public partial class MainWindow : Window
         var allItems = CurrentBindings.Select(b =>
         {
             defs.TryGetValue(b.Gesture, out var def);
-            return new BindingItem(b, def?.Samples.FirstOrDefault(), def?.Kind ?? GestureKind.Stroke, b.Gesture, ActionDescriber.Describe(b.Actions));
+            return new BindingItem(
+                b,
+                def?.Samples.FirstOrDefault(),
+                def?.Kind ?? GestureKind.Stroke,
+                b.Gesture,
+                ActionDescriber.DescribeChain(b.Actions),
+                ActionDescriber.DescribeStepsTooltip(b.Actions),
+                b.Actions.Count);
         }).ToList();
 
         var items = query.Length == 0
@@ -816,11 +835,11 @@ public partial class MainWindow : Window
 
         var globalLabel = Loc.T("S.Rules.Global");
         foreach (var b in _config.Global.Gestures)
-            Add(b.Gesture, $"{globalLabel}  →  {ActionDescriber.Describe(b.Actions)}");
+            Add(b.Gesture, $"{globalLabel}  →  {ActionDescriber.DescribeChain(b.Actions)}");
         foreach (var app in _config.Apps)
         {
             foreach (var b in app.Gestures)
-                Add(b.Gesture, $"{app.Name}  →  {ActionDescriber.Describe(b.Actions)}");
+                Add(b.Gesture, $"{app.Name}  →  {ActionDescriber.DescribeChain(b.Actions)}");
         }
 
         return map;

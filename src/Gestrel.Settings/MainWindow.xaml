@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Gestrel.Settings"
         xmlns:c="clr-namespace:Gestrel.Settings.Controls"
-        Title="{l:T S.Title}" Width="1040" Height="730" MinWidth="860" MinHeight="580"
+        Title="{l:T S.Title}" Width="960" Height="660" MinWidth="860" MinHeight="580"
         WindowStartupLocation="CenterScreen" Icon="gestrel-256.png">
   <DockPanel>
     <!-- Auto-save & Undo status bar (theme-adaptive foreground) -->
@@ -190,9 +190,18 @@
                                    FontWeight="SemiBold" Text="{Binding GestureName}"
                                    TextTrimming="CharacterEllipsis" />
 
-                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0"
-                                   Opacity="0.88" Text="{Binding ActionSummary}"
-                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding ActionSummary}" />
+                        <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                          <Border DockPanel.Dock="Right" Padding="7,1" Margin="8,0,0,0" CornerRadius="9"
+                                  VerticalAlignment="Center"
+                                  Background="{DynamicResource GestrelSubtleBgBrush}"
+                                  Visibility="{Binding StepBadgeVisibility}"
+                                  ToolTip="{Binding ActionTooltip}">
+                            <TextBlock FontSize="11" Opacity="0.82" Text="{Binding StepBadgeText}" />
+                          </Border>
+                          <TextBlock VerticalAlignment="Center" Opacity="0.88"
+                                     Text="{Binding ActionSummary}" TextTrimming="CharacterEllipsis"
+                                     ToolTip="{Binding ActionTooltip}" />
+                        </DockPanel>
 
                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                           <Button Width="30" Height="28" Padding="0" Margin="0,0,4,0"

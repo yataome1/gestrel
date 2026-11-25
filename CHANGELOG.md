@@ -18,12 +18,14 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 ### Changed
 
 - **Streamlined 4-tab Settings UI** with **real-time auto-save & status-bar Undo**:
-  - *Programs & actions* (main/first tab): drag-and-drop reordering for custom program groups, dedicated *Match rules…* dialog (also used when adding a program), full-height searchable bindings list, unified Add/Edit binding dialog (double-click or row edit button), and single-step removal (row button or Delete key) with status-bar Undo.
+  - *Programs & actions* (main/first tab): drag-and-drop reordering for custom program groups, dedicated *Match rules…* dialog (also used when adding a program), full-height searchable bindings list (multi-action bindings rendered as `→` chains with a step-count badge and full numbered hover tooltip), unified Add/Edit binding dialog (double-click or row edit button), and single-step removal (row button or Delete key) with status-bar Undo.
   - *Gesture library*: gallery card layout with directional-arrow / rocker thumbnails, system lock badge, `●N` binding-count pill with hover details, and per-card `⋯` / right-click menu (Reinforce in Learning mode, Restore default recognition, Rename, Delete with Undo); removed per-sample deletion and standalone Used-by list.
   - *General*: 4 clean groups (Trigger with bypass key, Trail & feedback with preset swatches, System & interface with Language + Theme + linked autostart/elevated checkboxes, and full-config Backup).
   - *About*: version, local-only privacy summary, MIT license, GitHub link, and diagnostics export.
 - **Global keyboard focus visual suppression**: disabled WPF's focus-rectangle adorner (`FocusVisualStyle`) so holding `Alt` no longer displays random bold focus frames on controls.
-- **Option-driven Action Editor**: type-specific dropdowns (Window/Media/Scroll/Click), Win32-level key recorder capturing system chords such as `Alt+F4` cleanly + categorized cascading shortcut presets, file browser for Run/Command, Double-click / Hidden / Wait checkboxes, and step reordering.
+- **Option-driven Action Editor & Input Injection**:
+  - Key combinations now record single keys including `Backspace` and `Delete`, add a **Custom…** builder dialog supporting `Ctrl`/`Alt`/`Shift`/`Win` + keyboard keys (`F1`–`F24`, `PrintScreen`, etc.) + **mouse buttons & scroll wheel** (`MouseLeft`/`Right`/`Middle`/`X1`/`X2`, `WheelUp`/`WheelDown`) + multi-chord sequences, and automatically position at the gesture start point with stepped modifier settle timing for reliable Excel/browser compatibility.
+  - Scroll actions support optional `Ctrl`/`Alt`/`Shift` modifiers (e.g. `Shift + Scroll Down ×5` for Excel horizontal scrolling), and Click actions now include `X1`/`X2` side buttons.
 - Live hint overlay is now clamped inside the active monitor's bounds.
 - New icon set (design 02, origami kestrel): application, configuration-file, and three tray states.
 - Settings UI uses software rendering, compact workstation GC (`System.GC.ConserveMemory`), and frozen drawing resources to reduce memory footprint.

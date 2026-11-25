@@ -294,4 +294,41 @@ public sealed class ConfigTests : IDisposable
         var invalid = ConfigValidator.Validate(c);
         Assert.Contains(invalid, i => i.IsError && i.Path == "settings.theme");
     }
+
+    [Fact]
+    [Trait("Req", "FR-30")]
+    public void Mouse_wheel_chords_and_scroll_modifiers_round_trip_and_describe_cleanly()
+    {
+        Assert.True(KeySequence.TryParse("Ctrl+MouseLeft Shift+WheelDown MouseX1 WheelUp", out var chords, out var err), err);
+        Assert.Equal(4, chords.Count);
+        Assert.Equal("Ctrl+MouseLeft", chords[0].ToString());
+        Assert.Equal("Shift+WheelDown", chords[1].ToString());
+        Assert.Equal("MouseX1", chords[2].ToString());
+        Assert.Equal("WheelUp", chords[3].ToString());
+
+        var c = DefaultConfig.Create();
+        c.Global.Gestures.Add(new GestureBinding
+        {
+            Gesture = "E",
+            Actions =
+            [
+                new KeysAction { Keys = "Ctrl+MouseLeft" },
+                new ScrollAction { Direction = ScrollDirection.Down, Amount = 5, Modifiers = [BypassModifier.Shift] },
+            ],
+        });
+        var json = ConfigSerializer.Serialize(c);
+        var loaded = ConfigSerializer.Parse(json);
+        Assert.True(loaded.Success, string.Join("; ", loaded.Errors));
+
+        var binding = loaded.Config!.Global.Gestures.Single(b => b.Gesture == "E");
+        var scroll = Assert.IsType<ScrollAction>(binding.Actions[1]);
+        Assert.Equal([BypassModifier.Shift], scroll.Modifiers);
+
+        var chain = Core.Localization.ActionDescriber.DescribeChain(binding.Actions);
+        var tooltip = Core.Localization.ActionDescriber.DescribeStepsTooltip(binding.Actions);
+        Assert.Contains("→", chain);
+        Assert.Contains("Shift", chain);
+        Assert.Contains("1. ", tooltip);
+        Assert.Contains("2. ", tooltip);
+    }
 }

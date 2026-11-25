@@ -81,6 +81,8 @@ public sealed class ActionRunner
             case KeysAction k:
                 if (!KeySequence.TryParse(k.Keys, out var chords, out var err)) throw new ActionFailedException($"invalid keys '{k.Keys}': {err}");
                 EnsureForeground(ctx);
+                if (chords.Any(c => VirtualKeys.IsMouseInput(c.Key)))
+                    _input.MoveTo((int)ctx.Start.X, (int)ctx.Start.Y);
                 _input.SendChords(chords);
                 break;
 
@@ -99,8 +101,17 @@ public sealed class ActionRunner
                 break;
 
             case ScrollAction s:
-                _input.Wheel(s.Direction, s.Amount);
-                break;
+                {
+                    var mods = ToModifiers(s.Modifiers);
+                    if (mods != Modifiers.None)
+                    {
+                        EnsureForeground(ctx);
+                        _input.MoveTo((int)ctx.Start.X, (int)ctx.Start.Y);
+                    }
+
+                    _input.Wheel(s.Direction, s.Amount, mods);
+                    break;
+                }
 
             case ClickAction c:
                 if (c.At == ClickPosition.Start) _input.MoveTo((int)ctx.Start.X, (int)ctx.Start.Y);
@@ -131,6 +142,14 @@ public sealed class ActionRunner
             default:
                 throw new ActionFailedException("unknown action " + action.GetType().Name);
         }
+    }
+
+    private static Modifiers ToModifiers(List<BypassModifier>? list)
+    {
+        if (list is not { Count: > 0 }) return Modifiers.None;
+        var mods = Modifiers.None;
+        foreach (var m in list) mods |= m.ToModifiers();
+        return mods;
     }
 
     private void EnsureForeground(ActionContext ctx)

@@ -122,6 +122,9 @@ public static class ConfigValidator
                 case ScrollAction sc when sc.Amount is < 1 or > 100:
                     issues.Add(new ConfigIssue("Scroll amount must be between 1 and 100.", true, Path: p + ".amount"));
                     break;
+                case ScrollAction sc when sc.Modifiers is not null && sc.Modifiers.Any(m => !Enum.IsDefined(m)):
+                    issues.Add(new ConfigIssue("Scroll modifiers must be ctrl, alt or shift.", true, Path: p + ".modifiers"));
+                    break;
                 case ClickAction ck when ck.Button == MouseButton.None:
                     issues.Add(new ConfigIssue("Click button is required.", true, Path: p + ".button"));
                     break;

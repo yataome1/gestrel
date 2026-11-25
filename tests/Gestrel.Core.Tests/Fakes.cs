@@ -108,7 +108,8 @@ public sealed class FakeInjector : IInputInjector
 
     public void KeyTap(int vk) => Log.Add($"tap {vk:X2}");
 
-    public void Wheel(ScrollDirection direction, int notches) => Log.Add($"wheel {direction} {notches}");
+    public void Wheel(ScrollDirection direction, int notches, Modifiers modifiers = Modifiers.None) =>
+        Log.Add(modifiers == Modifiers.None ? $"wheel {direction} {notches}" : $"wheel {modifiers}+{direction} {notches}");
 }
 
 public sealed class FakeOverlay : IOverlay

@@ -88,6 +88,8 @@ public sealed class ActionOptions
             new(MouseButton.Left, "Button.Left"),
             new(MouseButton.Right, "Button.Right"),
             new(MouseButton.Middle, "Button.Middle"),
+            new(MouseButton.X1, "Button.X1"),
+            new(MouseButton.X2, "Button.X2"),
         ];
 
         ClickPositions =
@@ -168,6 +170,8 @@ public sealed class ActionOptions
             new("End", "S.Preset.PageBottom"),
             new("PageUp", "S.Preset.PageUp"),
             new("PageDown", "S.Preset.PageDown"),
+            new("Ctrl+WheelUp", "S.Preset.ZoomIn"),
+            new("Ctrl+WheelDown", "S.Preset.ZoomOut"),
         ]),
         new("S.Preset.CatEdit",
         [
@@ -212,6 +216,9 @@ public sealed class ActionRow : INotifyPropertyChanged
     private MediaKey _mediaKey = MediaKey.PlayPause;
     private ScrollDirection _scrollDir = ScrollDirection.Down;
     private string _scrollAmount = "3";
+    private bool _scrollCtrl;
+    private bool _scrollAlt;
+    private bool _scrollShift;
     private MouseButton _clickButton = MouseButton.Left;
     private ClickPosition _clickAt = ClickPosition.Current;
     private bool _clickDouble;
@@ -276,6 +283,12 @@ public sealed class ActionRow : INotifyPropertyChanged
 
     public string ScrollAmount { get => _scrollAmount; set => Set(ref _scrollAmount, value); }
 
+    public bool ScrollCtrl { get => _scrollCtrl; set => Set(ref _scrollCtrl, value); }
+
+    public bool ScrollAlt { get => _scrollAlt; set => Set(ref _scrollAlt, value); }
+
+    public bool ScrollShift { get => _scrollShift; set => Set(ref _scrollShift, value); }
+
     public MouseButton ClickButton { get => _clickButton; set => Set(ref _clickButton, value); }
 
     public ClickPosition ClickAt { get => _clickAt; set => Set(ref _clickAt, value); }
@@ -315,9 +328,16 @@ public sealed class ActionRow : INotifyPropertyChanged
             case ScrollAction s:
                 r.ScrollDir = s.Direction;
                 r.ScrollAmount = s.Amount.ToString(CultureInfo.InvariantCulture);
+                if (s.Modifiers is { Count: > 0 })
+                {
+                    r.ScrollCtrl = s.Modifiers.Contains(BypassModifier.Ctrl);
+                    r.ScrollAlt = s.Modifiers.Contains(BypassModifier.Alt);
+                    r.ScrollShift = s.Modifiers.Contains(BypassModifier.Shift);
+                }
+
                 break;
             case ClickAction c:
-                r.ClickButton = c.Button is MouseButton.Left or MouseButton.Right or MouseButton.Middle ? c.Button : MouseButton.Left;
+                r.ClickButton = c.Button != MouseButton.None ? c.Button : MouseButton.Left;
                 r.ClickAt = c.At;
                 r.ClickDouble = c.Double;
                 break;
@@ -362,7 +382,16 @@ public sealed class ActionRow : INotifyPropertyChanged
             case "scroll":
                 {
                     var amount = ParseInt(ScrollAmount.Trim(), 1, 100);
-                    return new ScrollAction { Direction = ScrollDir, Amount = amount };
+                    List<BypassModifier>? mods = null;
+                    if (ScrollCtrl || ScrollAlt || ScrollShift)
+                    {
+                        mods = new List<BypassModifier>();
+                        if (ScrollCtrl) mods.Add(BypassModifier.Ctrl);
+                        if (ScrollAlt) mods.Add(BypassModifier.Alt);
+                        if (ScrollShift) mods.Add(BypassModifier.Shift);
+                    }
+
+                    return new ScrollAction { Direction = ScrollDir, Amount = amount, Modifiers = mods };
                 }
 
             case "click":
@@ -405,7 +434,12 @@ public sealed class ActionRow : INotifyPropertyChanged
         KeysAction k => new KeysAction { Keys = k.Keys },
         WindowAction w => new WindowAction { Op = w.Op },
         MediaAction m => new MediaAction { Key = m.Key },
-        ScrollAction s => new ScrollAction { Direction = s.Direction, Amount = s.Amount },
+        ScrollAction s => new ScrollAction
+        {
+            Direction = s.Direction,
+            Amount = s.Amount,
+            Modifiers = s.Modifiers is { Count: > 0 } ? s.Modifiers.ToList() : null,
+        },
         ClickAction c => new ClickAction { Button = c.Button, At = c.At, Double = c.Double },
         RunAction r => new RunAction { Target = r.Target, Arguments = r.Arguments, WorkingDirectory = r.WorkingDirectory },
         TextAction t => new TextAction { Text = t.Text },

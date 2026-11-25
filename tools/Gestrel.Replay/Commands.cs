@@ -182,7 +182,7 @@ internal sealed class ReplayPlatform : IWindowService, IInputInjector, IOverlay,
 
     public void KeyTap(int vk) => _log.Add("inject tap");
 
-    public void Wheel(ScrollDirection direction, int notches) => _log.Add("inject wheel");
+    public void Wheel(ScrollDirection direction, int notches, Modifiers modifiers = Modifiers.None) => _log.Add("inject wheel");
 
     public void Begin(int x, int y)
     {
