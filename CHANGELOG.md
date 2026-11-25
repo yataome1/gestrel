@@ -11,12 +11,18 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - **Directional arrows & rocker icon on every gesture graphic** (`GestureThumb`): start dot, filled end arrowhead, mid-path directional chevrons, visual separation for back-and-forth strokes, and a vector mouse-button icon for `Right+Left`.
 - **Disable Gestrel in selected programs** (`Disabled programs` under Tab 1): match by process name, window class, or window title with optional fuzzy wildcard matching (`*`, `?`, `[abc]`, `[a-z]`, `[!abc]`) and a **drag-and-drop Finder Tool (crosshair)**.
 - **Bypass key option** in General settings (`Hold key to temporarily disable gestures`: `Ctrl` default / `Alt` / `Shift`).
+- **Theme setting (FR-44)**: choose *Follow system* (default), *Light*, or *Dark* under *General → System & interface* with live switching and theme-adaptive status bar, card borders, and semantic colors.
 - **About tab** showing version, MIT license, local-only privacy summary, GitHub link, and diagnostics export.
 - **Single-instance Settings window** (Mutex + local Named Pipe activation).
 
 ### Changed
 
-- **Streamlined 4-tab Settings UI** with **real-time auto-save**: *Programs & actions* (now the main/first tab with drag-and-drop reordering for custom program groups, explicit two-step Add Binding dialog, inline row removal, and edit card), *Gesture library*, *General* (4 clean groups with preset trail color swatches, linked autostart/elevated checkboxes, and full-config Import/Export merged in), and *About*.
+- **Streamlined 4-tab Settings UI** with **real-time auto-save & status-bar Undo**:
+  - *Programs & actions* (main/first tab): drag-and-drop reordering for custom program groups, dedicated *Match rules…* dialog (also used when adding a program), full-height searchable bindings list, unified Add/Edit binding dialog (double-click or row edit button), and single-step removal (row button or Delete key) with status-bar Undo.
+  - *Gesture library*: gallery card layout with directional-arrow / rocker thumbnails, system lock badge, `●N` binding-count pill with hover details, and per-card `⋯` / right-click menu (Reinforce in Learning mode, Restore default recognition, Rename, Delete with Undo); removed per-sample deletion and standalone Used-by list.
+  - *General*: 4 clean groups (Trigger with bypass key, Trail & feedback with preset swatches, System & interface with Language + Theme + linked autostart/elevated checkboxes, and full-config Backup).
+  - *About*: version, local-only privacy summary, MIT license, GitHub link, and diagnostics export.
+- **Global keyboard focus visual suppression**: disabled WPF's focus-rectangle adorner (`FocusVisualStyle`) so holding `Alt` no longer displays random bold focus frames on controls.
 - **Option-driven Action Editor**: type-specific dropdowns (Window/Media/Scroll/Click), Win32-level key recorder capturing system chords such as `Alt+F4` cleanly + categorized cascading shortcut presets, file browser for Run/Command, Double-click / Hidden / Wait checkboxes, and step reordering.
 - Live hint overlay is now clamped inside the active monitor's bounds.
 - New icon set (design 02, origami kestrel): application, configuration-file, and three tray states.

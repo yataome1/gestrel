@@ -4,15 +4,15 @@
         xmlns:l="clr-namespace:Gestrel.Settings"
         xmlns:c="clr-namespace:Gestrel.Settings.Controls"
         Title="{l:T S.BindDlg.Title}"
-        Width="640" Height="560" MinWidth="540" MinHeight="480"
+        Width="680" Height="600" MinWidth="560" MinHeight="500"
         WindowStartupLocation="CenterOwner" Icon="gestrel-256.png">
-  <DockPanel Margin="14">
+  <DockPanel Margin="16">
     <!-- Footer -->
     <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
         <Button MinWidth="88" Margin="0,0,8,0" Padding="12,5"
                 Content="{l:T Common.Cancel}" Click="Cancel_Click" />
-        <Button x:Name="ConfirmButton" MinWidth="104" Padding="14,5" FontWeight="SemiBold"
+        <Button x:Name="ConfirmButton" MinWidth="108" Padding="14,5" FontWeight="SemiBold"
                 IsEnabled="False" Content="{l:T S.BindDlg.Confirm}" Click="Confirm_Click" />
       </StackPanel>
       <TextBlock x:Name="HintText" VerticalAlignment="Center" Margin="0,0,12,0"
@@ -21,16 +21,16 @@
 
     <Grid>
       <Grid.RowDefinitions>
-        <RowDefinition Height="*" MinHeight="210" />
+        <RowDefinition Height="*" MinHeight="220" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <!-- Step 1: Choose trigger gesture (nothing pre-selected) -->
-      <DockPanel Grid.Row="0" Margin="0,0,0,10">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+      <!-- Step 1: Choose trigger gesture (nothing pre-selected in Add mode; current gesture selected in Edit mode) -->
+      <DockPanel Grid.Row="0" Margin="0,0,0,12">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
           <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
                      Text="{l:T S.BindDlg.Step1}" />
-          <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="200"
+          <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="210"
                    ToolTip="{l:T S.BindDlg.Search}" TextChanged="SearchBox_TextChanged" />
         </DockPanel>
 
@@ -44,10 +44,10 @@
           </ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
             <DataTemplate>
-              <Border Width="134" Padding="6,5" Opacity="{Binding ItemOpacity}" IsHitTestVisible="{Binding IsAvailable}">
+              <Border Width="138" Padding="6,5" Opacity="{Binding ItemOpacity}" IsHitTestVisible="{Binding IsAvailable}">
                 <StackPanel Orientation="Horizontal">
                   <c:GestureThumb Width="34" Height="34" Sample="{Binding FirstSample}" Kind="{Binding Kind}" />
-                  <StackPanel Margin="7,0,0,0" VerticalAlignment="Center" Width="82">
+                  <StackPanel Margin="7,0,0,0" VerticalAlignment="Center" Width="86">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding SubLabel}" FontSize="10" Opacity="0.72"
                                TextTrimming="CharacterEllipsis" Visibility="{Binding SubLabelVisibility}" />
@@ -62,7 +62,7 @@
       <!-- Step 2: Configure actions -->
       <StackPanel Grid.Row="1">
         <TextBlock FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" Text="{l:T S.BindDlg.Step2}" />
-        <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto">
           <l:ActionsEditor x:Name="ActionEditor" />
         </ScrollViewer>
       </StackPanel>

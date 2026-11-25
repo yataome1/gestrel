@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -32,7 +33,7 @@ public sealed record ScopeItem(ScopeKind Kind, AppRule? App, string Icon, string
     public Visibility GripVisibility => Kind == ScopeKind.App ? Visibility.Visible : Visibility.Collapsed;
 }
 
-public sealed record GestureItem(GestureDefinition Def)
+public sealed record GestureCardItem(GestureDefinition Def, int UsageCount, string UsageTooltip, string CardTooltip)
 {
     public string Name => Def.Name;
 
@@ -40,11 +41,17 @@ public sealed record GestureItem(GestureDefinition Def)
 
     public GestureKind Kind => Def.Kind;
 
-    public string Badge => Loc.T(Def.BuiltIn ? "S.Gestures.SystemBadge" : "S.Gestures.CustomBadge");
+    public Visibility UsageVisibility => UsageCount > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    public string Detail => Def.Kind == GestureKind.Rocker
-        ? Loc.T("S.Gestures.RockerShort")
-        : $"{Def.Samples.Count} ×";
+    public Visibility LockVisibility => Def.BuiltIn ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility CustomVisibility => Def.BuiltIn ? Visibility.Collapsed : Visibility.Visible;
+
+    public string CustomLabel => Loc.T("S.Gestures.CustomBadge");
+
+    public Visibility MenuButtonVisibility => Def.BuiltIn && Def.Kind == GestureKind.Rocker
+        ? Visibility.Collapsed
+        : Visibility.Visible;
 }
 
 public sealed record BindingItem(GestureBinding Binding, double[]? Sample, GestureKind Kind, string GestureName, string ActionSummary);
@@ -59,13 +66,14 @@ public sealed record DisabledRuleItem(DisabledAppRule Rule, string TargetLabel, 
 }
 
 /// <summary>
-/// Streamlined 4-tab Settings window with real-time auto-save, drag-and-drop program reordering,
-/// explicit Add Binding dialog, Finder Tool, global Learning Mode launcher, option-driven action
-/// editor, and arrow/rocker-annotated gesture library.
+/// Streamlined 4-tab Settings window with live Light/Dark/System theme switching, real-time
+/// auto-save + status-bar undo, full-height unified Programs &amp; actions CRUD, Gesture library
+/// card gallery, Finder Tool, and global Learning Mode launcher.
 /// </summary>
 public partial class MainWindow : Window
 {
     private const string GitHubUrl = "https://github.com/yataome1/gestrel";
+    private static readonly char[] s_parenSeparators = ['（', '('];
 
     private readonly ConfigStore _store;
     private readonly DispatcherTimer _saveTimer;
@@ -76,6 +84,7 @@ public partial class MainWindow : Window
     private bool _savedElevated;
     private WindowInfo? _lastDisabledPicked;
     private LearningWindow? _learningWindow;
+    private Action? _pendingUndo;
     private Point _dragStart;
     private ScopeItem? _dragScope;
     private AppRule? _draggingApp;
@@ -104,15 +113,7 @@ public partial class MainWindow : Window
         GestureFilterBox.ItemsSource = _gestureFilters;
         GestureFilterBox.SelectedValue = "all";
 
-        BindingActions.Changed += () =>
-        {
-            RefreshBindingList(SelectedBinding);
-            RefreshGestureUsage();
-            ScheduleAutoSave();
-        };
-
         WireFinder(DisabledFinder, DisabledFinderReadout, OnDisabledWindowPicked);
-        WireFinder(AppFinder, AppFinderReadout, OnAppWindowPicked);
 
         LoadAll();
         if (!loaded.Success && loaded.Config is null)
@@ -135,12 +136,23 @@ public partial class MainWindow : Window
 
         if (command == "learning-mode")
         {
-            OpenLearningWindow(null);
+            OpenLearningWindow(null, null);
         }
         else if (command.StartsWith("learn:", StringComparison.Ordinal))
         {
-            OpenLearningWindow(App.DecodeStroke(command[6..]));
+            OpenLearningWindow(App.DecodeStroke(command[6..]), null);
         }
+    }
+
+    internal static string FormatWindowSummary(WindowInfo info)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(info.Identity.ProcessName)) parts.Add(info.Identity.ProcessName);
+        if (!string.IsNullOrEmpty(info.Identity.WindowClass)) parts.Add($"[{info.Identity.WindowClass}]");
+        if (!string.IsNullOrEmpty(info.Identity.Title)) parts.Add($"\"{Truncate(info.Identity.Title, 42)}\"");
+        var text = string.Join("  ", parts);
+        if (info.IsElevated) text += " " + Loc.T("S.Finder.ElevatedNote");
+        return text;
     }
 
     // ------------------------------------------------------------------ lifecycle & auto-save
@@ -149,7 +161,7 @@ public partial class MainWindow : Window
     {
         OfferToStartDaemon();
         if (App.OpenLearningMode)
-            OpenLearningWindow(App.LearnStroke);
+            OpenLearningWindow(App.LearnStroke, null);
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -166,13 +178,12 @@ public partial class MainWindow : Window
         _loading = true;
         try
         {
-            RefreshGestures(null);
+            RefreshGestures();
             RefreshScopes(ScopeKind.Global, null);
             RefreshDisabledRules();
             LoadGeneral();
             UpdateAboutInfo();
             DisabledFinderReadout.Text = Loc.T("S.Finder.Tip");
-            AppFinderReadout.Text = Loc.T("S.Finder.Tip");
         }
         finally
         {
@@ -189,21 +200,15 @@ public partial class MainWindow : Window
         else _saveTimer.Start();
     }
 
-    private void SaveNow()
+    private bool SaveNow()
     {
         _pendingSave = false;
-        if (!BindingActions.IsValid)
-        {
-            SetStatus(Loc.T("S.Validation"), error: true);
-            return;
-        }
-
         var issues = ConfigValidator.Validate(_config);
         var errors = issues.Where(i => i.IsError).ToList();
         if (errors.Count > 0)
         {
             SetStatus(Loc.T("S.Validation") + " " + string.Join(" | ", errors.Take(2)), error: true);
-            return;
+            return false;
         }
 
         try
@@ -213,17 +218,39 @@ public partial class MainWindow : Window
             SetStatus(warnings.Count == 0
                 ? Loc.T("S.AutoSaved")
                 : Loc.T("S.AutoSaved") + "  ⚠ " + string.Join(" | ", warnings.Take(2)));
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             SetStatus(ex.Message, error: true);
+            return false;
         }
     }
 
-    private void SetStatus(string text, bool error = false)
+    private void SaveWithUndo(string message, Action undoAction)
+    {
+        if (SaveNow())
+            SetStatus(message, undoAction: undoAction);
+    }
+
+    private void SetStatus(string text, bool error = false, Action? undoAction = null)
     {
         StatusText.Text = text;
-        StatusText.Foreground = error ? Brushes.OrangeRed : SystemColors.ControlTextBrush;
+        if (error)
+            StatusText.SetResourceReference(TextBlock.ForegroundProperty, "GestrelDangerBrush");
+        else
+            StatusText.ClearValue(TextBlock.ForegroundProperty);
+
+        _pendingUndo = error ? null : undoAction;
+        UndoStatusButton.Visibility = _pendingUndo is not null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UndoStatus_Click(object sender, RoutedEventArgs e)
+    {
+        var action = _pendingUndo;
+        _pendingUndo = null;
+        UndoStatusButton.Visibility = Visibility.Collapsed;
+        action?.Invoke();
     }
 
     private void ApplyLanguage()
@@ -240,10 +267,9 @@ public partial class MainWindow : Window
             var curScope = SelectedScope;
             RefreshScopes(curScope?.Kind ?? ScopeKind.Global, curScope?.App);
             RefreshDisabledRules();
-            RefreshGestures(SelectedGesture?.Name);
+            RefreshGestures();
             UpdateAboutInfo();
             DisabledFinderReadout.Text = Loc.T("S.Finder.Tip");
-            AppFinderReadout.Text = Loc.T("S.Finder.Tip");
             SetStatus(Loc.T("S.AutoSaved"));
         }
         finally
@@ -289,17 +315,6 @@ public partial class MainWindow : Window
             readout.Text = FormatWindowSummary(info);
             onPicked(info);
         };
-    }
-
-    private static string FormatWindowSummary(WindowInfo info)
-    {
-        var parts = new List<string>();
-        if (!string.IsNullOrEmpty(info.Identity.ProcessName)) parts.Add(info.Identity.ProcessName);
-        if (!string.IsNullOrEmpty(info.Identity.WindowClass)) parts.Add($"[{info.Identity.WindowClass}]");
-        if (!string.IsNullOrEmpty(info.Identity.Title)) parts.Add($"\"{Truncate(info.Identity.Title, 42)}\"");
-        var text = string.Join("  ", parts);
-        if (info.IsElevated) text += " " + Loc.T("S.Finder.ElevatedNote");
-        return text;
     }
 
     private static string Truncate(string value, int max) =>
@@ -351,6 +366,13 @@ public partial class MainWindow : Window
     {
         if (_loading) return;
         ShowSelectedScope();
+    }
+
+    private void RuleList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ScopeItem;
+        if (item is { Kind: ScopeKind.App, App: { } app })
+            EditAppMatch(app);
     }
 
     private void RuleList_PreviewMouseDown(object sender, MouseButtonEventArgs e)
@@ -448,179 +470,124 @@ public partial class MainWindow : Window
 
         DisabledPanel.Visibility = Visibility.Collapsed;
         BindingsScopePanel.Visibility = Visibility.Visible;
-        AppMatchCard.Visibility = app is null ? Visibility.Collapsed : Visibility.Visible;
+        EditAppMatchButton.Visibility = app is null ? Visibility.Collapsed : Visibility.Visible;
 
-        var wasLoading = _loading;
-        _loading = true;
-        try
+        ScopeTitleText.Text = app is null ? Loc.T("S.Rules.Global") : app.Name;
+        ScopeSummaryText.Text = app is null ? Loc.T("S.Rules.GlobalSummary") : FormatAppSummary(app);
+
+        if (BindingSearchBox.Text.Length > 0)
         {
-            if (app is not null)
-            {
-                AppName.Text = app.Name;
-                AppProcess.Text = app.Match.Process ?? "";
-                AppClass.Text = app.Match.WindowClass ?? "";
-                AppTitle.Text = app.Match.Title ?? "";
-                AppPath.Text = app.Match.Path ?? "";
-                AppFuzzy.IsChecked = app.Match.Fuzzy;
-                AppInherit.IsChecked = app.InheritGlobal;
-            }
-        }
-        finally
-        {
+            var wasLoading = _loading;
+            _loading = true;
+            BindingSearchBox.Text = "";
             _loading = wasLoading;
         }
 
         RefreshBindingList(null);
     }
 
-    private void OnAppWindowPicked(WindowInfo info)
+    private static string FormatAppSummary(AppRule app)
     {
-        if (SelectedApp is not { } app) return;
-        var wasLoading = _loading;
-        _loading = true;
-        try
-        {
-            if (!string.IsNullOrEmpty(info.Identity.ProcessName))
-            {
-                app.Match.Process = info.Identity.ProcessName;
-                AppProcess.Text = info.Identity.ProcessName;
-                if (string.IsNullOrWhiteSpace(app.Name) || app.Name.StartsWith("New app", StringComparison.OrdinalIgnoreCase))
-                {
-                    app.Name = Path.GetFileNameWithoutExtension(info.Identity.ProcessName);
-                    AppName.Text = app.Name;
-                }
-            }
-
-            if (!string.IsNullOrEmpty(info.Identity.WindowClass))
-            {
-                app.Match.WindowClass = info.Identity.WindowClass;
-                AppClass.Text = info.Identity.WindowClass;
-            }
-
-            if (!string.IsNullOrEmpty(info.Identity.Title) && string.IsNullOrEmpty(app.Match.Process))
-            {
-                app.Match.Title = info.Identity.Title;
-                AppTitle.Text = info.Identity.Title;
-            }
-        }
-        finally
-        {
-            _loading = wasLoading;
-        }
-
-        RefreshScopes(ScopeKind.App, app);
-        ScheduleAutoSave(immediate: true);
-    }
-
-    private void AppField_Changed(object sender, RoutedEventArgs e)
-    {
-        if (_loading || SelectedApp is not { } app) return;
-        app.Name = AppName.Text.Trim();
-        app.Match.Process = NullIfBlank(AppProcess.Text);
-        app.Match.WindowClass = NullIfBlank(AppClass.Text);
-        app.Match.Title = NullIfBlank(AppTitle.Text);
-        app.Match.Path = NullIfBlank(AppPath.Text);
-        app.Match.Fuzzy = AppFuzzy.IsChecked == true;
-        app.InheritGlobal = AppInherit.IsChecked == true;
-
-        // Refresh only the left list label if the group name changed without resetting focus/caret.
-        if (sender == AppName) UpdateScopeListOnly(ScopeKind.App, app);
-        ScheduleAutoSave(immediate: sender is CheckBox);
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(app.Match.Process)) parts.Add(app.Match.Process);
+        if (!string.IsNullOrWhiteSpace(app.Match.WindowClass)) parts.Add($"[{app.Match.WindowClass}]");
+        if (!string.IsNullOrWhiteSpace(app.Match.Title)) parts.Add($"\"{Truncate(app.Match.Title, 32)}\"");
+        if (!string.IsNullOrWhiteSpace(app.Match.Path)) parts.Add(app.Match.Path);
+        if (app.Match.Fuzzy) parts.Add(Loc.T("S.Rules.Fuzzy").Split(s_parenSeparators)[0].Trim());
+        parts.Add(Loc.T(app.InheritGlobal ? "S.Rules.Inherit" : "S.Rules.NoGlobalInherit"));
+        return string.Join("  ·  ", parts);
     }
 
     private void AddApp_Click(object sender, RoutedEventArgs e)
     {
-        var n = 1;
-        while (_config.Apps.Any(a => string.Equals(a.Name, $"New app {n}", StringComparison.OrdinalIgnoreCase))) n++;
-        var app = new AppRule { Name = $"New app {n}", Match = new AppMatch { Process = "example.exe" } };
+        var dlg = new AppMatchWindow(null) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
+
+        var app = new AppRule
+        {
+            Name = dlg.ResultName,
+            Match = dlg.ResultMatch,
+            InheritGlobal = dlg.ResultInheritGlobal,
+        };
         _config.Apps.Add(app);
         RefreshScopes(ScopeKind.App, app);
+        ScheduleAutoSave(immediate: true);
+    }
+
+    private void EditAppMatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedApp is { } app)
+            EditAppMatch(app);
+    }
+
+    private void EditAppMatch(AppRule app)
+    {
+        var dlg = new AppMatchWindow(app) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
+
+        app.Name = dlg.ResultName;
+        app.Match = dlg.ResultMatch;
+        app.InheritGlobal = dlg.ResultInheritGlobal;
+        RefreshScopes(ScopeKind.App, app);
+        RefreshGestures();
         ScheduleAutoSave(immediate: true);
     }
 
     private void RemoveApp_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedApp is not { } app) return;
-        _config.Apps.Remove(app);
+        var idx = _config.Apps.IndexOf(app);
+        if (idx < 0) return;
+
+        _config.Apps.RemoveAt(idx);
         RefreshScopes(ScopeKind.Global, null);
-        ScheduleAutoSave(immediate: true);
+        RefreshGestures();
+
+        SaveWithUndo(Loc.T("S.Rules.AppDeleted", app.Name), () =>
+        {
+            if (!_config.Apps.Contains(app))
+                _config.Apps.Insert(Math.Clamp(idx, 0, _config.Apps.Count), app);
+            RefreshScopes(ScopeKind.App, app);
+            RefreshGestures();
+            if (SaveNow())
+                SetStatus(Loc.T("S.Rules.AppRestored", app.Name));
+        });
+    }
+
+    private void BindingSearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_loading || !IsInitialized) return;
+        RefreshBindingList(SelectedBinding);
     }
 
     private void RefreshBindingList(GestureBinding? select)
     {
         var defs = _config.Gestures.ToDictionary(g => g.Name, StringComparer.Ordinal);
-        var items = CurrentBindings.Select(b =>
+        var query = BindingSearchBox?.Text.Trim() ?? "";
+        var allItems = CurrentBindings.Select(b =>
         {
             defs.TryGetValue(b.Gesture, out var def);
             return new BindingItem(b, def?.Samples.FirstOrDefault(), def?.Kind ?? GestureKind.Stroke, b.Gesture, ActionDescriber.Describe(b.Actions));
         }).ToList();
 
-        BindingsHeaderText.Text = items.Count > 0
-            ? $"{Loc.T("S.Rules.Bindings")} ({items.Count})"
-            : Loc.T("S.Rules.Bindings");
+        var items = query.Length == 0
+            ? allItems
+            : allItems.Where(i =>
+                i.GestureName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || i.ActionSummary.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        BindingsCountText.Text = Loc.T("S.Rules.BindingCount", allItems.Count);
+        BindingsEmptyText.Text = allItems.Count == 0
+            ? Loc.T("S.Rules.NoBindingsYet")
+            : Loc.T("S.Rules.NoBindingsMatch");
         BindingsEmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var wasLoading = _loading;
         _loading = true;
         BindingList.ItemsSource = items;
-        BindingList.SelectedItem = select is null
-            ? items.FirstOrDefault()
-            : items.FirstOrDefault(i => ReferenceEquals(i.Binding, select)) ?? items.FirstOrDefault();
+        if (select is not null)
+            BindingList.SelectedItem = items.FirstOrDefault(i => ReferenceEquals(i.Binding, select));
         _loading = wasLoading;
-
-        LoadSelectedBinding();
-    }
-
-    private void BindingList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_loading) return;
-        LoadSelectedBinding();
-    }
-
-    private void LoadSelectedBinding()
-    {
-        var b = SelectedBinding;
-        BindingDuplicateWarning.Text = "";
-        EditBindingCard.Visibility = b is null ? Visibility.Collapsed : Visibility.Visible;
-        SelectBindingHintText.Visibility = b is null ? Visibility.Visible : Visibility.Collapsed;
-
-        var wasLoading = _loading;
-        _loading = true;
-        try
-        {
-            if (BindingGesture.ItemsSource is IEnumerable<GestureItem> gestureItems)
-                BindingGesture.SelectedItem = b is null ? null : gestureItems.FirstOrDefault(g => g.Name == b.Gesture);
-        }
-        finally
-        {
-            _loading = wasLoading;
-        }
-
-        BindingActions.Load(b?.Actions);
-    }
-
-    private void BindingGesture_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (_loading || SelectedBinding is not { } b || BindingGesture.SelectedItem is not GestureItem g) return;
-        if (string.Equals(b.Gesture, g.Name, StringComparison.Ordinal)) return;
-
-        // Prevent accidentally binding the same gesture twice in the same scope.
-        if (CurrentBindings.Any(other => !ReferenceEquals(other, b) && string.Equals(other.Gesture, g.Name, StringComparison.Ordinal)))
-        {
-            BindingDuplicateWarning.Text = Loc.T("S.Rules.DuplicateGesture");
-            var wasLoading = _loading;
-            _loading = true;
-            if (BindingGesture.ItemsSource is IEnumerable<GestureItem> gestureItems)
-                BindingGesture.SelectedItem = gestureItems.FirstOrDefault(item => item.Name == b.Gesture);
-            _loading = wasLoading;
-            return;
-        }
-
-        BindingDuplicateWarning.Text = "";
-        b.Gesture = g.Name;
-        RefreshBindingList(b);
-        RefreshGestureUsage();
-        ScheduleAutoSave(immediate: true);
     }
 
     private void AddBinding_Click(object sender, RoutedEventArgs e)
@@ -632,23 +599,82 @@ public partial class MainWindow : Window
 
         CurrentBindings.Add(binding);
         RefreshBindingList(binding);
-        RefreshGestureUsage();
+        RefreshGestures();
+        ScheduleAutoSave(immediate: true);
+    }
+
+    private void EditBindingRow_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is GestureBinding binding)
+            EditBinding(binding);
+    }
+
+    private void BindingList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (FindAncestor<Button>(e.OriginalSource as DependencyObject) is not null)
+            return;
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as BindingItem;
+        if (item is not null)
+            EditBinding(item.Binding);
+    }
+
+    private void BindingList_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete && SelectedBinding is { } binding)
+        {
+            e.Handled = true;
+            RemoveBinding(binding);
+        }
+    }
+
+    private void EditBinding(GestureBinding existing)
+    {
+        var bound = CurrentBindings.Select(b => b.Gesture).ToHashSet(StringComparer.Ordinal);
+        var dlg = new AddBindingWindow(_config.Gestures, bound, existing) { Owner = this };
+        if (dlg.ShowDialog() != true || dlg.ResultBinding is not { } updated)
+            return;
+
+        existing.Gesture = updated.Gesture;
+        existing.Actions = updated.Actions;
+        RefreshBindingList(existing);
+        RefreshGestures();
         ScheduleAutoSave(immediate: true);
     }
 
     private void RemoveBindingRow_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is not GestureBinding binding) return;
-        var idx = CurrentBindings.IndexOf(binding);
+        if ((sender as FrameworkElement)?.Tag is GestureBinding binding)
+            RemoveBinding(binding);
+    }
+
+    private void RemoveBinding(GestureBinding binding)
+    {
+        var targetList = CurrentBindings;
+        var scopeKind = SelectedScope?.Kind ?? ScopeKind.Global;
+        var scopeApp = SelectedApp;
+        var idx = targetList.IndexOf(binding);
         if (idx < 0) return;
 
-        CurrentBindings.RemoveAt(idx);
-        var nextSelect = CurrentBindings.Count == 0
+        targetList.RemoveAt(idx);
+        var nextSelect = targetList.Count == 0
             ? null
-            : CurrentBindings[Math.Min(idx, CurrentBindings.Count - 1)];
+            : targetList[Math.Min(idx, targetList.Count - 1)];
         RefreshBindingList(nextSelect);
-        RefreshGestureUsage();
-        ScheduleAutoSave(immediate: true);
+        RefreshGestures();
+
+        SaveWithUndo(Loc.T("S.Rules.BindingDeleted", binding.Gesture), () =>
+        {
+            if (scopeApp is not null && !_config.Apps.Contains(scopeApp))
+                return;
+            if (!targetList.Any(b => string.Equals(b.Gesture, binding.Gesture, StringComparison.Ordinal)))
+                targetList.Insert(Math.Clamp(idx, 0, targetList.Count), binding);
+
+            RefreshScopes(scopeKind, scopeApp);
+            RefreshBindingList(binding);
+            RefreshGestures();
+            if (SaveNow())
+                SetStatus(Loc.T("S.Rules.BindingRestored", binding.Gesture));
+        });
     }
 
     // ------------------------------------------------------------------ Disabled programs (FR-23)
@@ -733,157 +759,237 @@ public partial class MainWindow : Window
         DisabledEmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // ------------------------------------------------------------------ Tab 2: Gesture library + Learning Mode
+    // ------------------------------------------------------------------ Tab 2: Gesture library gallery + Learning Mode
 
-    private GestureDefinition? SelectedGesture => (GestureList.SelectedItem as GestureItem)?.Def;
-
-    private void RefreshGestures(string? selectName)
+    private void RefreshGestures()
     {
-        var allItems = _config.Gestures.Select(g => new GestureItem(g)).ToList();
+        var usagesByGesture = BuildGestureUsageMap();
         var search = GestureSearchBox?.Text.Trim() ?? "";
         var filter = GestureFilterBox?.SelectedValue as string ?? "all";
 
-        var filtered = allItems.Where(i =>
+        var cards = _config.Gestures
+            .Where(g =>
+            {
+                if (filter == "system" && !g.BuiltIn) return false;
+                if (filter == "custom" && g.BuiltIn) return false;
+                if (search.Length > 0 && !g.Name.Contains(search, StringComparison.OrdinalIgnoreCase)) return false;
+                return true;
+            })
+            .Select(g =>
+            {
+                var usages = usagesByGesture.GetValueOrDefault(g.Name);
+                var count = usages?.Count ?? 0;
+                var usageTip = count == 0
+                    ? ""
+                    : Loc.T("S.Gestures.BoundCountTip", count) + "\n" + string.Join("\n", usages!);
+
+                var cardTipParts = new List<string> { g.Name };
+                if (g.Kind == GestureKind.Rocker)
+                    cardTipParts.Add(Loc.T("S.Gestures.RockerDesc"));
+                else if (g.BuiltIn)
+                    cardTipParts.Add(Loc.T("S.Gestures.SystemLockTip"));
+                if (usageTip.Length > 0)
+                    cardTipParts.Add(usageTip);
+
+                return new GestureCardItem(g, count, usageTip, string.Join("\n\n", cardTipParts));
+            })
+            .ToList();
+
+        GestureGallery.ItemsSource = cards;
+        GesturesCountText.Text = Loc.T("S.Gestures.Count", cards.Count);
+        GesturesEmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private Dictionary<string, List<string>> BuildGestureUsageMap()
+    {
+        var map = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        void Add(string gesture, string desc)
         {
-            if (filter == "system" && !i.Def.BuiltIn) return false;
-            if (filter == "custom" && i.Def.BuiltIn) return false;
-            if (search.Length > 0 && !i.Name.Contains(search, StringComparison.OrdinalIgnoreCase)) return false;
-            return true;
-        }).ToList();
+            if (!map.TryGetValue(gesture, out var list))
+            {
+                list = new List<string>();
+                map[gesture] = list;
+            }
 
-        var wasLoading = _loading;
-        _loading = true;
-        GestureList.ItemsSource = filtered;
-        GestureList.SelectedItem = filtered.FirstOrDefault(i => i.Name == selectName) ?? filtered.FirstOrDefault();
-        BindingGesture.ItemsSource = allItems;
-        if (SelectedBinding is { } b)
-            BindingGesture.SelectedItem = allItems.FirstOrDefault(i => i.Name == b.Gesture);
-        _loading = wasLoading;
+            list.Add(desc);
+        }
 
-        ShowSelectedGesture();
+        var globalLabel = Loc.T("S.Rules.Global");
+        foreach (var b in _config.Global.Gestures)
+            Add(b.Gesture, $"{globalLabel}  →  {ActionDescriber.Describe(b.Actions)}");
+        foreach (var app in _config.Apps)
+        {
+            foreach (var b in app.Gestures)
+                Add(b.Gesture, $"{app.Name}  →  {ActionDescriber.Describe(b.Actions)}");
+        }
+
+        return map;
     }
 
     private void GestureFilter_Changed(object sender, RoutedEventArgs e)
     {
         if (_loading || !IsInitialized) return;
-        RefreshGestures(SelectedGesture?.Name);
+        RefreshGestures();
     }
 
-    private void GestureList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void GestureCardMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (_loading) return;
-        ShowSelectedGesture();
+        if (sender is not Button btn || btn.Tag is not GestureCardItem card) return;
+        OpenGestureMenu(card, btn, belowTarget: true);
     }
 
-    private void ShowSelectedGesture()
+    private void GestureCard_RightClick(object sender, MouseButtonEventArgs e)
     {
-        var g = SelectedGesture;
-        var isRocker = g?.Kind == GestureKind.Rocker;
-        GestureLargePreview.Kind = g?.Kind ?? GestureKind.Stroke;
-        GestureLargePreview.Sample = g?.Samples.FirstOrDefault();
-        GestureDetailName.Text = g?.Name ?? "";
-        GestureDetailBadge.Text = g is null ? "" : Loc.T(g.BuiltIn ? "S.Gestures.SystemBadge" : "S.Gestures.CustomBadge");
-        SystemGestureControls.Visibility = g is { BuiltIn: true } ? Visibility.Visible : Visibility.Collapsed;
-        CustomGestureControls.Visibility = g is { BuiltIn: false } ? Visibility.Visible : Visibility.Collapsed;
-        GestureSystemInfoText.Text = isRocker ? Loc.T("S.Gestures.RockerDesc") : Loc.T("S.Gestures.SystemProtected");
-        RestoreDefaultButton.Visibility = isRocker ? Visibility.Collapsed : Visibility.Visible;
-        SamplesSection.Visibility = isRocker ? Visibility.Collapsed : Visibility.Visible;
-        RenameBox.Text = g?.Name ?? "";
-        SampleList.ItemsSource = isRocker ? null : g?.Samples.ToList();
-        RefreshGestureUsage();
+        if (sender is not FrameworkElement el || el.Tag is not GestureCardItem card) return;
+        e.Handled = true;
+        OpenGestureMenu(card, el, belowTarget: false);
     }
 
-    private void RefreshGestureUsage()
+    private void OpenGestureMenu(GestureCardItem card, UIElement target, bool belowTarget)
     {
-        var g = SelectedGesture;
-        var usages = new List<string>();
-        if (g is not null)
+        var menu = new ContextMenu
         {
-            foreach (var b in _config.Global.Gestures.Where(b => b.Gesture == g.Name))
-                usages.Add($"{Loc.T("S.Rules.Global")}  →  {ActionDescriber.Describe(b.Actions)}");
-            foreach (var app in _config.Apps)
-            {
-                foreach (var b in app.Gestures.Where(b => b.Gesture == g.Name))
-                    usages.Add($"{app.Name}  →  {ActionDescriber.Describe(b.Actions)}");
-            }
+            PlacementTarget = target,
+            Placement = belowTarget ? PlacementMode.Bottom : PlacementMode.MousePoint,
+        };
+
+        var g = card.Def;
+        if (g.Kind == GestureKind.Rocker)
+        {
+            menu.Items.Add(new MenuItem { Header = Loc.T("S.Gestures.RockerMenuInfo"), IsEnabled = false });
+        }
+        else if (g.BuiltIn)
+        {
+            var reinforce = new MenuItem { Header = Loc.T("S.Gestures.Reinforce") };
+            reinforce.Click += (_, _) => OpenLearningWindow(null, g.Name);
+            menu.Items.Add(reinforce);
+
+            var restore = new MenuItem { Header = Loc.T("S.Gestures.RestoreDefault") };
+            restore.Click += (_, _) => RestoreDefaultSamples(g);
+            menu.Items.Add(restore);
+        }
+        else
+        {
+            var reinforce = new MenuItem { Header = Loc.T("S.Gestures.Reinforce") };
+            reinforce.Click += (_, _) => OpenLearningWindow(null, g.Name);
+            menu.Items.Add(reinforce);
+
+            var rename = new MenuItem { Header = Loc.T("S.Gestures.RenameMenu") };
+            rename.Click += (_, _) => RenameGesture(g);
+            menu.Items.Add(rename);
+
+            menu.Items.Add(new Separator());
+
+            var delete = new MenuItem { Header = Loc.T("S.Gestures.Delete") };
+            delete.Click += (_, _) => DeleteGesture(g);
+            menu.Items.Add(delete);
         }
 
-        UsedByList.ItemsSource = usages;
-        UsedByEmptyText.Visibility = usages.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        menu.IsOpen = true;
     }
 
-    private void RestoreDefaultSamples_Click(object sender, RoutedEventArgs e)
+    private void RestoreDefaultSamples(GestureDefinition g)
     {
-        if (SelectedGesture is not { BuiltIn: true, Kind: GestureKind.Stroke } g) return;
+        if (!g.BuiltIn || g.Kind != GestureKind.Stroke) return;
         var defaults = BuiltInGestures.DefaultNormalizedSamples(g.Name);
         if (defaults is null) return;
         g.Samples = defaults.Select(s => (double[])s.Clone()).ToList();
-        RefreshGestures(g.Name);
+        RefreshGestures();
         RefreshBindingList(SelectedBinding);
-        ScheduleAutoSave(immediate: true);
+        if (SaveNow())
+            SetStatus(Loc.T("S.Gestures.DefaultRestored", g.Name));
     }
 
-    private void RenameGesture_Click(object sender, RoutedEventArgs e)
+    private void RenameGesture(GestureDefinition g)
     {
-        if (SelectedGesture is not { BuiltIn: false } g) return;
-        var next = RenameBox.Text.Trim();
-        if (next.Length == 0 || string.Equals(next, g.Name, StringComparison.Ordinal)) return;
-        if (_config.Gestures.Any(x => !ReferenceEquals(x, g) && string.Equals(x.Name, next, StringComparison.OrdinalIgnoreCase)))
-        {
-            MessageBox.Show(this, Loc.T("S.Gestures.NameTaken"), Loc.T("S.Error"), MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
+        if (g.BuiltIn) return;
+        var others = _config.Gestures
+            .Where(x => !ReferenceEquals(x, g))
+            .Select(x => x.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var dlg = new RenameGestureWindow(g.Name, others) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
+
+        var next = dlg.ResultName;
+        if (string.Equals(next, g.Name, StringComparison.Ordinal)) return;
 
         var old = g.Name;
         g.Name = next;
         foreach (var b in _config.Global.Gestures.Where(b => b.Gesture == old)) b.Gesture = next;
         foreach (var b in _config.Apps.SelectMany(a => a.Gestures).Where(b => b.Gesture == old)) b.Gesture = next;
-        RefreshGestures(next);
+        RefreshGestures();
         RefreshBindingList(SelectedBinding);
         ScheduleAutoSave(immediate: true);
     }
 
-    private void DeleteGesture_Click(object sender, RoutedEventArgs e)
+    private void DeleteGesture(GestureDefinition g)
     {
-        if (SelectedGesture is not { BuiltIn: false } g) return;
-        _config.Gestures.Remove(g);
-        _config.Global.Gestures.RemoveAll(b => b.Gesture == g.Name);
-        foreach (var app in _config.Apps) app.Gestures.RemoveAll(b => b.Gesture == g.Name);
-        RefreshGestures(null);
+        if (g.BuiltIn) return;
+        var gestureIdx = _config.Gestures.IndexOf(g);
+        if (gestureIdx < 0) return;
+
+        var removedBindings = new List<(List<GestureBinding> List, int Index, GestureBinding Binding)>();
+        void CollectAndRemove(List<GestureBinding> list)
+        {
+            for (var i = list.Count - 1; i >= 0; i--)
+            {
+                if (list[i].Gesture == g.Name)
+                {
+                    removedBindings.Add((list, i, list[i]));
+                    list.RemoveAt(i);
+                }
+            }
+        }
+
+        _config.Gestures.RemoveAt(gestureIdx);
+        CollectAndRemove(_config.Global.Gestures);
+        foreach (var app in _config.Apps) CollectAndRemove(app.Gestures);
+
+        RefreshGestures();
         RefreshBindingList(null);
-        ScheduleAutoSave(immediate: true);
+
+        SaveWithUndo(Loc.T("S.Gestures.Deleted", g.Name), () =>
+        {
+            if (!_config.Gestures.Any(x => string.Equals(x.Name, g.Name, StringComparison.OrdinalIgnoreCase)))
+                _config.Gestures.Insert(Math.Clamp(gestureIdx, 0, _config.Gestures.Count), g);
+
+            for (var i = removedBindings.Count - 1; i >= 0; i--)
+            {
+                var (list, idx, b) = removedBindings[i];
+                if (!list.Any(existing => string.Equals(existing.Gesture, b.Gesture, StringComparison.Ordinal)))
+                    list.Insert(Math.Clamp(idx, 0, list.Count), b);
+            }
+
+            RefreshGestures();
+            RefreshBindingList(SelectedBinding);
+            if (SaveNow())
+                SetStatus(Loc.T("S.Gestures.Restored", g.Name));
+        });
     }
 
-    private void DeleteSample_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.Tag is not double[] sample || SelectedGesture is not { } g) return;
-        if (g.Samples.Count <= 1) return;
-        g.Samples.Remove(sample);
-        RefreshGestures(g.Name);
-        ScheduleAutoSave(immediate: true);
-    }
+    private void OpenLearning_Click(object sender, RoutedEventArgs e) => OpenLearningWindow(null, null);
 
-    private void OpenLearning_Click(object sender, RoutedEventArgs e) => OpenLearningWindow(null);
-
-    private void OpenLearningWindow(double[]? initialStroke)
+    private void OpenLearningWindow(double[]? initialStroke, string? targetGesture)
     {
         if (_learningWindow is not null && _learningWindow.IsLoaded)
         {
             if (_learningWindow.WindowState == WindowState.Minimized) _learningWindow.WindowState = WindowState.Normal;
             _learningWindow.Activate();
             if (initialStroke is not null) _learningWindow.LoadInitialStroke(initialStroke);
+            else if (targetGesture is not null) _learningWindow.SelectTargetGesture(targetGesture);
             return;
         }
 
-        var win = new LearningWindow(_config, App.IsDev, OnLearningMutated, initialStroke) { Owner = this };
+        var win = new LearningWindow(_config, App.IsDev, OnLearningMutated, initialStroke, targetGesture) { Owner = this };
         win.Closed += (_, _) => _learningWindow = null;
         _learningWindow = win;
         win.Show();
     }
 
-    private void OnLearningMutated(string? selectGesture)
+    private void OnLearningMutated(string? _)
     {
-        RefreshGestures(selectGesture ?? SelectedGesture?.Name);
+        RefreshGestures();
         RefreshBindingList(SelectedBinding);
         ScheduleAutoSave(immediate: true);
     }
@@ -902,6 +1008,7 @@ public partial class MainWindow : Window
         HintsEnabled.IsChecked = s.Hints.Enabled;
         NotifyUnrecognized.IsChecked = s.NotifyUnrecognized;
         LanguageBox.SelectedValue = s.Language;
+        ThemeBox.SelectedValue = s.Theme;
         Autostart.IsChecked = s.StartWithWindows;
         Elevated.IsChecked = s.StartElevated;
         UpdateSwatch();
@@ -963,6 +1070,15 @@ public partial class MainWindow : Window
         if (LanguageBox.SelectedValue is not string code) return;
         _config.Settings.Language = code;
         ApplyLanguage();
+        ScheduleAutoSave(immediate: true);
+    }
+
+    private void Theme_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || !IsInitialized) return;
+        if (ThemeBox.SelectedValue is not string theme) return;
+        _config.Settings.Theme = theme;
+        App.ApplyTheme(theme);
         ScheduleAutoSave(immediate: true);
     }
 
@@ -1065,6 +1181,7 @@ public partial class MainWindow : Window
 
         _config = preview.Result;
         ApplyLanguage();
+        App.ApplyTheme(_config.Settings.Theme);
         LoadAll();
         ScheduleAutoSave(immediate: true);
         SetStatus(Loc.T("S.Import.Done"));
@@ -1102,11 +1219,5 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(this, ex.Message, Loc.T("S.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
-    }
-
-    private static string? NullIfBlank(string text)
-    {
-        var trimmed = text.Trim();
-        return trimmed.Length == 0 ? null : trimmed;
     }
 }

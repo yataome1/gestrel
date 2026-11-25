@@ -3,7 +3,6 @@ using System.IO.Pipes;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using Gestrel.Core.Config;
 using Gestrel.Core.Geometry;
 using Gestrel.Core.Localization;
@@ -16,6 +15,13 @@ public sealed record LearnCandidateItem(string Name, double Score, double[]? Sam
     public string ScoreText => $"{Score:P0}";
 
     public FontWeight LabelWeight => IsTopAccepted ? FontWeights.SemiBold : FontWeights.Normal;
+}
+
+public sealed record GestureOption(GestureDefinition Def)
+{
+    public string Name => Def.Name;
+
+    public double[]? FirstSample => Def.Samples.FirstOrDefault();
 }
 
 /// <summary>
@@ -35,7 +41,12 @@ public partial class LearningWindow : Window
     private double[]? _lastStroke;
     private bool _pipeConnected;
 
-    public LearningWindow(GestrelConfig config, bool isDev, Action<string?> onConfigMutated, double[]? initialStroke = null)
+    public LearningWindow(
+        GestrelConfig config,
+        bool isDev,
+        Action<string?> onConfigMutated,
+        double[]? initialStroke = null,
+        string? targetGesture = null)
     {
         InitializeComponent();
         _config = config;
@@ -47,7 +58,7 @@ public partial class LearningWindow : Window
         Loc.Changed += OnLanguageChanged;
 
         RefreshLocalizedText();
-        RefreshGestureList(null);
+        RefreshGestureList(targetGesture);
         UpdateNewGestureState();
 
         if (initialStroke is not null)
@@ -60,6 +71,13 @@ public partial class LearningWindow : Window
     {
         ModeTabs.SelectedIndex = 0;
         HandleRecognizeStroke(stroke);
+    }
+
+    public void SelectTargetGesture(string gestureName)
+    {
+        ModeTabs.SelectedIndex = 0;
+        RefreshGestureList(gestureName);
+        UpdateReinforceButtons();
     }
 
     protected override void OnClosed(EventArgs e)
@@ -86,7 +104,7 @@ public partial class LearningWindow : Window
     private void OnLanguageChanged() => Dispatcher.BeginInvoke(() =>
     {
         RefreshLocalizedText();
-        RefreshGestureList((ReinforceTarget.SelectedItem as GestureItem)?.Name);
+        RefreshGestureList((ReinforceTarget.SelectedItem as GestureOption)?.Name);
         UpdateNewGestureState();
     });
 
@@ -96,7 +114,10 @@ public partial class LearningWindow : Window
         BannerText.Text = _pipeConnected
             ? Loc.T("S.Learn.ActiveBanner", triggerLabel)
             : Loc.T("S.Learn.OfflineBanner");
-        StatusBanner.BorderBrush = _pipeConnected ? SystemColors.AccentColorBrush : Brushes.DarkOrange;
+        if (_pipeConnected)
+            StatusBanner.BorderBrush = SystemColors.AccentColorBrush;
+        else
+            StatusBanner.SetResourceReference(Border.BorderBrushProperty, "GestrelWarningBrush");
         RecognizeCanvas.Placeholder = Loc.T("S.Learn.CanvasHint");
         CreateCanvas.Placeholder = Loc.T("S.Learn.CanvasHint");
         if (_lastStroke is null) MatchSummary.Text = Loc.T("S.Learn.NoStrokeYet");
@@ -106,7 +127,7 @@ public partial class LearningWindow : Window
     {
         var items = _config.Gestures
             .Where(g => g.Kind == GestureKind.Stroke)
-            .Select(g => new GestureItem(g))
+            .Select(g => new GestureOption(g))
             .ToList();
         ReinforceTarget.ItemsSource = items;
         ReinforceTarget.SelectedItem = items.FirstOrDefault(i => i.Name == selectName) ?? items.FirstOrDefault();
@@ -225,7 +246,7 @@ public partial class LearningWindow : Window
 
     private void SelectReinforceTarget(string name)
     {
-        if (ReinforceTarget.ItemsSource is IEnumerable<GestureItem> items)
+        if (ReinforceTarget.ItemsSource is IEnumerable<GestureOption> items)
             ReinforceTarget.SelectedItem = items.FirstOrDefault(i => i.Name == name);
     }
 
@@ -239,13 +260,13 @@ public partial class LearningWindow : Window
 
     private void UpdateReinforceButtons()
     {
-        ReinforceButton.IsEnabled = _lastStroke is not null && ReinforceTarget.SelectedItem is GestureItem;
+        ReinforceButton.IsEnabled = _lastStroke is not null && ReinforceTarget.SelectedItem is GestureOption;
         CreateFromStrokeButton.IsEnabled = _lastStroke is not null;
     }
 
     private void Reinforce_Click(object sender, RoutedEventArgs e)
     {
-        if (_lastStroke is null || ReinforceTarget.SelectedItem is not GestureItem target) return;
+        if (_lastStroke is null || ReinforceTarget.SelectedItem is not GestureOption target) return;
         target.Def.Samples.Add((double[])_lastStroke.Clone());
         _onConfigMutated(target.Name);
         RefreshGestureList(target.Name);
@@ -301,12 +322,12 @@ public partial class LearningWindow : Window
             var conflicts = GestureConflicts.Find(_newSamples.Select(StrokeMath.FromFlat), BuildRecognizer());
             if (conflicts.Count > 0)
             {
-                NewConflictText.Foreground = Brushes.DarkOrange;
+                NewConflictText.SetResourceReference(TextBlock.ForegroundProperty, "GestrelWarningBrush");
                 NewConflictText.Text = Loc.T("S.Learn.Conflict", conflicts[0].OtherGesture, conflicts[0].Similarity);
             }
             else
             {
-                NewConflictText.Foreground = Brushes.ForestGreen;
+                NewConflictText.SetResourceReference(TextBlock.ForegroundProperty, "GestrelSuccessBrush");
                 NewConflictText.Text = Loc.T("S.Learn.NoConflict");
             }
         }

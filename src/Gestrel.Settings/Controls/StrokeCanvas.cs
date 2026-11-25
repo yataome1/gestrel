@@ -34,7 +34,7 @@ public sealed class StrokeCanvas : Border
     public StrokeCanvas()
     {
         BorderThickness = new Thickness(1);
-        BorderBrush = SystemColors.ActiveBorderBrush;
+        SetResourceReference(BorderBrushProperty, "GestrelBorderBrush");
         CornerRadius = new CornerRadius(6);
         Background = Brushes.Transparent;
         MinHeight = 120;

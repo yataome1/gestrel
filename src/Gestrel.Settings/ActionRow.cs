@@ -118,6 +118,13 @@ public sealed class ActionOptions
             new("en", "Lang.en"),
         ];
 
+        Themes =
+        [
+            new("system", "Theme.system"),
+            new("light", "Theme.light"),
+            new("dark", "Theme.dark"),
+        ];
+
         Loc.Changed += RefreshAll;
     }
 
@@ -138,6 +145,8 @@ public sealed class ActionOptions
     public IReadOnlyList<OptionItem<BypassModifier>> BypassKeys { get; }
 
     public IReadOnlyList<OptionItem<string>> Languages { get; }
+
+    public IReadOnlyList<OptionItem<string>> Themes { get; }
 
     public static IReadOnlyList<PresetCategory> KeyPresetCategories { get; } =
     [
@@ -190,6 +199,7 @@ public sealed class ActionOptions
         foreach (var i in TriggerButtons) i.Refresh();
         foreach (var i in BypassKeys) i.Refresh();
         foreach (var i in Languages) i.Refresh();
+        foreach (var i in Themes) i.Refresh();
     }
 }
 
@@ -389,6 +399,28 @@ public sealed class ActionRow : INotifyPropertyChanged
                 throw new FormatException("Unknown action type: " + Type);
         }
     }
+
+    public static ActionSpec Clone(ActionSpec spec) => spec switch
+    {
+        KeysAction k => new KeysAction { Keys = k.Keys },
+        WindowAction w => new WindowAction { Op = w.Op },
+        MediaAction m => new MediaAction { Key = m.Key },
+        ScrollAction s => new ScrollAction { Direction = s.Direction, Amount = s.Amount },
+        ClickAction c => new ClickAction { Button = c.Button, At = c.At, Double = c.Double },
+        RunAction r => new RunAction { Target = r.Target, Arguments = r.Arguments, WorkingDirectory = r.WorkingDirectory },
+        TextAction t => new TextAction { Text = t.Text },
+        DelayAction d => new DelayAction { Ms = d.Ms },
+        CommandAction cmd => new CommandAction
+        {
+            Command = cmd.Command,
+            Arguments = cmd.Arguments,
+            WorkingDirectory = cmd.WorkingDirectory,
+            TimeoutMs = cmd.TimeoutMs,
+            Wait = cmd.Wait,
+            Hidden = cmd.Hidden,
+        },
+        _ => spec,
+    };
 
     private static int ParseInt(string s, int min, int max)
     {

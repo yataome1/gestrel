@@ -7,7 +7,8 @@
       <ItemsControl.ItemTemplate>
         <DataTemplate>
           <Border Margin="0,0,0,6" Padding="8,6" BorderThickness="1" CornerRadius="6"
-                  BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
+                  BorderBrush="{DynamicResource GestrelBorderBrush}"
+                  Background="{DynamicResource GestrelCardBgBrush}">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="136" />
@@ -126,6 +127,6 @@
     </ItemsControl>
 
     <Button Margin="0,2,0,0" HorizontalAlignment="Left" Content="{l:T S.Rules.AddAction}" Click="Add_Click" />
-    <TextBlock x:Name="ErrorText" Foreground="OrangeRed" TextWrapping="Wrap" Margin="0,4,0,0" />
+    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource GestrelDangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
   </StackPanel>
 </UserControl>

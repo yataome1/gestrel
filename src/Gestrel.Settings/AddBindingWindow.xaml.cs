@@ -25,23 +25,44 @@ public sealed record PickableGestureItem(GestureDefinition Def, bool AlreadyBoun
 }
 
 /// <summary>
-/// Explicit two-step dialog for adding a gesture binding:
-/// 1) Choose an unbound trigger gesture (starts unselected, never auto-binds an arbitrary gesture);
-/// 2) Configure one or more actions;
-/// 3) Confirm to add, or Cancel without modifying the configuration.
+/// Unified two-step dialog for adding or editing a gesture binding:
+/// 1) Choose trigger gesture (starts unselected when adding; pre-selects the current gesture when editing);
+/// 2) Configure one or more actions on an isolated draft copy;
+/// 3) Confirm to apply, or Cancel without mutating the configuration.
 /// </summary>
 public partial class AddBindingWindow : Window
 {
     private readonly List<PickableGestureItem> _all;
-    private readonly List<ActionSpec> _draftActions = [new KeysAction { Keys = "Ctrl+W" }];
+    private readonly List<ActionSpec> _draftActions;
 
-    public AddBindingWindow(IEnumerable<GestureDefinition> gestures, IReadOnlySet<string> boundGestures)
+    public AddBindingWindow(
+        IEnumerable<GestureDefinition> gestures,
+        IReadOnlySet<string> boundGestures,
+        GestureBinding? editing = null)
     {
         InitializeComponent();
-        _all = gestures.Select(g => new PickableGestureItem(g, boundGestures.Contains(g.Name))).ToList();
+
+        var editingName = editing?.Gesture;
+        _all = gestures.Select(g =>
+        {
+            var blocked = boundGestures.Contains(g.Name)
+                && !string.Equals(g.Name, editingName, StringComparison.Ordinal);
+            return new PickableGestureItem(g, blocked);
+        }).ToList();
+
+        _draftActions = editing is { Actions.Count: > 0 }
+            ? editing.Actions.Select(ActionRow.Clone).ToList()
+            : [new KeysAction { Keys = "Ctrl+W" }];
+
+        if (editing is not null)
+        {
+            Title = Loc.T("S.BindDlg.EditTitle");
+            ConfirmButton.Content = Loc.T("S.BindDlg.Save");
+        }
+
         ActionEditor.Changed += UpdateState;
         ActionEditor.Load(_draftActions);
-        ApplyFilter();
+        ApplyFilter(initialSelect: editingName);
         UpdateState();
     }
 
@@ -49,19 +70,25 @@ public partial class AddBindingWindow : Window
 
     private PickableGestureItem? SelectedGesture => GesturePickerList.SelectedItem as PickableGestureItem;
 
-    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter(null);
 
-    private void ApplyFilter()
+    private void ApplyFilter(string? initialSelect)
     {
         var query = SearchBox.Text.Trim();
-        var prev = SelectedGesture?.Name;
+        var targetName = initialSelect ?? SelectedGesture?.Name;
         var filtered = query.Length == 0
             ? _all
             : _all.Where(g => g.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
         GesturePickerList.ItemsSource = filtered;
-        if (prev is not null)
-            GesturePickerList.SelectedItem = filtered.FirstOrDefault(i => i.Name == prev && i.IsAvailable);
+        if (targetName is not null)
+        {
+            var match = filtered.FirstOrDefault(i => string.Equals(i.Name, targetName, StringComparison.Ordinal) && i.IsAvailable);
+            GesturePickerList.SelectedItem = match;
+            if (match is not null)
+                GesturePickerList.ScrollIntoView(match);
+        }
+
         UpdateState();
     }
 

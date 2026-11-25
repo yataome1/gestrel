@@ -51,6 +51,9 @@ public sealed class AppSettings
     /// <summary>"auto", "zh-CN" or "en" (FR-43).</summary>
     public string Language { get; set; } = "auto";
 
+    /// <summary>"system", "light" or "dark" (FR-44).</summary>
+    public string Theme { get; set; } = "system";
+
     public bool StartWithWindows { get; set; } = true;
 
     /// <summary>FR-26: start elevated at logon through a scheduled task.</summary>

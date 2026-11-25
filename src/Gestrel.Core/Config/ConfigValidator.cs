@@ -24,6 +24,7 @@ public static class ConfigValidator
         if (s.Recognition.MinScore is < 0.5 or > 0.999) Err("settings.recognition.minScore", "Must be between 0.5 and 0.999.");
         if (s.Recognition.RotationToleranceDegrees is < 0 or > 45) Err("settings.recognition.rotationToleranceDegrees", "Must be between 0 and 45.");
         if (s.Language is not ("auto" or "zh-CN" or "en")) Err("settings.language", "Must be auto, zh-CN or en.");
+        if (s.Theme is not ("system" or "light" or "dark")) Err("settings.theme", "Must be system, light or dark.");
 
         var names = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < c.Gestures.Count; i++)

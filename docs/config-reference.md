@@ -34,6 +34,7 @@
 | `recognition.rotationToleranceDegrees` | 10 | 允许的手势倾斜角度（高级项，仅 JSON 配置） |
 | `disableInFullscreen` | true | 全屏程序中自动禁用 |
 | `language` | `auto` | `auto` / `zh-CN` / `en` |
+| `theme` | `system` | 界面主题：`system`（跟随系统）/ `light`（浅色）/ `dark`（深色） |
 | `startWithWindows` | true | 开机自启（当前用户） |
 | `startElevated` | false | 以管理员身份启动（由设置程序创建计划任务） |
 | `notifyUnrecognized` | false | 未识别时弹出系统通知 |

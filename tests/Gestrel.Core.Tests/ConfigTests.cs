@@ -273,4 +273,25 @@ public sealed class ConfigTests : IDisposable
         Assert.Equal("<redacted>", s.DisabledApps[0].Pattern);
         Assert.Equal("game.exe", s.DisabledApps[1].Pattern);
     }
+
+    [Fact]
+    [Trait("Req", "FR-44")]
+    public void Theme_defaults_to_system_and_validates_known_values()
+    {
+        var c = DefaultConfig.Create();
+        Assert.Equal("system", c.Settings.Theme);
+
+        foreach (var theme in new[] { "system", "light", "dark" })
+        {
+            c.Settings.Theme = theme;
+            var json = ConfigSerializer.Serialize(c);
+            var loaded = ConfigSerializer.Parse(json);
+            Assert.True(loaded.Success, string.Join("; ", loaded.Errors));
+            Assert.Equal(theme, loaded.Config!.Settings.Theme);
+        }
+
+        c.Settings.Theme = "midnight";
+        var invalid = ConfigValidator.Validate(c);
+        Assert.Contains(invalid, i => i.IsError && i.Path == "settings.theme");
+    }
 }

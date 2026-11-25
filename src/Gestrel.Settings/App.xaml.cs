@@ -2,10 +2,12 @@ using System.IO;
 using System.IO.Pipes;
 using System.Text;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Gestrel.Core.Config;
 using Gestrel.Core.Localization;
+using Microsoft.Win32;
 
 namespace Gestrel.Settings;
 
@@ -13,6 +15,8 @@ public partial class App : Application
 {
     private Mutex? _instanceMutex;
     private CancellationTokenSource? _pipeCts;
+    private string _currentTheme = "system";
+    private bool _subscribedPreferenceChanged;
 
     public static string ConfigDir { get; private set; } = ConfigStore.DefaultDirectory();
 
@@ -23,10 +27,29 @@ public partial class App : Application
     /// <summary>FR-14: normalised stroke handed over by the daemon (never written to disk).</summary>
     public static double[]? LearnStroke { get; private set; }
 
+    /// <summary>FR-44: applies the requested theme ("system", "light", or "dark") live.</summary>
+    public static void ApplyTheme(string? theme)
+    {
+        if (Current is App app)
+            app.SetTheme(theme);
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         base.OnStartup(e);
+
+        // Suppress WPF keyboard-cue focus rectangles (which otherwise appear on arbitrary focused
+        // controls whenever the user holds Alt or presses Tab) without overriding Fluent control styles.
+        EventManager.RegisterClassHandler(
+            typeof(FrameworkElement),
+            Keyboard.PreviewGotKeyboardFocusEvent,
+            new KeyboardFocusChangedEventHandler((sender, args) =>
+            {
+                if (ReferenceEquals(sender, args.NewFocus) && sender is FrameworkElement fe && fe.FocusVisualStyle is not null)
+                    fe.FocusVisualStyle = null;
+            }),
+            handledEventsToo: true);
 
         string? rawLearn = null;
         var args = e.Args;
@@ -73,6 +96,10 @@ public partial class App : Application
         var store = new ConfigStore(ConfigDir);
         var loaded = store.LoadOrCreate();
         Loc.SetLanguage(loaded.Config?.Settings.Language);
+        SetTheme(loaded.Config?.Settings.Theme);
+
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        _subscribedPreferenceChanged = true;
 
         var window = new MainWindow(store, loaded);
         MainWindow = window;
@@ -82,6 +109,12 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (_subscribedPreferenceChanged)
+        {
+            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+            _subscribedPreferenceChanged = false;
+        }
+
         _pipeCts?.Cancel();
         _pipeCts?.Dispose();
         _instanceMutex?.Dispose();
@@ -103,6 +136,29 @@ public partial class App : Application
         }
     }
 
+    private static bool IsSystemDarkMode()
+    {
+        try
+        {
+            var value = Registry.GetValue(
+                @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                "AppsUseLightTheme",
+                1);
+            return value is int light && light == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static SolidColorBrush Frozen(byte a, byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
     private static void NotifyExistingInstance(string pipeName, string command)
     {
         try
@@ -117,6 +173,54 @@ public partial class App : Application
         {
             // Existing instance is busy or shutting down.
         }
+    }
+
+    private void SetTheme(string? theme)
+    {
+        var normalized = theme is "light" or "dark" ? theme : "system";
+        _currentTheme = normalized;
+        ThemeMode = normalized switch
+        {
+            "light" => ThemeMode.Light,
+            "dark" => ThemeMode.Dark,
+            _ => ThemeMode.System,
+        };
+
+        var isDark = normalized switch
+        {
+            "dark" => true,
+            "light" => false,
+            _ => IsSystemDarkMode(),
+        };
+        UpdateSemanticBrushes(isDark);
+    }
+
+    private void UpdateSemanticBrushes(bool isDark)
+    {
+        if (isDark)
+        {
+            Resources["GestrelBorderBrush"] = Frozen(0x28, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelCardBgBrush"] = Frozen(0x0E, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelSubtleBgBrush"] = Frozen(0x16, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelDangerBrush"] = Frozen(0xFF, 0xFF, 0x99, 0xA4);
+            Resources["GestrelWarningBrush"] = Frozen(0xFF, 0xFC, 0xE1, 0x00);
+            Resources["GestrelSuccessBrush"] = Frozen(0xFF, 0x6C, 0xCB, 0x5F);
+        }
+        else
+        {
+            Resources["GestrelBorderBrush"] = Frozen(0x26, 0x00, 0x00, 0x00);
+            Resources["GestrelCardBgBrush"] = Frozen(0xB3, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelSubtleBgBrush"] = Frozen(0x0A, 0x00, 0x00, 0x00);
+            Resources["GestrelDangerBrush"] = Frozen(0xFF, 0xC4, 0x2B, 0x1C);
+            Resources["GestrelWarningBrush"] = Frozen(0xFF, 0x9D, 0x5D, 0x00);
+            Resources["GestrelSuccessBrush"] = Frozen(0xFF, 0x0F, 0x7B, 0x0F);
+        }
+    }
+
+    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (_currentTheme == "system")
+            _ = Dispatcher.BeginInvoke(() => UpdateSemanticBrushes(IsSystemDarkMode()));
     }
 
     private void StartActivationServer(string pipeName, MainWindow window)
