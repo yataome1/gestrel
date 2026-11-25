@@ -88,7 +88,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border Margin="0,0,6,6" BorderThickness="1" CornerRadius="4"
-                          BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
+                          BorderBrush="{DynamicResource GestrelBorderBrush}">
                     <Grid>
                       <c:GestureThumb Width="56" Height="56" Sample="{Binding}" />
                       <Button HorizontalAlignment="Right" VerticalAlignment="Top" Padding="4,0" FontSize="10"

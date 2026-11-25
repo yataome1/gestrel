@@ -41,7 +41,7 @@ public interface IInputInjector
 
     void KeyTap(int vk);
 
-    void Wheel(ScrollDirection direction, int notches);
+    void Wheel(ScrollDirection direction, int notches, Modifiers modifiers = Modifiers.None);
 }
 
 /// <summary>Trail and live hint display (FR-05, FR-16).</summary>

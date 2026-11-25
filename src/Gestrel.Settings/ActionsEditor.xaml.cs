@@ -176,13 +176,6 @@ public partial class ActionsEditor : UserControl
         if (m.HasFlag(ModifierKeys.Shift)) mods |= Modifiers.Shift;
         if (m.HasFlag(ModifierKeys.Windows) || Keyboard.IsKeyDown(WpfKey.LWin) || Keyboard.IsKeyDown(WpfKey.RWin)) mods |= Modifiers.Win;
 
-        if (mods == Modifiers.None && vk is VirtualKeys.Back or VirtualKeys.Delete)
-        {
-            _recordingRow.Keys = "";
-            handled = true;
-            return IntPtr.Zero;
-        }
-
         var text = new KeyCombo(mods, vk).ToString();
         if (KeyCombo.TryParse(text, out _, out _))
             _recordingRow.Keys = text;
@@ -197,14 +190,18 @@ public partial class ActionsEditor : UserControl
         e.Handled = true;
         if (_hookSource is not null) return;
         if ((sender as FrameworkElement)?.Tag is not ActionRow row) return;
-        if (e.Key is WpfKey.Back or WpfKey.Delete && Keyboard.Modifiers == ModifierKeys.None)
-        {
-            row.Keys = "";
-            return;
-        }
 
         if (RecordKeyFallback(e) is { } combo)
             row.Keys = combo.ToString();
+    }
+
+    private void CustomKeys_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not ActionRow row) return;
+        DetachKeyHook();
+        var dlg = new KeyBuilderWindow(row.Keys) { Owner = Window.GetWindow(this) };
+        if (dlg.ShowDialog() == true)
+            row.Keys = dlg.ResultKeys;
     }
 
     private void ClearKeys_Click(object sender, RoutedEventArgs e)

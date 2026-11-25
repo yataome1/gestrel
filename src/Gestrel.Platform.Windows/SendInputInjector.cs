@@ -9,6 +9,8 @@ namespace Gestrel.Platform.Windows;
 /// <summary>SendInput-based injection. Every event carries <see cref="LowLevelHooks.InjectionTag"/> (FR-06).</summary>
 public sealed unsafe class SendInputInjector : IInputInjector
 {
+    private const int MouseChordSettleMs = 15;
+
     private static readonly int[] HeldModifierKeys =
         [VirtualKeys.LControl, VirtualKeys.RControl, VirtualKeys.LMenu, VirtualKeys.RMenu, VirtualKeys.LShift, VirtualKeys.RShift, VirtualKeys.LWin, VirtualKeys.RWin];
 
@@ -35,10 +37,19 @@ public sealed unsafe class SendInputInjector : IInputInjector
 
     public void SendChords(IReadOnlyList<KeyCombo> chords)
     {
-        ReleaseHeldModifiers(chords);
+        var needed = Modifiers.None;
+        foreach (var c in chords) needed |= c.Modifiers;
+        ReleaseHeldModifiers(needed);
+
         var inputs = stackalloc INPUT[10];
         foreach (var c in chords)
         {
+            if (VirtualKeys.IsMouseInput(c.Key))
+            {
+                SendMouseChord(c.Modifiers, c.Key);
+                continue;
+            }
+
             var n = 0;
             if (c.Modifiers.HasFlag(Modifiers.Ctrl)) inputs[n++] = Key(VirtualKeys.LControl, false);
             if (c.Modifiers.HasFlag(Modifiers.Alt)) inputs[n++] = Key(VirtualKeys.LMenu, false);
@@ -56,7 +67,7 @@ public sealed unsafe class SendInputInjector : IInputInjector
 
     public void SendText(string text)
     {
-        ReleaseHeldModifiers([]);
+        ReleaseHeldModifiers(Modifiers.None);
         var inputs = stackalloc INPUT[2];
         foreach (var ch in text)
         {
@@ -87,7 +98,7 @@ public sealed unsafe class SendInputInjector : IInputInjector
         Send(inputs, 2);
     }
 
-    public void Wheel(ScrollDirection direction, int notches)
+    public void Wheel(ScrollDirection direction, int notches, Modifiers modifiers = Modifiers.None)
     {
         var amount = 120 * Math.Clamp(notches, 1, 100);
         var input = direction switch
@@ -97,7 +108,21 @@ public sealed unsafe class SendInputInjector : IInputInjector
             ScrollDirection.Right => Mouse(Win32.MOUSEEVENTF_HWHEEL, (uint)amount),
             _ => Mouse(Win32.MOUSEEVENTF_HWHEEL, unchecked((uint)-amount)),
         };
+
+        if (modifiers == Modifiers.None)
+        {
+            Send(&input, 1);
+            return;
+        }
+
+        // D9: split modifier down -> settle -> wheel -> settle -> modifier up so Excel and
+        // other apps reading async key state observe held modifiers reliably.
+        ReleaseHeldModifiers(modifiers);
+        SendModifiers(modifiers, up: false);
+        Thread.Sleep(MouseChordSettleMs);
         Send(&input, 1);
+        Thread.Sleep(MouseChordSettleMs);
+        SendModifiers(modifiers, up: true);
     }
 
     /// <summary>A no-op key press; prevents Start/menu activation and grants foreground rights.</summary>
@@ -109,14 +134,63 @@ public sealed unsafe class SendInputInjector : IInputInjector
         Send(inputs, 2);
     }
 
-    /// <summary>
-    /// A hotkey is typically still held (e.g. Ctrl+Alt) when its action sends keys. Release held
-    /// modifiers the chord does not need, masked so Alt/Win do not open menus.
-    /// </summary>
-    private static void ReleaseHeldModifiers(IReadOnlyList<KeyCombo> chords)
+    private static void SendMouseChord(Modifiers modifiers, int vk)
     {
-        var needed = Modifiers.None;
-        foreach (var c in chords) needed |= c.Modifiers;
+        if (modifiers != Modifiers.None)
+        {
+            SendModifiers(modifiers, up: false);
+            Thread.Sleep(MouseChordSettleMs);
+        }
+
+        if (VirtualKeys.TryGetMouseButton(vk, out var button))
+        {
+            var inputs = stackalloc INPUT[2];
+            inputs[0] = Mouse(ButtonFlags(button, down: true), XData(button));
+            inputs[1] = Mouse(ButtonFlags(button, down: false), XData(button));
+            Send(inputs, 2);
+        }
+        else if (VirtualKeys.TryGetWheelDirection(vk, out var direction))
+        {
+            var delta = direction == ScrollDirection.Up ? 120u : unchecked((uint)-120);
+            var input = Mouse(Win32.MOUSEEVENTF_WHEEL, delta);
+            Send(&input, 1);
+        }
+
+        if (modifiers != Modifiers.None)
+        {
+            Thread.Sleep(MouseChordSettleMs);
+            SendModifiers(modifiers, up: true);
+        }
+    }
+
+    private static void SendModifiers(Modifiers modifiers, bool up)
+    {
+        var inputs = stackalloc INPUT[4];
+        var n = 0;
+        if (!up)
+        {
+            if (modifiers.HasFlag(Modifiers.Ctrl)) inputs[n++] = Key(VirtualKeys.LControl, false);
+            if (modifiers.HasFlag(Modifiers.Alt)) inputs[n++] = Key(VirtualKeys.LMenu, false);
+            if (modifiers.HasFlag(Modifiers.Shift)) inputs[n++] = Key(VirtualKeys.LShift, false);
+            if (modifiers.HasFlag(Modifiers.Win)) inputs[n++] = Key(VirtualKeys.LWin, false);
+        }
+        else
+        {
+            if (modifiers.HasFlag(Modifiers.Win)) inputs[n++] = Key(VirtualKeys.LWin, true);
+            if (modifiers.HasFlag(Modifiers.Shift)) inputs[n++] = Key(VirtualKeys.LShift, true);
+            if (modifiers.HasFlag(Modifiers.Alt)) inputs[n++] = Key(VirtualKeys.LMenu, true);
+            if (modifiers.HasFlag(Modifiers.Ctrl)) inputs[n++] = Key(VirtualKeys.LControl, true);
+        }
+
+        Send(inputs, n);
+    }
+
+    /// <summary>
+    /// A gesture or hotkey may leave modifiers held when an action sends keys. Release held
+    /// modifiers the action does not need, masked so Alt/Win do not open menus.
+    /// </summary>
+    private static void ReleaseHeldModifiers(Modifiers needed)
+    {
         var any = false;
         foreach (var vk in HeldModifierKeys)
         {

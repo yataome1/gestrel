@@ -69,6 +69,37 @@ public sealed class ActionRunnerTests : IDisposable
     }
 
     [Fact]
+    [Trait("Req", "FR-30")]
+    public void Mouse_and_wheel_key_chords_target_the_gesture_start_point()
+    {
+        var r = Runner();
+        var ctx = Ctx();
+        _windows.Foreground = FakeWindows.Window(99, "other.exe");
+
+        r.Run(new KeysAction { Keys = "Ctrl+MouseLeft" }, ctx);
+        r.Run(new KeysAction { Keys = "Shift+WheelDown" }, ctx);
+
+        Assert.Equal([((nint)42, WindowOperation.Activate), ((nint)42, WindowOperation.Activate)], _windows.Applied);
+        Assert.Equal(
+            ["move 10,20", "keys Ctrl+MouseLeft", "move 10,20", "keys Shift+WheelDown"],
+            _input.Log);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-30")]
+    public void Scroll_action_with_modifiers_activates_moves_to_start_and_passes_modifiers()
+    {
+        var r = Runner();
+        var ctx = Ctx();
+        _windows.Foreground = FakeWindows.Window(99, "other.exe");
+
+        r.Run(new ScrollAction { Direction = ScrollDirection.Down, Amount = 5, Modifiers = [BypassModifier.Shift] }, ctx);
+
+        Assert.Equal([((nint)42, WindowOperation.Activate)], _windows.Applied);
+        Assert.Equal(["move 10,20", "wheel Shift+Down 5"], _input.Log);
+    }
+
+    [Fact]
     [Trait("Req", "FR-31")]
     public void Sequence_runs_in_order_and_stops_at_the_first_failure()
     {

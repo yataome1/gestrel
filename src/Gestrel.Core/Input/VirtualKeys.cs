@@ -1,9 +1,12 @@
+using Gestrel.Core.Config;
+
 namespace Gestrel.Core.Input;
 
 /// <summary>Windows virtual-key codes used by the core logic. Kept here so Core has no Win32 dependency.</summary>
 public static class VirtualKeys
 {
-    public const int Back = 0x08, Tab = 0x09, Return = 0x0D, Shift = 0x10, Control = 0x11, Menu = 0x12,
+    public const int MouseLeft = 0x01, MouseRight = 0x02, MouseMiddle = 0x04, MouseX1 = 0x05, MouseX2 = 0x06,
+        Back = 0x08, Tab = 0x09, Return = 0x0D, Shift = 0x10, Control = 0x11, Menu = 0x12,
         Pause = 0x13, CapsLock = 0x14, Escape = 0x1B, Space = 0x20, PageUp = 0x21, PageDown = 0x22,
         End = 0x23, Home = 0x24, Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28, PrintScreen = 0x2C,
         Insert = 0x2D, Delete = 0x2E, LWin = 0x5B, RWin = 0x5C, Apps = 0x5D, NumPad0 = 0x60, Multiply = 0x6A,
@@ -12,12 +15,48 @@ public static class VirtualKeys
         BrowserBack = 0xA6, BrowserForward = 0xA7, BrowserRefresh = 0xA8, VolumeMute = 0xAD, VolumeDown = 0xAE,
         VolumeUp = 0xAF, MediaNext = 0xB0, MediaPrev = 0xB1, MediaStop = 0xB2, MediaPlayPause = 0xB3,
         OemSemicolon = 0xBA, OemPlus = 0xBB, OemComma = 0xBC, OemMinus = 0xBD, OemPeriod = 0xBE, OemQuestion = 0xBF,
-        OemTilde = 0xC0, OemOpenBrackets = 0xDB, OemPipe = 0xDC, OemCloseBrackets = 0xDD, OemQuotes = 0xDE;
+        OemTilde = 0xC0, OemOpenBrackets = 0xDB, OemPipe = 0xDC, OemCloseBrackets = 0xDD, OemQuotes = 0xDE,
+        WheelUp = 0x101, WheelDown = 0x102;
 
     /// <summary>Unassigned VK used to "mask" Win/Alt releases so Start menu / menu bar do not open.</summary>
     public const int MaskKey = 0xE8;
 
     public static bool IsModifier(int vk) => ModifierOf(vk) != Modifiers.None;
+
+    public static bool IsMouseInput(int vk) =>
+        vk is MouseLeft or MouseRight or MouseMiddle or MouseX1 or MouseX2 or WheelUp or WheelDown;
+
+    public static bool TryGetMouseButton(int vk, out MouseButton button)
+    {
+        button = vk switch
+        {
+            MouseLeft => MouseButton.Left,
+            MouseRight => MouseButton.Right,
+            MouseMiddle => MouseButton.Middle,
+            MouseX1 => MouseButton.X1,
+            MouseX2 => MouseButton.X2,
+            _ => MouseButton.None,
+        };
+        return button != MouseButton.None;
+    }
+
+    public static bool TryGetWheelDirection(int vk, out ScrollDirection direction)
+    {
+        if (vk == WheelUp)
+        {
+            direction = ScrollDirection.Up;
+            return true;
+        }
+
+        if (vk == WheelDown)
+        {
+            direction = ScrollDirection.Down;
+            return true;
+        }
+
+        direction = default;
+        return false;
+    }
 
     public static Modifiers ModifierOf(int vk) => vk switch
     {
@@ -34,6 +73,18 @@ public static class VirtualKeys
     {
         var d = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
+            ["MouseLeft"] = MouseLeft,
+            ["LButton"] = MouseLeft,
+            ["MouseRight"] = MouseRight,
+            ["RButton"] = MouseRight,
+            ["MouseMiddle"] = MouseMiddle,
+            ["MButton"] = MouseMiddle,
+            ["MouseX1"] = MouseX1,
+            ["XButton1"] = MouseX1,
+            ["MouseX2"] = MouseX2,
+            ["XButton2"] = MouseX2,
+            ["WheelUp"] = WheelUp,
+            ["WheelDown"] = WheelDown,
             ["Backspace"] = Back,
             ["Back"] = Back,
             ["Tab"] = Tab,

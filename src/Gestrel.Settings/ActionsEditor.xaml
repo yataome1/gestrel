@@ -7,7 +7,8 @@
       <ItemsControl.ItemTemplate>
         <DataTemplate>
           <Border Margin="0,0,0,6" Padding="8,6" BorderThickness="1" CornerRadius="6"
-                  BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
+                  BorderBrush="{DynamicResource GestrelBorderBrush}"
+                  Background="{DynamicResource GestrelCardBgBrush}">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="136" />
@@ -21,10 +22,12 @@
                         SelectedValue="{Binding Type, Mode=TwoWay}" />
 
               <Grid Grid.Column="1" Margin="8,0">
-                <!-- Keys: interactive shortcut recorder + common presets + clear -->
+                <!-- Keys: interactive shortcut recorder + common presets + custom builder + clear -->
                 <DockPanel Visibility="{Binding KeysVisibility}">
                   <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="8,4"
                           Content="{l:T S.Rules.KeysClear}" Click="ClearKeys_Click" Tag="{Binding}" />
+                  <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="8,4"
+                          Content="{l:T S.Rules.KeysCustom}" Click="CustomKeys_Click" Tag="{Binding}" />
                   <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="8,4"
                           Content="{l:T S.Rules.Presets}" Click="Presets_Click" Tag="{Binding}" />
                   <TextBox IsReadOnly="True" Text="{Binding Keys, Mode=OneWay}"
@@ -46,16 +49,20 @@
                           DisplayMemberPath="Label" SelectedValuePath="Value"
                           SelectedValue="{Binding MediaKey, Mode=TwoWay}" />
 
-                <!-- Mouse scroll: direction dropdown + notch count -->
-                <StackPanel Orientation="Horizontal" Visibility="{Binding ScrollVisibility}">
-                  <ComboBox Width="110"
+                <!-- Mouse scroll: direction dropdown + notch count + optional modifiers (D9) -->
+                <WrapPanel VerticalAlignment="Center" Visibility="{Binding ScrollVisibility}">
+                  <ComboBox Width="106"
                             ItemsSource="{Binding ScrollDirections, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding ScrollDir, Mode=TwoWay}" />
-                  <TextBox Width="56" Margin="8,0,4,0"
+                  <TextBox Width="52" Margin="6,0,4,0"
                            Text="{Binding ScrollAmount, UpdateSourceTrigger=PropertyChanged}" />
-                  <TextBlock VerticalAlignment="Center" Text="{l:T S.Rules.Notches}" />
-                </StackPanel>
+                  <TextBlock VerticalAlignment="Center" Margin="0,0,10,0" Text="{l:T S.Rules.Notches}" />
+                  <TextBlock VerticalAlignment="Center" Opacity="0.72" Margin="0,0,6,0" Text="{l:T S.Rules.ScrollHold}" />
+                  <CheckBox VerticalAlignment="Center" Margin="0,0,8,0" Content="Ctrl" IsChecked="{Binding ScrollCtrl, Mode=TwoWay}" />
+                  <CheckBox VerticalAlignment="Center" Margin="0,0,8,0" Content="Alt" IsChecked="{Binding ScrollAlt, Mode=TwoWay}" />
+                  <CheckBox VerticalAlignment="Center" Content="Shift" IsChecked="{Binding ScrollShift, Mode=TwoWay}" />
+                </WrapPanel>
 
                 <!-- Mouse click: button + position + double-click checkbox -->
                 <WrapPanel VerticalAlignment="Center" Visibility="{Binding ClickVisibility}">
@@ -126,6 +133,6 @@
     </ItemsControl>
 
     <Button Margin="0,2,0,0" HorizontalAlignment="Left" Content="{l:T S.Rules.AddAction}" Click="Add_Click" />
-    <TextBlock x:Name="ErrorText" Foreground="OrangeRed" TextWrapping="Wrap" Margin="0,4,0,0" />
+    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource GestrelDangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
   </StackPanel>
 </UserControl>

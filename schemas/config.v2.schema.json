@@ -69,6 +69,7 @@
         },
         "disableInFullscreen": { "type": "boolean", "default": true },
         "language": { "enum": ["auto", "zh-CN", "en"] },
+        "theme": { "enum": ["system", "light", "dark"], "default": "system" },
         "startWithWindows": { "type": "boolean" },
         "startElevated": { "type": "boolean" },
         "notifyUnrecognized": { "type": "boolean", "default": false }
@@ -170,7 +171,8 @@
         {
           "properties": {
             "type": { "const": "scroll" }, "direction": { "enum": ["up", "down", "left", "right"] },
-            "amount": { "type": "integer", "minimum": 1, "maximum": 100 }
+            "amount": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "modifiers": { "type": "array", "items": { "$ref": "#/$defs/bypassModifier" } }
           },
           "additionalProperties": false
         },

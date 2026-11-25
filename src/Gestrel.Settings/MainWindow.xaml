@@ -3,14 +3,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Gestrel.Settings"
         xmlns:c="clr-namespace:Gestrel.Settings.Controls"
-        Title="{l:T S.Title}" Width="1040" Height="730" MinWidth="860" MinHeight="580"
+        Title="{l:T S.Title}" Width="960" Height="660" MinWidth="860" MinHeight="580"
         WindowStartupLocation="CenterScreen" Icon="gestrel-256.png">
   <DockPanel>
-    <!-- Auto-save status bar -->
-    <Border DockPanel.Dock="Bottom" Padding="14,8" BorderThickness="0,1,0,0"
-            BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
-      <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.85"
-                 TextTrimming="CharacterEllipsis" />
+    <!-- Auto-save & Undo status bar (theme-adaptive foreground) -->
+    <Border DockPanel.Dock="Bottom" Padding="14,7" BorderThickness="0,1,0,0"
+            BorderBrush="{DynamicResource GestrelBorderBrush}">
+      <DockPanel>
+        <Button x:Name="UndoStatusButton" DockPanel.Dock="Right" Padding="12,3" Margin="10,0,0,0"
+                Visibility="Collapsed" Content="{l:T S.Status.Undo}" Click="UndoStatus_Click" />
+        <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.88"
+                   TextTrimming="CharacterEllipsis" />
+      </DockPanel>
     </Border>
 
     <TabControl x:Name="Tabs" Margin="8">
@@ -18,12 +22,12 @@
       <TabItem x:Name="RulesTab" Header="{l:T S.Tab.Rules}">
         <Grid Margin="8">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="255" />
+            <ColumnDefinition Width="248" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
 
           <!-- Left scope list (pinned Global & Disabled + drag-reorderable custom programs) -->
-          <DockPanel Margin="0,0,12,0">
+          <DockPanel Margin="0,0,14,0">
             <UniformGrid DockPanel.Dock="Bottom" Columns="2" Margin="0,8,0,0">
               <Button Margin="0,0,4,0" Content="{l:T S.Rules.AddApp}" Click="AddApp_Click" />
               <Button x:Name="RemoveAppButton" Margin="4,0,0,0" Content="{l:T S.Rules.RemoveApp}" Click="RemoveApp_Click" />
@@ -31,16 +35,17 @@
             <ListBox x:Name="RuleList" AllowDrop="True" HorizontalContentAlignment="Stretch"
                      ToolTip="{l:T S.Rules.DragReorderTip}"
                      SelectionChanged="RuleList_SelectionChanged"
+                     MouseDoubleClick="RuleList_MouseDoubleClick"
                      PreviewMouseLeftButtonDown="RuleList_PreviewMouseDown"
                      PreviewMouseMove="RuleList_PreviewMouseMove"
                      DragOver="RuleList_DragOver"
                      Drop="RuleList_Drop">
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <DockPanel Margin="2,3">
+                  <DockPanel Margin="2,4">
                     <TextBlock DockPanel.Dock="Right" Text="⋮⋮" Opacity="0.4" VerticalAlignment="Center"
                                Margin="6,0,2,0" Visibility="{Binding GripVisibility}" />
-                    <TextBlock DockPanel.Dock="Left" Width="20" Text="{Binding Icon}" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Left" Width="22" Text="{Binding Icon}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Label}" FontWeight="{Binding LabelWeight}"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
@@ -50,10 +55,10 @@
           </DockPanel>
 
           <!-- Right detail area -->
-          <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-            <Grid Margin="0,0,8,0">
-              <!-- A. Disabled programs panel -->
-              <StackPanel x:Name="DisabledPanel" Visibility="Collapsed">
+          <Grid Grid.Column="1">
+            <!-- A. Disabled programs panel -->
+            <DockPanel x:Name="DisabledPanel" Visibility="Collapsed">
+              <StackPanel DockPanel.Dock="Top">
                 <TextBlock Style="{StaticResource Section}" Margin="0,0,0,4" Text="{l:T S.Disabled.Header}" />
                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10" Text="{l:T S.Disabled.Hint}" />
 
@@ -95,20 +100,25 @@
                     <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="{l:T S.Disabled.PatternHint}" />
                   </StackPanel>
                 </GroupBox>
+              </StackPanel>
 
-                <TextBlock x:Name="DisabledEmptyText" Style="{StaticResource Hint}"
-                           Text="{l:T S.Disabled.Empty}" />
-                <ListBox x:Name="DisabledList" HorizontalContentAlignment="Stretch" MinHeight="180" MaxHeight="340">
+              <Button DockPanel.Dock="Bottom" Margin="0,8,0,0" HorizontalAlignment="Left"
+                      Content="{l:T S.Disabled.Remove}" Click="RemoveDisabledSelected_Click" />
+
+              <Grid>
+                <ListBox x:Name="DisabledList" HorizontalContentAlignment="Stretch">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
                       <DockPanel Margin="2,4">
-                        <Button DockPanel.Dock="Right" Padding="6,1" Margin="8,0,0,0"
-                                Content="✕" Tag="{Binding Rule}" Click="RemoveDisabledRow_Click" />
-                        <Border DockPanel.Dock="Left" Padding="6,1" Margin="0,0,8,0" CornerRadius="4"
-                                BorderThickness="1" BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
+                        <Button DockPanel.Dock="Right" Width="30" Height="28" Padding="0" Margin="8,0,0,0"
+                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                Content="&#xE74D;" Tag="{Binding Rule}" Click="RemoveDisabledRow_Click"
+                                ToolTip="{l:T S.Disabled.Remove}" />
+                        <Border DockPanel.Dock="Left" Padding="6,2" Margin="0,0,8,0" CornerRadius="4"
+                                BorderThickness="1" BorderBrush="{DynamicResource GestrelBorderBrush}">
                           <TextBlock FontSize="11" Text="{Binding TargetLabel}" />
                         </Border>
-                        <Border DockPanel.Dock="Right" Padding="6,1" Margin="8,0,0,0" CornerRadius="4"
+                        <Border DockPanel.Dock="Right" Padding="6,2" Margin="8,0,0,0" CornerRadius="4"
                                 BorderThickness="1" BorderBrush="{x:Static SystemColors.AccentColorBrush}"
                                 Visibility="{Binding FuzzyVisibility}">
                           <TextBlock FontSize="11" Text="{Binding FuzzyLabel}" />
@@ -118,241 +128,200 @@
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
-                <Button Margin="0,8,0,0" HorizontalAlignment="Left"
-                        Content="{l:T S.Disabled.Remove}" Click="RemoveDisabledSelected_Click" />
-              </StackPanel>
+                <TextBlock x:Name="DisabledEmptyText" Style="{StaticResource Hint}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Text="{l:T S.Disabled.Empty}" />
+              </Grid>
+            </DockPanel>
 
-              <!-- B. Global / Program bindings panel -->
-              <StackPanel x:Name="BindingsScopePanel">
-                <GroupBox x:Name="AppMatchCard" Style="{StaticResource CardGroup}" Header="{l:T S.Rules.AppMatch}">
-                  <StackPanel>
-                    <!-- Drag-and-drop Finder Tool for program matching -->
-                    <DockPanel Margin="0,0,0,10">
-                      <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0"
-                                 FontWeight="SemiBold" Text="{l:T S.Finder.Label}" />
-                      <c:WindowFinderControl x:Name="AppFinder" DockPanel.Dock="Left"
-                                             Margin="0,0,10,0" ToolTip="{l:T S.Finder.Tip}" />
-                      <TextBlock x:Name="AppFinderReadout" VerticalAlignment="Center"
-                                 TextWrapping="Wrap" Opacity="0.78" />
-                    </DockPanel>
+            <!-- B. Global / Program bindings panel (full-height list + unified Add/Edit dialog) -->
+            <DockPanel x:Name="BindingsScopePanel">
+              <!-- Scope header + Match rules dialog button -->
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <Button x:Name="EditAppMatchButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                        Padding="12,5" Margin="10,0,0,0"
+                        Content="{l:T S.Rules.MatchRulesBtn}" Click="EditAppMatch_Click" />
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="ScopeTitleText" FontSize="17" FontWeight="SemiBold"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="ScopeSummaryText" Margin="0,2,0,0" FontSize="12" Opacity="0.68"
+                             TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </DockPanel>
 
-                    <Grid>
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="170" />
-                        <ColumnDefinition Width="*" />
-                      </Grid.ColumnDefinitions>
-                      <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                      </Grid.RowDefinitions>
+              <!-- Toolbar: Add binding + count & search -->
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button DockPanel.Dock="Left" Padding="14,5" FontWeight="SemiBold"
+                        BorderBrush="{x:Static SystemColors.AccentColorBrush}"
+                        Content="{l:T S.Rules.AddBinding}" Click="AddBinding_Click" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock x:Name="BindingsCountText" VerticalAlignment="Center" Margin="0,0,10,0"
+                             FontSize="12" Opacity="0.68" />
+                  <TextBox x:Name="BindingSearchBox" Width="210"
+                           ToolTip="{l:T S.Rules.SearchBindings}"
+                           TextChanged="BindingSearch_TextChanged" />
+                </StackPanel>
+                <Border />
+              </DockPanel>
 
-                      <TextBlock Grid.Row="0" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.Rules.Name}" />
-                      <TextBox Grid.Row="0" Grid.Column="1" x:Name="AppName" Margin="0,3" TextChanged="AppField_Changed" />
+              <!-- Subtle interaction hint -->
+              <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" FontSize="11" Margin="0,6,0,0"
+                         Text="{l:T S.Rules.DoubleClickToEdit}" />
 
-                      <TextBlock Grid.Row="1" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.Rules.Process}" />
-                      <TextBox Grid.Row="1" Grid.Column="1" x:Name="AppProcess" Margin="0,3" TextChanged="AppField_Changed" />
-
-                      <TextBlock Grid.Row="2" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.Rules.Class}" />
-                      <TextBox Grid.Row="2" Grid.Column="1" x:Name="AppClass" Margin="0,3" TextChanged="AppField_Changed" />
-
-                      <TextBlock Grid.Row="3" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.Rules.Title}" />
-                      <TextBox Grid.Row="3" Grid.Column="1" x:Name="AppTitle" Margin="0,3" TextChanged="AppField_Changed" />
-
-                      <TextBlock Grid.Row="4" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.Rules.Path}" />
-                      <TextBox Grid.Row="4" Grid.Column="1" x:Name="AppPath" Margin="0,3" TextChanged="AppField_Changed" />
-                    </Grid>
-
-                    <WrapPanel Margin="0,8,0,0">
-                      <CheckBox x:Name="AppFuzzy" Margin="0,0,18,0" Content="{l:T S.Rules.Fuzzy}" Click="AppField_Changed" />
-                      <CheckBox x:Name="AppInherit" Content="{l:T S.Rules.Inherit}" Click="AppField_Changed" />
-                    </WrapPanel>
-                  </StackPanel>
-                </GroupBox>
-
-                <!-- Bindings section header + explicit Add button -->
-                <DockPanel Margin="0,0,0,6">
-                  <Button DockPanel.Dock="Right" Padding="12,4" FontWeight="SemiBold"
-                          Content="{l:T S.Rules.AddBinding}" Click="AddBinding_Click" />
-                  <TextBlock x:Name="BindingsHeaderText" Style="{StaticResource Section}" Margin="0"
-                             VerticalAlignment="Center" />
-                </DockPanel>
-
-                <TextBlock x:Name="BindingsEmptyText" Style="{StaticResource Hint}"
-                           Text="{l:T S.Rules.NoBindingsYet}" Visibility="Collapsed" />
-
+              <!-- Full-height bindings list -->
+              <Grid>
                 <ListBox x:Name="BindingList" HorizontalContentAlignment="Stretch"
-                         MinHeight="120" MaxHeight="220" SelectionChanged="BindingList_SelectionChanged">
+                         MouseDoubleClick="BindingList_MouseDoubleClick"
+                         PreviewKeyDown="BindingList_PreviewKeyDown">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
-                      <DockPanel Margin="2,2">
-                        <Button DockPanel.Dock="Right" Padding="6,1" Margin="8,0,0,0"
-                                Content="✕" Tag="{Binding Binding}" Click="RemoveBindingRow_Click"
-                                ToolTip="{l:T S.Rules.RemoveBinding}" />
-                        <c:GestureThumb DockPanel.Dock="Left" Width="30" Height="30"
+                      <Grid Margin="2,4">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="42" />
+                          <ColumnDefinition Width="136" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <c:GestureThumb Grid.Column="0" Width="34" Height="34" HorizontalAlignment="Left"
                                         Sample="{Binding Sample}" Kind="{Binding Kind}" />
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                          <TextBlock FontWeight="SemiBold" Text="{Binding GestureName}" />
-                          <TextBlock Margin="8,0" Opacity="0.55" Text="→" />
-                          <TextBlock Text="{Binding ActionSummary}" TextTrimming="CharacterEllipsis" />
+
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="6,0,10,0"
+                                   FontWeight="SemiBold" Text="{Binding GestureName}"
+                                   TextTrimming="CharacterEllipsis" />
+
+                        <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                          <Border DockPanel.Dock="Right" Padding="7,1" Margin="8,0,0,0" CornerRadius="9"
+                                  VerticalAlignment="Center"
+                                  Background="{DynamicResource GestrelSubtleBgBrush}"
+                                  Visibility="{Binding StepBadgeVisibility}"
+                                  ToolTip="{Binding ActionTooltip}">
+                            <TextBlock FontSize="11" Opacity="0.82" Text="{Binding StepBadgeText}" />
+                          </Border>
+                          <TextBlock VerticalAlignment="Center" Opacity="0.88"
+                                     Text="{Binding ActionSummary}" TextTrimming="CharacterEllipsis"
+                                     ToolTip="{Binding ActionTooltip}" />
+                        </DockPanel>
+
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                          <Button Width="30" Height="28" Padding="0" Margin="0,0,4,0"
+                                  FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                  Content="&#xE70F;" Tag="{Binding Binding}" Click="EditBindingRow_Click"
+                                  ToolTip="{l:T S.Rules.EditBindingBtn}" />
+                          <Button Width="30" Height="28" Padding="0"
+                                  FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
+                                  Content="&#xE74D;" Tag="{Binding Binding}" Click="RemoveBindingRow_Click"
+                                  ToolTip="{l:T S.Rules.RemoveBinding}" />
                         </StackPanel>
-                      </DockPanel>
+                      </Grid>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
 
-                <!-- Edit selected binding card -->
-                <TextBlock x:Name="SelectBindingHintText" Style="{StaticResource Hint}" Margin="0,10,0,4"
-                           Text="{l:T S.Rules.SelectBindingHint}" Visibility="Collapsed" />
-
-                <GroupBox x:Name="EditBindingCard" Style="{StaticResource CardGroup}" Margin="0,12,0,8"
-                          Header="{l:T S.Rules.EditBinding}">
-                  <StackPanel>
-                    <DockPanel Margin="0,0,0,6">
-                      <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0"
-                                 FontWeight="SemiBold" Text="{l:T S.Rules.Gesture}" />
-                      <ComboBox x:Name="BindingGesture" Width="260" HorizontalAlignment="Left"
-                                SelectionChanged="BindingGesture_Changed">
-                        <ComboBox.ItemTemplate>
-                          <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                              <c:GestureThumb Width="24" Height="24" Sample="{Binding FirstSample}" Kind="{Binding Kind}" />
-                              <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Name}" />
-                            </StackPanel>
-                          </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                      </ComboBox>
-                      <TextBlock x:Name="BindingDuplicateWarning" Margin="10,0,0,0" VerticalAlignment="Center"
-                                 Foreground="OrangeRed" TextWrapping="Wrap" />
-                    </DockPanel>
-
-                    <TextBlock FontWeight="SemiBold" Margin="0,6,0,6" Text="{l:T S.Rules.Actions}" />
-                    <l:ActionsEditor x:Name="BindingActions" />
-                  </StackPanel>
-                </GroupBox>
-              </StackPanel>
-            </Grid>
-          </ScrollViewer>
+                <TextBlock x:Name="BindingsEmptyText" Style="{StaticResource Hint}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Visibility="Collapsed" />
+              </Grid>
+            </DockPanel>
+          </Grid>
         </Grid>
       </TabItem>
 
-      <!-- ============ Tab 2: Gesture library ============ -->
+      <!-- ============ Tab 2: Gesture library (Card gallery) ============ -->
       <TabItem x:Name="GesturesTab" Header="{l:T S.Tab.Gestures}">
         <DockPanel Margin="8">
-          <!-- Top search + filter + prominent Learning Mode button -->
-          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-            <Button x:Name="OpenLearningButton" DockPanel.Dock="Right" Padding="16,6"
+          <!-- Top toolbar: prominent Learning Mode button + filter & search -->
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+            <Button x:Name="OpenLearningButton" DockPanel.Dock="Left" Padding="16,6"
                     FontWeight="SemiBold" BorderBrush="{x:Static SystemColors.AccentColorBrush}"
                     Content="{l:T S.Gestures.LearnButton}" Click="OpenLearning_Click" />
-            <StackPanel Orientation="Horizontal">
-              <TextBox x:Name="GestureSearchBox" Width="220" ToolTip="{l:T S.Gestures.Search}"
-                       TextChanged="GestureFilter_Changed" />
-              <ComboBox x:Name="GestureFilterBox" Width="125" Margin="8,0,0,0"
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock x:Name="GesturesCountText" VerticalAlignment="Center" Margin="0,0,12,0"
+                         FontSize="12" Opacity="0.68" />
+              <ComboBox x:Name="GestureFilterBox" Width="120" Margin="0,0,8,0"
                         DisplayMemberPath="Label" SelectedValuePath="Value"
                         SelectionChanged="GestureFilter_Changed" />
+              <TextBox x:Name="GestureSearchBox" Width="210" ToolTip="{l:T S.Gestures.Search}"
+                       TextChanged="GestureFilter_Changed" />
             </StackPanel>
           </DockPanel>
 
           <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="265" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl x:Name="GestureGallery">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Width="136" Height="150" Margin="0,0,10,10" Padding="10,8"
+                            CornerRadius="8" BorderThickness="1"
+                            BorderBrush="{DynamicResource GestrelBorderBrush}"
+                            Background="{DynamicResource GestrelCardBgBrush}"
+                            ToolTip="{Binding CardTooltip}"
+                            Tag="{Binding}"
+                            MouseRightButtonUp="GestureCard_RightClick">
+                      <Grid>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="*" />
+                          <RowDefinition Height="Auto" />
+                          <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-            <!-- Filtered gesture list -->
-            <ListBox x:Name="GestureList" Margin="0,0,12,0" SelectionChanged="GestureList_SelectionChanged">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <DockPanel Margin="2,3">
-                    <c:GestureThumb DockPanel.Dock="Left" Width="40" Height="40"
-                                    Sample="{Binding FirstSample}" Kind="{Binding Kind}" />
-                    <Border DockPanel.Dock="Right" VerticalAlignment="Center" Padding="6,1" Margin="6,0,2,0"
-                            CornerRadius="4" BorderThickness="1" BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
-                      <TextBlock FontSize="11" Opacity="0.8" Text="{Binding Badge}" />
-                    </Border>
-                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                      <TextBlock Text="{Binding Detail}" Opacity="0.68" FontSize="11" />
-                    </StackPanel>
-                  </DockPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
+                        <!-- Gesture graphic with directional arrows / rocker icon -->
+                        <c:GestureThumb Grid.Row="0" Width="74" Height="74"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        Sample="{Binding FirstSample}" Kind="{Binding Kind}" />
 
-            <!-- Selected gesture details -->
-            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-              <StackPanel Margin="0,0,8,0">
-                <Border Padding="12" CornerRadius="8" BorderThickness="1"
-                        BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
-                  <DockPanel>
-                    <c:GestureThumb x:Name="GestureLargePreview" DockPanel.Dock="Left" Width="116" Height="116" Margin="0,0,16,0" />
-                    <StackPanel VerticalAlignment="Center">
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock x:Name="GestureDetailName" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
-                        <Border Margin="10,0,0,0" Padding="7,2" CornerRadius="4" VerticalAlignment="Center"
-                                BorderThickness="1" BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
-                          <TextBlock x:Name="GestureDetailBadge" FontSize="11" />
-                        </Border>
-                      </StackPanel>
+                        <!-- Card overflow menu button (rendered above thumb) -->
+                        <Button Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Width="24" Height="22" Padding="0" Margin="0,-2,-4,0"
+                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                Content="&#xE712;" BorderThickness="0" Background="Transparent"
+                                Visibility="{Binding MenuButtonVisibility}"
+                                Tag="{Binding}" Click="GestureCardMenu_Click"
+                                ToolTip="{l:T S.Gestures.MoreActions}" />
 
-                      <!-- System gesture controls -->
-                      <StackPanel x:Name="SystemGestureControls" Margin="0,8,0,0">
-                        <TextBlock x:Name="GestureSystemInfoText" Style="{StaticResource Hint}" Margin="0,0,0,8" />
-                        <Button x:Name="RestoreDefaultButton" HorizontalAlignment="Left" Padding="12,5"
-                                Content="{l:T S.Gestures.RestoreDefault}" Click="RestoreDefaultSamples_Click" />
-                      </StackPanel>
+                        <!-- Gesture name -->
+                        <TextBlock Grid.Row="1" Margin="0,4,0,2" HorizontalAlignment="Center"
+                                   FontWeight="SemiBold" FontSize="13"
+                                   Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
 
-                      <!-- Custom gesture controls -->
-                      <StackPanel x:Name="CustomGestureControls" Margin="0,8,0,0" Visibility="Collapsed">
-                        <DockPanel MaxWidth="360" HorizontalAlignment="Left">
-                          <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,4"
-                                  Content="{l:T S.Gestures.Rename}" Click="RenameGesture_Click" />
-                          <TextBox x:Name="RenameBox" Width="220" />
+                        <!-- Footer: bound usage pill (left) + system lock / custom badge (right) -->
+                        <DockPanel Grid.Row="2" Margin="0,2,0,0" MinHeight="18" LastChildFill="False">
+                          <Border DockPanel.Dock="Left" Padding="6,1" CornerRadius="9"
+                                  Background="{DynamicResource GestrelSubtleBgBrush}"
+                                  Visibility="{Binding UsageVisibility}"
+                                  ToolTip="{Binding UsageTooltip}">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                              <Ellipse Width="6" Height="6" Margin="0,0,4,0"
+                                       Fill="{x:Static SystemColors.AccentColorBrush}" />
+                              <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding UsageCount}" />
+                            </StackPanel>
+                          </Border>
+
+                          <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                                     FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11"
+                                     Opacity="0.52" Text="&#xE72E;"
+                                     Visibility="{Binding LockVisibility}"
+                                     ToolTip="{l:T S.Gestures.SystemLockTip}" />
+                          <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                                     FontSize="10" Opacity="0.62"
+                                     Text="{Binding CustomLabel}"
+                                     Visibility="{Binding CustomVisibility}" />
                         </DockPanel>
-                        <Button Margin="0,8,0,0" HorizontalAlignment="Left" Padding="12,4"
-                                Content="{l:T S.Gestures.Delete}" Click="DeleteGesture_Click" />
-                      </StackPanel>
-                    </StackPanel>
-                  </DockPanel>
-                </Border>
-
-                <StackPanel x:Name="SamplesSection">
-                  <TextBlock Style="{StaticResource Section}" Text="{l:T S.Gestures.Samples}" />
-                  <ItemsControl x:Name="SampleList">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <WrapPanel />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <Border Margin="0,0,8,8" BorderThickness="1" CornerRadius="6"
-                                BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
-                          <Grid>
-                            <c:GestureThumb Width="76" Height="76" Sample="{Binding}" />
-                            <Button HorizontalAlignment="Right" VerticalAlignment="Top" Padding="4,0" FontSize="10"
-                                    Content="✕" Tag="{Binding}" Click="DeleteSample_Click"
-                                    ToolTip="{l:T S.Gestures.DeleteSample}" />
-                          </Grid>
-                        </Border>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-
-                <TextBlock Style="{StaticResource Section}" Text="{l:T S.Gestures.UsedBy}" />
-                <TextBlock x:Name="UsedByEmptyText" Style="{StaticResource Hint}" Text="{l:T S.Gestures.Unused}" />
-                <ItemsControl x:Name="UsedByList">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <TextBlock Margin="0,2" Text="{Binding}" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </ScrollViewer>
+
+            <TextBlock x:Name="GesturesEmptyText" Style="{StaticResource Hint}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                       Visibility="Collapsed" Text="{l:T S.Gestures.EmptyFilter}" />
           </Grid>
         </DockPanel>
       </TabItem>
@@ -421,7 +390,7 @@
                     <Button Width="22" Height="22" Margin="0,0,10,0" Background="#FFFFFF" Tag="#FFFFFF" Click="ColorPreset_Click" />
                     <TextBox x:Name="TrailColor" Width="92" TextChanged="TrailColor_Changed" />
                     <Border x:Name="TrailSwatch" Width="22" Height="22" Margin="6,0,0,0" CornerRadius="4"
-                            BorderThickness="1" BorderBrush="{x:Static SystemColors.ActiveBorderBrush}" />
+                            BorderThickness="1" BorderBrush="{DynamicResource GestrelBorderBrush}" />
                   </WrapPanel>
 
                   <TextBlock Grid.Row="1" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.General.TrailWidth}" />
@@ -444,16 +413,27 @@
             <!-- Group 3: System & interface -->
             <GroupBox Style="{StaticResource CardGroup}" Header="{l:T S.General.GroupSystem}">
               <StackPanel>
-                <Grid Margin="0,0,0,8">
+                <Grid Margin="0,0,0,10">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="150" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock VerticalAlignment="Center" Text="{l:T S.General.Language}" />
-                  <ComboBox Grid.Column="1" x:Name="LanguageBox" Width="200" HorizontalAlignment="Left"
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+
+                  <TextBlock Grid.Row="0" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.General.Language}" />
+                  <ComboBox Grid.Row="0" Grid.Column="1" x:Name="LanguageBox" Width="200" HorizontalAlignment="Left" Margin="0,4"
                             ItemsSource="{Binding Languages, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectionChanged="Language_Changed" />
+
+                  <TextBlock Grid.Row="1" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.General.Theme}" />
+                  <ComboBox Grid.Row="1" Grid.Column="1" x:Name="ThemeBox" Width="200" HorizontalAlignment="Left" Margin="0,4"
+                            ItemsSource="{Binding Themes, Source={x:Static l:ActionOptions.Instance}}"
+                            DisplayMemberPath="Label" SelectedValuePath="Value"
+                            SelectionChanged="Theme_Changed" />
                 </Grid>
 
                 <CheckBox x:Name="Autostart" Content="{l:T S.General.Autostart}" Click="Autostart_Click" />
@@ -477,7 +457,9 @@
       <TabItem x:Name="AboutTab" Header="{l:T S.Tab.About}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <Border MaxWidth="520" Margin="24" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Top"
-                  CornerRadius="10" BorderThickness="1" BorderBrush="{x:Static SystemColors.ActiveBorderBrush}">
+                  CornerRadius="10" BorderThickness="1"
+                  BorderBrush="{DynamicResource GestrelBorderBrush}"
+                  Background="{DynamicResource GestrelCardBgBrush}">
             <StackPanel HorizontalAlignment="Center">
               <Image Source="gestrel-256.png" Width="64" Height="64" HorizontalAlignment="Center" Margin="0,0,0,12" />
               <TextBlock Text="Gestrel" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />

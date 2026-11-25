@@ -84,6 +84,10 @@ public sealed class ScrollAction : ActionSpec
     /// <summary>Wheel notches (120 units each).</summary>
     public int Amount { get; set; } = 3;
 
+    /// <summary>Optional modifiers held during scrolling (e.g. Shift for Excel horizontal scroll).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Input.BypassModifier>? Modifiers { get; set; }
+
     public override string TypeName => "scroll";
 }
 
