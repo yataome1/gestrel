@@ -2,7 +2,7 @@
 
 每个发布候选版都要逐项执行并留下记录（复制本文件为 `docs/acceptance/<版本>.md`，填写结果、日期和执行人）。自动化覆盖不到的需求，在这里验证。
 
-每一项的详细步骤、环境要求和通过标准，见当前版本的验收指南：[v0.9.0-rc.6](acceptance/v0.9.0-rc.6.md)（历史记录：[v0.9.0-rc.5](acceptance/v0.9.0-rc.5.md)、[v0.9.0-rc.4](acceptance/v0.9.0-rc.4.md)、[v0.9.0-rc.3](acceptance/v0.9.0-rc.3.md)）。
+每一项的详细步骤、环境要求和通过标准，见当前版本的验收指南：[v0.9.0-rc.7](acceptance/v0.9.0-rc.7.md)（历史记录：[v0.9.0-rc.6](acceptance/v0.9.0-rc.6.md)、[v0.9.0-rc.5](acceptance/v0.9.0-rc.5.md)、[v0.9.0-rc.4](acceptance/v0.9.0-rc.4.md)、[v0.9.0-rc.3](acceptance/v0.9.0-rc.3.md)）。
 
 | # | 场景 | 步骤与期望 | 覆盖 | 结果 |
 | --- | --- | --- | --- | --- |
