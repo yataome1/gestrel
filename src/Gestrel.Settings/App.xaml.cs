@@ -39,6 +39,23 @@ public partial class App : Application
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         base.OnStartup(e);
 
+        // Never let a UI-thread exception tear the settings process down silently (WER freezes ~3s, then exits).
+        DispatcherUnhandledException += (_, args) =>
+        {
+            try
+            {
+                var dir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gestrel", "logs");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "settings-crash.log"),
+                    $"[{DateTime.Now:O}] {args.Exception}\n\n");
+            }
+            catch { /* logging must never throw */ }
+
+            MessageBox.Show(args.Exception.Message, "Gestrel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            args.Handled = true;
+        };
+
         // Suppress WPF keyboard-cue focus rectangles (which otherwise appear on arbitrary focused
         // controls whenever the user holds Alt or presses Tab) without overriding Fluent control styles.
         EventManager.RegisterClassHandler(
