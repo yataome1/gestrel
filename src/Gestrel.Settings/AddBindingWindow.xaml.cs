@@ -60,7 +60,6 @@ public partial class AddBindingWindow : Window
             new("symbol", "S.BindDlg.CatSymbol"),
         ];
         CategoryBox.ItemsSource = _categories;
-        CategoryBox.SelectedValue = "all";
 
         var editingName = editing?.Gesture;
         _all = BuiltInGestures.OrderForDisplay(gestures).Select(g =>
@@ -82,9 +81,14 @@ public partial class AddBindingWindow : Window
 
         ActionEditor.Changed += UpdateState;
         ActionEditor.Load(_draftActions);
+        _ready = true;
+        CategoryBox.SelectedValue = "all"; // fires Filter_Changed -> ApplyFilter(null); guarded until fields exist
         ApplyFilter(initialSelect: editingName);
         UpdateState();
     }
+
+    // IsInitialized is already true after InitializeComponent(), so it cannot guard constructor-time events.
+    private bool _ready;
 
     public GestureBinding? ResultBinding { get; private set; }
 
@@ -92,13 +96,13 @@ public partial class AddBindingWindow : Window
 
     private void Filter_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (!IsInitialized) return;
+        if (!_ready) return;
         ApplyFilter(null);
     }
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (!IsInitialized) return;
+        if (!_ready) return;
         ApplyFilter(null);
     }
 
