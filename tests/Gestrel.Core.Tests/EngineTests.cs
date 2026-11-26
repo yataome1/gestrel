@@ -259,10 +259,7 @@ public class EngineTests
         Assert.Equal(BuiltInGestures.RockerMiddleName, _dispatcher.Dispatched[1].Context.TriggerName);
         Assert.Equal("Ctrl+Home", Assert.IsType<KeysAction>(_dispatcher.Dispatched[1].Actions[0]).Keys);
     }
-}
 
-public class LocalizationTests
-{
     [Fact]
     [Trait("Req", "FR-43")]
     public void Every_string_exists_in_both_languages()
@@ -280,6 +277,7 @@ public class LocalizationTests
     [Trait("Req", "FR-43")]
     public void SetLanguage_notifies_listeners_and_switches_strings()
     {
+        Loc.SetLanguage("en");
         var notifications = 0;
         void OnChanged() => notifications++;
         Loc.Changed += OnChanged;
