@@ -124,7 +124,9 @@ public partial class MainWindow : Window
             new("system", "S.Gestures.FilterSystem"),
         ];
         GestureFilterBox.ItemsSource = _gestureFilters;
+        _loading = true; // IsInitialized is already true here; keep SelectionChanged handlers inert until LoadAll()
         GestureFilterBox.SelectedValue = "all";
+        _loading = false;
 
         WireFinder(DisabledFinder, DisabledFinderReadout, OnDisabledWindowPicked);
 

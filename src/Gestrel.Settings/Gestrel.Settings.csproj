@@ -21,6 +21,9 @@
     <ProjectReference Include="..\Gestrel.Platform.Windows\Gestrel.Platform.Windows.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Gestrel.Settings.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <Resource Include="..\..\assets\gestrel-256.png" Link="gestrel-256.png" />
   </ItemGroup>
 </Project>

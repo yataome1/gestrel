@@ -27,6 +27,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Gestrel.Replay", "tools\Gestrel.Replay\Gestrel.Replay.csproj", "{A49D3AFB-8BDC-4D9B-A6AE-36D3A7654C2D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Gestrel.Settings.Tests", "tests\Gestrel.Settings.Tests\Gestrel.Settings.Tests.csproj", "{06F63FCD-691E-437B-84C9-768D24822347}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -145,6 +147,18 @@ Global
 		{A49D3AFB-8BDC-4D9B-A6AE-36D3A7654C2D}.Release|x64.Build.0 = Release|Any CPU
 		{A49D3AFB-8BDC-4D9B-A6AE-36D3A7654C2D}.Release|x86.ActiveCfg = Release|Any CPU
 		{A49D3AFB-8BDC-4D9B-A6AE-36D3A7654C2D}.Release|x86.Build.0 = Release|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Debug|x64.Build.0 = Debug|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Debug|x86.Build.0 = Debug|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Release|Any CPU.Build.0 = Release|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Release|x64.ActiveCfg = Release|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Release|x64.Build.0 = Release|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Release|x86.ActiveCfg = Release|Any CPU
+		{06F63FCD-691E-437B-84C9-768D24822347}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -159,5 +173,6 @@ Global
 		{1571F285-C3C5-4A64-ADFC-969F6388DBEA} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{9718E603-5707-4A5F-BB2B-70C0FE85A5E9} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{A49D3AFB-8BDC-4D9B-A6AE-36D3A7654C2D} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
+		{06F63FCD-691E-437B-84C9-768D24822347} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

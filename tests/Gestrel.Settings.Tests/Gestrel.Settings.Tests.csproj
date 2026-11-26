@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Smoke tests: instantiate and lay out every settings window / control on a real WPF dispatcher (STA). -->
+  <PropertyGroup>
+    <TargetFramework>$(GestrelWindowsTfm)</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);WPF0001;CA1001;CA2213</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gestrel.Settings\Gestrel.Settings.csproj" />
+    <ProjectReference Include="..\..\src\Gestrel.Core\Gestrel.Core.csproj" />
+  </ItemGroup>
+</Project>
