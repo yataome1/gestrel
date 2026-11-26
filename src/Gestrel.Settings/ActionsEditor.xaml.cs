@@ -43,6 +43,12 @@ public partial class ActionsEditor : UserControl
 
     public int ActionCount => _rows.Count;
 
+    public bool ShowAddButton
+    {
+        get => AddActionButton.Visibility == Visibility.Visible;
+        set => AddActionButton.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     public void Load(List<ActionSpec>? target)
     {
         DetachKeyHook();
@@ -56,17 +62,19 @@ public partial class ActionsEditor : UserControl
         foreach (var a in target) AddRow(ActionRow.From(a));
     }
 
+    public void AddNewAction()
+    {
+        AddRow(new ActionRow { Type = "keys", Keys = "Ctrl+W" });
+        Commit();
+    }
+
     private void AddRow(ActionRow row)
     {
         row.PropertyChanged += OnRowChanged;
         _rows.Add(row);
     }
 
-    private void Add_Click(object sender, RoutedEventArgs e)
-    {
-        AddRow(new ActionRow { Type = "keys", Keys = "Ctrl+W" });
-        Commit();
-    }
+    private void Add_Click(object sender, RoutedEventArgs e) => AddNewAction();
 
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
@@ -213,7 +221,7 @@ public partial class ActionsEditor : UserControl
     private void Presets_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || btn.Tag is not ActionRow row) return;
-        var menu = new ContextMenu { PlacementTarget = btn, Placement = PlacementMode.Bottom };
+        var menu = new ContextMenu { PlacementTarget = btn, Placement = PlacementMode.Bottom, FontFamily = FontFamily };
         foreach (var category in ActionOptions.KeyPresetCategories)
         {
             var catItem = new MenuItem { Header = Loc.T(category.LabelKey) };

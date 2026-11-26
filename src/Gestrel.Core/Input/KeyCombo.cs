@@ -1,11 +1,17 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text;
 
 namespace Gestrel.Core.Input;
 
-/// <summary>A keyboard chord such as "Ctrl+Alt+T": modifiers plus one non-modifier key.</summary>
-public readonly record struct KeyCombo(Modifiers Modifiers, int Key)
+/// <summary>
+/// A keyboard or mouse chord such as "Ctrl+Alt+T" or "Shift+WheelDown*5":
+/// modifiers plus one non-modifier key (with optional 1..100 step count on wheel keys).
+/// </summary>
+public readonly record struct KeyCombo(Modifiers Modifiers, int Key, int Repeat = 1)
 {
+    public int EffectiveRepeat => Repeat <= 1 ? 1 : Repeat;
+
     public static bool TryParse(string? text, [NotNullWhen(true)] out KeyCombo? combo, out string? error)
     {
         combo = null;
@@ -18,6 +24,7 @@ public readonly record struct KeyCombo(Modifiers Modifiers, int Key)
 
         var mods = Modifiers.None;
         int? key = null;
+        var repeat = 1;
         // Split on '+', but allow "+" itself as the key ("Ctrl++").
         var parts = new List<string>();
         var sb = new StringBuilder();
@@ -53,10 +60,31 @@ public readonly record struct KeyCombo(Modifiers Modifiers, int Key)
                 return false;
             }
 
+            var hasStepSuffix = false;
+            var star = p.IndexOf('*');
+            if (star >= 0)
+            {
+                hasStepSuffix = true;
+                var repeatPart = p[(star + 1)..].Trim();
+                p = p[..star].Trim();
+                if (!int.TryParse(repeatPart, NumberStyles.None, CultureInfo.InvariantCulture, out repeat) ||
+                    repeat is < 1 or > 100)
+                {
+                    error = $"invalid scroll step count '{repeatPart}' (must be 1..100)";
+                    return false;
+                }
+            }
+
             var name = p == "+" ? "=" : p;
             if (!VirtualKeys.TryParse(name, out var vk))
             {
                 error = $"unknown key '{p}'";
+                return false;
+            }
+
+            if (hasStepSuffix && !VirtualKeys.IsWheel(vk))
+            {
+                error = $"step count '*{repeat}' is only valid for wheel keys, not '{p}'";
                 return false;
             }
 
@@ -69,7 +97,7 @@ public readonly record struct KeyCombo(Modifiers Modifiers, int Key)
             return false;
         }
 
-        combo = new KeyCombo(mods, key.Value);
+        combo = new KeyCombo(mods, key.Value, repeat);
         return true;
     }
 
@@ -84,6 +112,12 @@ public readonly record struct KeyCombo(Modifiers Modifiers, int Key)
         if (Modifiers.HasFlag(Modifiers.Shift)) sb.Append("Shift+");
         if (Modifiers.HasFlag(Modifiers.Win)) sb.Append("Win+");
         sb.Append(VirtualKeys.NameOf(Key));
+        if (Repeat > 1 && VirtualKeys.IsWheel(Key))
+        {
+            sb.Append('*');
+            sb.Append(Repeat.ToString(CultureInfo.InvariantCulture));
+        }
+
         return sb.ToString();
     }
 }

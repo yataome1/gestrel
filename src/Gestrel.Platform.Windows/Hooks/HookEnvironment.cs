@@ -62,9 +62,13 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         set => _rules = value; // entries carry the generation and are re-resolved lazily
     }
 
-    public TargetVerdict QueryTarget(int x, int y, out double dpiScale)
+    public TargetVerdict QueryTarget(int x, int y, out double dpiScale) =>
+        QueryTarget(x, y, out dpiScale, out _);
+
+    public TargetVerdict QueryTarget(int x, int y, out double dpiScale, out RockerMask targetRockers)
     {
         dpiScale = 1;
+        targetRockers = RockerMask.None;
         var learning = _learningMode;
         if (!learning)
         {
@@ -75,13 +79,19 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         var hwnd = User32.WindowFromPoint(new POINT { X = x, Y = y });
         var root = hwnd == 0 ? 0 : User32.GetAncestor(hwnd, Win32.GA_ROOT);
         dpiScale = Monitors.ScaleAt(x, y);
-        if (root == 0) return TargetVerdict.Allowed;
+        if (root == 0)
+        {
+            if (!learning) targetRockers = _rules.GlobalRockers;
+            return TargetVerdict.Allowed;
+        }
 
         ref var e = ref Lookup(root);
         if (e.Elevated && !_selfElevated) return TargetVerdict.Elevated;
         if (learning) return TargetVerdict.Allowed;
         if (e.Own) return TargetVerdict.Disabled; // normal gestures ignore Settings window
-        return e.Disabled ? TargetVerdict.Disabled : TargetVerdict.Allowed;
+        if (e.Disabled) return TargetVerdict.Disabled;
+        targetRockers = e.Rockers;
+        return TargetVerdict.Allowed;
     }
 
     private ref Entry Lookup(nint hwnd)
@@ -104,6 +114,9 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         slot.Elevated = info?.IsElevated == true;
         slot.Own = string.Equals(info?.Identity.ProcessName, "Gestrel.Settings.exe", StringComparison.OrdinalIgnoreCase);
         slot.Disabled = info is not null && rules.IsDisabled(info.Identity);
+        slot.Rockers = slot.Own || slot.Disabled
+            ? RockerMask.None
+            : info is null ? rules.GlobalRockers : rules.ActiveRockers(info.Identity);
         return ref slot;
     }
 
@@ -115,6 +128,7 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         public bool Elevated;
         public bool Own;
         public bool Disabled;
+        public RockerMask Rockers;
     }
 }
 

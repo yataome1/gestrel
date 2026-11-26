@@ -119,8 +119,9 @@ public partial class MainWindow : Window
         _gestureFilters =
         [
             new("all", "S.Gestures.FilterAll"),
-            new("system", "S.Gestures.FilterSystem"),
             new("custom", "S.Gestures.FilterCustom"),
+            new("rocker", "S.Gestures.FilterRocker"),
+            new("system", "S.Gestures.FilterSystem"),
         ];
         GestureFilterBox.ItemsSource = _gestureFilters;
         GestureFilterBox.SelectedValue = "all";
@@ -575,7 +576,11 @@ public partial class MainWindow : Window
     private void RefreshBindingList(GestureBinding? select)
     {
         var defs = _config.Gestures.ToDictionary(g => g.Name, StringComparer.Ordinal);
-        var query = BindingSearchBox?.Text.Trim() ?? "";
+        var rawQuery = BindingSearchBox?.Text ?? "";
+        if (BindingSearchPlaceholder is not null)
+            BindingSearchPlaceholder.Visibility = rawQuery.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var query = rawQuery.Trim();
         var allItems = CurrentBindings.Select(b =>
         {
             defs.TryGetValue(b.Gesture, out var def);
@@ -783,15 +788,26 @@ public partial class MainWindow : Window
     private void RefreshGestures()
     {
         var usagesByGesture = BuildGestureUsageMap();
-        var search = GestureSearchBox?.Text.Trim() ?? "";
+        var rawSearch = GestureSearchBox?.Text ?? "";
+        if (GestureSearchPlaceholder is not null)
+            GestureSearchPlaceholder.Visibility = rawSearch.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var search = rawSearch.Trim();
         var filter = GestureFilterBox?.SelectedValue as string ?? "all";
 
-        var cards = _config.Gestures
+        var cards = BuiltInGestures.OrderForDisplay(_config.Gestures)
             .Where(g =>
             {
                 if (filter == "system" && !g.BuiltIn) return false;
                 if (filter == "custom" && g.BuiltIn) return false;
-                if (search.Length > 0 && !g.Name.Contains(search, StringComparison.OrdinalIgnoreCase)) return false;
+                if (filter == "rocker" && g.Kind != GestureKind.Rocker) return false;
+                if (search.Length > 0
+                    && !g.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+                    && !(g.Kind == GestureKind.Rocker && ActionOptions.RockerShort(g.Name).Contains(search, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return false;
+                }
+
                 return true;
             })
             .Select(g =>
@@ -804,7 +820,7 @@ public partial class MainWindow : Window
 
                 var cardTipParts = new List<string> { g.Name };
                 if (g.Kind == GestureKind.Rocker)
-                    cardTipParts.Add(Loc.T("S.Gestures.RockerDesc"));
+                    cardTipParts.Add(ActionOptions.RockerDescription(g.Name));
                 else if (g.BuiltIn)
                     cardTipParts.Add(Loc.T("S.Gestures.SystemLockTip"));
                 if (usageTip.Length > 0)
@@ -870,12 +886,17 @@ public partial class MainWindow : Window
         {
             PlacementTarget = target,
             Placement = belowTarget ? PlacementMode.Bottom : PlacementMode.MousePoint,
+            FontFamily = FontFamily,
         };
 
         var g = card.Def;
         if (g.Kind == GestureKind.Rocker)
         {
-            menu.Items.Add(new MenuItem { Header = Loc.T("S.Gestures.RockerMenuInfo"), IsEnabled = false });
+            menu.Items.Add(new MenuItem
+            {
+                Header = Loc.T("S.Gestures.RockerMenuFmt", ActionOptions.RockerShort(g.Name)),
+                IsEnabled = false,
+            });
         }
         else if (g.BuiltIn)
         {

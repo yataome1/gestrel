@@ -190,7 +190,8 @@ public sealed class GestureEngine
             case EngineEventKind.RockerTriggered:
                 if (ObserveOnly || _learningHandler is not null) break;
                 {
-                    var name = BuiltInGestures.RockerLeftName;
+                    var rk = (RockerKind)e.Data;
+                    var name = BuiltInGestures.RockerName(rk == RockerKind.None ? RockerKind.Left : rk);
                     var res = cfg.Rules.ResolveGesture(_targetApp, name);
                     Log.Info($"rocker '{name}' target={_target?.Identity.ProcessName} scope={res?.Scope}");
                     if (res is not null)

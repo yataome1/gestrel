@@ -213,6 +213,52 @@ public class EngineTests
         Assert.Equal("Alt+Left", Assert.IsType<KeysAction>(actions[0]).Keys);
         Assert.Empty(_injector.Log);
     }
+
+    [Fact]
+    [Trait("Req", "FR-07")]
+    [Trait("Req", "FR-21")]
+    public void Per_app_wheel_and_button_rockers_compute_scoped_masks_and_dispatch()
+    {
+        var cfg = DefaultConfig.Create();
+        cfg.Apps.Add(new AppRule
+        {
+            Name = "Excel",
+            Match = new AppMatch { Process = "EXCEL.EXE" },
+            Gestures =
+            [
+                new GestureBinding
+                {
+                    Gesture = BuiltInGestures.RockerWheelUpName,
+                    Actions = [new KeysAction { Keys = "Shift+WheelUp*5" }],
+                },
+                new GestureBinding
+                {
+                    Gesture = BuiltInGestures.RockerMiddleName,
+                    Actions = [new KeysAction { Keys = "Ctrl+Home" }],
+                },
+            ],
+        });
+
+        var engineCfg = EngineConfig.From(cfg);
+        Assert.Equal(RockerMask.WheelUp | RockerMask.Middle, engineCfg.Input.EnabledRockers);
+        Assert.Equal(RockerMask.None, engineCfg.Rules.ActiveRockers(new Core.Rules.AppIdentity("chrome.exe", null, null, null)));
+        Assert.Equal(RockerMask.WheelUp | RockerMask.Middle, engineCfg.Rules.ActiveRockers(new Core.Rules.AppIdentity("EXCEL.EXE", null, null, null)));
+
+        _windows.At[(400, 250)] = FakeWindows.Window(77, "EXCEL.EXE");
+        var (engine, sm, sink) = Create(cfg);
+        Play(engine, sm, sink, new Script()
+            .Down(MouseButton.Right, 400, 250)
+            .Wheel(120, 400, 250)
+            .Down(MouseButton.Middle, 400, 250)
+            .Up(MouseButton.Middle, 400, 250)
+            .Up(MouseButton.Right, 400, 250));
+
+        Assert.Equal(2, _dispatcher.Dispatched.Count);
+        Assert.Equal(BuiltInGestures.RockerWheelUpName, _dispatcher.Dispatched[0].Context.TriggerName);
+        Assert.Equal("Shift+WheelUp*5", Assert.IsType<KeysAction>(_dispatcher.Dispatched[0].Actions[0]).Keys);
+        Assert.Equal(BuiltInGestures.RockerMiddleName, _dispatcher.Dispatched[1].Context.TriggerName);
+        Assert.Equal("Ctrl+Home", Assert.IsType<KeysAction>(_dispatcher.Dispatched[1].Actions[0]).Keys);
+    }
 }
 
 public class LocalizationTests

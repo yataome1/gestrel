@@ -197,28 +197,34 @@ public class InputStateMachineTests
         Assert.Equal(MouseButton.Left, _sink.Events[2].Button);
     }
 
-    [Fact]
+    [Theory]
     [Trait("Req", "FR-07")]
-    public void Right_hold_plus_left_click_triggers_rocker_and_swallows_all_clicks()
+    [InlineData(MouseButton.Left, RockerMask.Left, RockerKind.Left)]
+    [InlineData(MouseButton.Middle, RockerMask.Middle, RockerKind.Middle)]
+    [InlineData(MouseButton.X1, RockerMask.X1, RockerKind.X1)]
+    [InlineData(MouseButton.X2, RockerMask.X2, RockerKind.X2)]
+    public void Right_hold_plus_any_secondary_button_triggers_matching_rocker(MouseButton secondary, RockerMask mask, RockerKind expectedKind)
     {
-        var sm = Create(InputSettings.Default with { RockerLeftEnabled = true });
+        var sm = Create(InputSettings.Default with { EnabledRockers = mask });
         var s = new Script()
             .Down(MouseButton.Right, 100, 100)
-            .Down(MouseButton.Left, 100, 100)
-            .Up(MouseButton.Left, 100, 100)
-            .Down(MouseButton.Left, 100, 100)
-            .Up(MouseButton.Left, 100, 100)
+            .Down(secondary, 100, 100)
+            .Up(secondary, 100, 100)
+            .Down(secondary, 100, 100)
+            .Up(secondary, 100, 100)
             .Up(MouseButton.Right, 100, 100);
         var d = Run(sm, s);
 
         Assert.All(d, x => Assert.Equal(Swallow, x));
         Assert.Equal([Pressed, RockerTriggered, RockerTriggered], _sink.Kinds.ToList());
+        Assert.Equal((int)expectedKind, _sink.Events[1].Data);
+        Assert.Equal((int)expectedKind, _sink.Events[2].Data);
         Assert.Equal(InputStateMachine.MouseState.Idle, sm.State);
     }
 
     [Fact]
     [Trait("Req", "FR-07")]
-    public void Rocker_swallows_left_release_even_when_right_is_released_first()
+    public void Rocker_swallows_secondary_release_even_when_right_is_released_first()
     {
         var sm = Create(InputSettings.Default with { RockerLeftEnabled = true });
         var s = new Script()
@@ -231,6 +237,40 @@ public class InputStateMachineTests
         Assert.All(d, x => Assert.Equal(Swallow, x));
         Assert.Equal([Pressed, RockerTriggered], _sink.Kinds.ToList());
         Assert.Equal(InputStateMachine.MouseState.Idle, sm.State);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-07")]
+    public void Right_hold_plus_wheel_accumulates_smooth_scroll_and_passes_through_when_unbound_on_target_window()
+    {
+        var sm = Create(InputSettings.Default with { EnabledRockers = RockerMask.WheelUp | RockerMask.WheelDown });
+
+        // High-res smooth wheel: 60 + 60 = 120 -> 1 WheelUp; reversal to -120 -> 1 WheelDown.
+        var s = new Script()
+            .Down(MouseButton.Right, 200, 200)
+            .Wheel(60, 200, 200)
+            .Wheel(60, 200, 200)
+            .Wheel(40, 200, 200)
+            .Wheel(-120, 200, 200)
+            .Up(MouseButton.Right, 200, 200);
+        var d = Run(sm, s);
+
+        Assert.All(d, x => Assert.Equal(Swallow, x));
+        Assert.Equal([Pressed, RockerTriggered, RockerTriggered], _sink.Kinds.ToList());
+        Assert.Equal((int)RockerKind.WheelUp, _sink.Events[1].Data);
+        Assert.Equal((int)RockerKind.WheelDown, _sink.Events[2].Data);
+        Assert.Equal(InputStateMachine.MouseState.Idle, sm.State);
+
+        // On a window where Right+WheelUp is NOT bound, wheel passes straight through without swallowing.
+        _sink.Events.Clear();
+        _env.TargetRockers = RockerMask.None;
+        var d2 = Run(sm, new Script()
+            .Down(MouseButton.Right, 200, 200)
+            .Wheel(120, 200, 200)
+            .Up(MouseButton.Right, 200, 200));
+
+        Assert.Equal([Swallow, Pass, Swallow], d2);
+        Assert.Equal([Pressed, ReplayClick], _sink.Kinds.ToList());
     }
 
     [Fact]
@@ -250,12 +290,13 @@ public class InputStateMachineTests
     public void Processing_events_allocates_nothing()
     {
         var sink = new RingBufferSink(1 << 16);
-        var sm = new InputStateMachine(_env, sink);
+        var sm = new InputStateMachine(_env, sink, InputSettings.Default with { EnabledRockers = RockerMask.Left | RockerMask.WheelUp });
         var s = new Script();
         for (var i = 0; i < 200; i++)
         {
             s.Down(MouseButton.Right, 0, 0).Drag(0, 0, 0, 100, 20).Up(MouseButton.Right, 0, 100);
             s.Down(MouseButton.Right, 0, 0).Up(MouseButton.Right, 0, 0);
+            s.Down(MouseButton.Right, 0, 0).Wheel(120, 0, 0).Down(MouseButton.Left, 0, 0).Up(MouseButton.Left, 0, 0).Up(MouseButton.Right, 0, 0);
         }
 
         var events = s.Events.ToArray();

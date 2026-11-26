@@ -111,9 +111,10 @@
                     <DataTemplate>
                       <DockPanel Margin="2,4">
                         <Button DockPanel.Dock="Right" Width="30" Height="28" Padding="0" Margin="8,0,0,0"
-                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
-                                Content="&#xE74D;" Tag="{Binding Rule}" Click="RemoveDisabledRow_Click"
-                                ToolTip="{l:T S.Disabled.Remove}" />
+                                Tag="{Binding Rule}" Click="RemoveDisabledRow_Click"
+                                ToolTip="{l:T S.Disabled.Remove}">
+                          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE74D;" />
+                        </Button>
                         <Border DockPanel.Dock="Left" Padding="6,2" Margin="0,0,8,0" CornerRadius="4"
                                 BorderThickness="1" BorderBrush="{DynamicResource GestrelBorderBrush}">
                           <TextBlock FontSize="11" Text="{Binding TargetLabel}" />
@@ -157,9 +158,14 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                   <TextBlock x:Name="BindingsCountText" VerticalAlignment="Center" Margin="0,0,10,0"
                              FontSize="12" Opacity="0.68" />
-                  <TextBox x:Name="BindingSearchBox" Width="210"
-                           ToolTip="{l:T S.Rules.SearchBindings}"
-                           TextChanged="BindingSearch_TextChanged" />
+                  <Grid Width="210">
+                    <TextBox x:Name="BindingSearchBox"
+                             ToolTip="{l:T S.Rules.SearchBindings}"
+                             TextChanged="BindingSearch_TextChanged" />
+                    <TextBlock x:Name="BindingSearchPlaceholder" Margin="10,0,8,0" VerticalAlignment="Center"
+                               Opacity="0.48" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
+                               Text="{l:T S.Rules.SearchBindings}" />
+                  </Grid>
                 </StackPanel>
                 <Border />
               </DockPanel>
@@ -178,13 +184,14 @@
                       <Grid Margin="2,4">
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="42" />
-                          <ColumnDefinition Width="136" />
+                          <ColumnDefinition Width="148" />
                           <ColumnDefinition Width="*" />
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
                         <c:GestureThumb Grid.Column="0" Width="34" Height="34" HorizontalAlignment="Left"
-                                        Sample="{Binding Sample}" Kind="{Binding Kind}" />
+                                        Sample="{Binding Sample}" Kind="{Binding Kind}"
+                                        GestureName="{Binding GestureName}" />
 
                         <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="6,0,10,0"
                                    FontWeight="SemiBold" Text="{Binding GestureName}"
@@ -205,13 +212,15 @@
 
                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                           <Button Width="30" Height="28" Padding="0" Margin="0,0,4,0"
-                                  FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
-                                  Content="&#xE70F;" Tag="{Binding Binding}" Click="EditBindingRow_Click"
-                                  ToolTip="{l:T S.Rules.EditBindingBtn}" />
+                                  Tag="{Binding Binding}" Click="EditBindingRow_Click"
+                                  ToolTip="{l:T S.Rules.EditBindingBtn}">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE70F;" />
+                          </Button>
                           <Button Width="30" Height="28" Padding="0"
-                                  FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
-                                  Content="&#xE74D;" Tag="{Binding Binding}" Click="RemoveBindingRow_Click"
-                                  ToolTip="{l:T S.Rules.RemoveBinding}" />
+                                  Tag="{Binding Binding}" Click="RemoveBindingRow_Click"
+                                  ToolTip="{l:T S.Rules.RemoveBinding}">
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE74D;" />
+                          </Button>
                         </StackPanel>
                       </Grid>
                     </DataTemplate>
@@ -238,11 +247,16 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock x:Name="GesturesCountText" VerticalAlignment="Center" Margin="0,0,12,0"
                          FontSize="12" Opacity="0.68" />
-              <ComboBox x:Name="GestureFilterBox" Width="120" Margin="0,0,8,0"
+              <ComboBox x:Name="GestureFilterBox" Width="128" Margin="0,0,8,0"
                         DisplayMemberPath="Label" SelectedValuePath="Value"
                         SelectionChanged="GestureFilter_Changed" />
-              <TextBox x:Name="GestureSearchBox" Width="210" ToolTip="{l:T S.Gestures.Search}"
-                       TextChanged="GestureFilter_Changed" />
+              <Grid Width="210">
+                <TextBox x:Name="GestureSearchBox" ToolTip="{l:T S.Gestures.Search}"
+                         TextChanged="GestureFilter_Changed" />
+                <TextBlock x:Name="GestureSearchPlaceholder" Margin="10,0,8,0" VerticalAlignment="Center"
+                           Opacity="0.48" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
+                           Text="{l:T S.Gestures.Search}" />
+              </Grid>
             </StackPanel>
           </DockPanel>
 
@@ -273,16 +287,18 @@
                         <!-- Gesture graphic with directional arrows / rocker icon -->
                         <c:GestureThumb Grid.Row="0" Width="74" Height="74"
                                         HorizontalAlignment="Center" VerticalAlignment="Center"
-                                        Sample="{Binding FirstSample}" Kind="{Binding Kind}" />
+                                        Sample="{Binding FirstSample}" Kind="{Binding Kind}"
+                                        GestureName="{Binding Name}" />
 
-                        <!-- Card overflow menu button (rendered above thumb) -->
+                        <!-- Card overflow menu button (icon font isolated on inner TextBlock so ContextMenu never inherits it) -->
                         <Button Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top"
                                 Width="24" Height="22" Padding="0" Margin="0,-2,-4,0"
-                                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
-                                Content="&#xE712;" BorderThickness="0" Background="Transparent"
+                                BorderThickness="0" Background="Transparent"
                                 Visibility="{Binding MenuButtonVisibility}"
                                 Tag="{Binding}" Click="GestureCardMenu_Click"
-                                ToolTip="{l:T S.Gestures.MoreActions}" />
+                                ToolTip="{l:T S.Gestures.MoreActions}">
+                          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE712;" />
+                        </Button>
 
                         <!-- Gesture name -->
                         <TextBlock Grid.Row="1" Margin="0,4,0,2" HorizontalAlignment="Center"

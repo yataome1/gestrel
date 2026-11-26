@@ -125,8 +125,7 @@ public partial class LearningWindow : Window
 
     private void RefreshGestureList(string? selectName)
     {
-        var items = _config.Gestures
-            .Where(g => g.Kind == GestureKind.Stroke)
+        var items = BuiltInGestures.OrderForDisplay(_config.Gestures.Where(g => g.Kind == GestureKind.Stroke))
             .Select(g => new GestureOption(g))
             .ToList();
         ReinforceTarget.ItemsSource = items;

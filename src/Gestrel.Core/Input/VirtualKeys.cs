@@ -16,15 +16,18 @@ public static class VirtualKeys
         VolumeUp = 0xAF, MediaNext = 0xB0, MediaPrev = 0xB1, MediaStop = 0xB2, MediaPlayPause = 0xB3,
         OemSemicolon = 0xBA, OemPlus = 0xBB, OemComma = 0xBC, OemMinus = 0xBD, OemPeriod = 0xBE, OemQuestion = 0xBF,
         OemTilde = 0xC0, OemOpenBrackets = 0xDB, OemPipe = 0xDC, OemCloseBrackets = 0xDD, OemQuotes = 0xDE,
-        WheelUp = 0x101, WheelDown = 0x102;
+        WheelUp = 0x101, WheelDown = 0x102, WheelLeft = 0x103, WheelRight = 0x104;
 
     /// <summary>Unassigned VK used to "mask" Win/Alt releases so Start menu / menu bar do not open.</summary>
     public const int MaskKey = 0xE8;
 
     public static bool IsModifier(int vk) => ModifierOf(vk) != Modifiers.None;
 
+    public static bool IsWheel(int vk) =>
+        vk is WheelUp or WheelDown or WheelLeft or WheelRight;
+
     public static bool IsMouseInput(int vk) =>
-        vk is MouseLeft or MouseRight or MouseMiddle or MouseX1 or MouseX2 or WheelUp or WheelDown;
+        vk is MouseLeft or MouseRight or MouseMiddle or MouseX1 or MouseX2 || IsWheel(vk);
 
     public static bool TryGetMouseButton(int vk, out MouseButton button)
     {
@@ -42,20 +45,24 @@ public static class VirtualKeys
 
     public static bool TryGetWheelDirection(int vk, out ScrollDirection direction)
     {
-        if (vk == WheelUp)
+        switch (vk)
         {
-            direction = ScrollDirection.Up;
-            return true;
+            case WheelUp:
+                direction = ScrollDirection.Up;
+                return true;
+            case WheelDown:
+                direction = ScrollDirection.Down;
+                return true;
+            case WheelLeft:
+                direction = ScrollDirection.Left;
+                return true;
+            case WheelRight:
+                direction = ScrollDirection.Right;
+                return true;
+            default:
+                direction = default;
+                return false;
         }
-
-        if (vk == WheelDown)
-        {
-            direction = ScrollDirection.Down;
-            return true;
-        }
-
-        direction = default;
-        return false;
     }
 
     public static Modifiers ModifierOf(int vk) => vk switch
@@ -85,6 +92,8 @@ public static class VirtualKeys
             ["XButton2"] = MouseX2,
             ["WheelUp"] = WheelUp,
             ["WheelDown"] = WheelDown,
+            ["WheelLeft"] = WheelLeft,
+            ["WheelRight"] = WheelRight,
             ["Backspace"] = Back,
             ["Back"] = Back,
             ["Tab"] = Tab,

@@ -6,6 +6,7 @@ using System.Windows.Shapes;
 using Gestrel.Core.Config;
 using Gestrel.Core.Geometry;
 using Gestrel.Core.Recognition;
+using RockerKind = Gestrel.Core.Input.RockerKind;
 
 namespace Gestrel.Settings.Controls;
 
@@ -161,7 +162,11 @@ public sealed class GestureThumb : FrameworkElement
     public static readonly DependencyProperty KindProperty = DependencyProperty.Register(
         nameof(Kind), typeof(GestureKind), typeof(GestureThumb), new FrameworkPropertyMetadata(GestureKind.Stroke, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty GestureNameProperty = DependencyProperty.Register(
+        nameof(GestureName), typeof(string), typeof(GestureThumb), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private static readonly SolidColorBrush s_startBrush = CreateFrozenBrush(Color.FromRgb(0xE8, 0x5D, 0x2A));
+    private static readonly Pen s_startStemPen = CreateFrozenPen(Color.FromRgb(0xE8, 0x5D, 0x2A), 2.0);
     private static readonly Pen s_startHaloPen = CreateFrozenPen(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF), 1.0);
     private static readonly Pen s_mouseOutlinePen = CreateFrozenPen(Color.FromArgb(0xB0, 0x80, 0x80, 0x80), 1.5);
     private static readonly Dictionary<(Color, int), Pen> s_penCache = new();
@@ -181,6 +186,12 @@ public sealed class GestureThumb : FrameworkElement
         set => SetValue(KindProperty, value);
     }
 
+    public string? GestureName
+    {
+        get => GetValue(GestureNameProperty) as string;
+        set => SetValue(GestureNameProperty, value);
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         var w = double.IsNaN(Width) ? (double.IsInfinity(availableSize.Width) ? 48 : availableSize.Width) : Width;
@@ -195,7 +206,8 @@ public sealed class GestureThumb : FrameworkElement
 
         if (Kind == GestureKind.Rocker)
         {
-            DrawRockerIcon(drawingContext, ActualWidth, ActualHeight, minDim);
+            var rocker = BuiltInGestures.TryParseRocker(GestureName, out var rk) ? rk : RockerKind.Left;
+            DrawRockerIcon(drawingContext, ActualWidth, ActualHeight, minDim, rocker);
             return;
         }
 
@@ -461,7 +473,7 @@ public sealed class GestureThumb : FrameworkElement
         return pen;
     }
 
-    private static void DrawRockerIcon(DrawingContext dc, double width, double height, double minDim)
+    private static void DrawRockerIcon(DrawingContext dc, double width, double height, double minDim, RockerKind rocker)
     {
         var pad = Math.Clamp(minDim * 0.12, 3.0, 12.0);
         var mh = height - (2 * pad);
@@ -486,8 +498,11 @@ public sealed class GestureThumb : FrameworkElement
         {
             // Right mouse button (held): accent fill.
             dc.DrawRectangle(GetAccentBrush(), null, new Rect(midX, top, mw / 2, splitY - top));
-            // Left mouse button (click): warm orange-red fill.
-            dc.DrawRectangle(s_startBrush, null, new Rect(left, top, mw / 2, splitY - top));
+            if (rocker == RockerKind.Left)
+            {
+                // Left mouse button (click): warm orange-red fill.
+                dc.DrawRectangle(s_startBrush, null, new Rect(left, top, mw / 2, splitY - top));
+            }
         }
         finally
         {
@@ -499,11 +514,70 @@ public sealed class GestureThumb : FrameworkElement
         dc.DrawLine(s_mouseOutlinePen, new Point(left + 1, splitY), new Point(left + mw - 1, splitY));
         dc.DrawLine(s_mouseOutlinePen, new Point(midX, top + 1), new Point(midX, splitY));
 
-        // Subtle click indicator dot above left button (when thumb is large enough).
-        if (minDim >= 36)
+        switch (rocker)
         {
-            var r = Math.Clamp(minDim * 0.045, 2.0, 4.0);
-            dc.DrawEllipse(Brushes.White, null, new Point(left + (mw * 0.27), top + ((splitY - top) * 0.56)), r, r);
+            case RockerKind.Left:
+                if (minDim >= 36)
+                {
+                    var r = Math.Clamp(minDim * 0.045, 2.0, 4.0);
+                    dc.DrawEllipse(Brushes.White, null, new Point(left + (mw * 0.27), top + ((splitY - top) * 0.56)), r, r);
+                }
+
+                break;
+
+            case RockerKind.Middle:
+                {
+                    var ww = Math.Max(3.2, mw * 0.22);
+                    var wh = Math.Max(5.5, (splitY - top) * 0.62);
+                    var wy = top + ((splitY - top - wh) * 0.55);
+                    dc.DrawRoundedRectangle(s_startBrush, s_startHaloPen, new Rect(midX - (ww / 2), wy, ww, wh), ww / 2, ww / 2);
+                    break;
+                }
+
+            case RockerKind.X1:
+            case RockerKind.X2:
+                {
+                    var sw = Math.Max(3.0, mw * 0.18);
+                    var sh = Math.Max(3.6, mh * 0.14);
+                    var sx = left - (sw * 0.45);
+                    var x2Rect = new Rect(sx, top + (mh * 0.49), sw, sh);
+                    var x1Rect = new Rect(sx, top + (mh * 0.67), sw, sh);
+                    dc.DrawRoundedRectangle(rocker == RockerKind.X2 ? s_startBrush : null, rocker == RockerKind.X2 ? s_startHaloPen : s_mouseOutlinePen, x2Rect, 1.5, 1.5);
+                    dc.DrawRoundedRectangle(rocker == RockerKind.X1 ? s_startBrush : null, rocker == RockerKind.X1 ? s_startHaloPen : s_mouseOutlinePen, x1Rect, 1.5, 1.5);
+                    break;
+                }
+
+            case RockerKind.WheelUp:
+            case RockerKind.WheelDown:
+                {
+                    var ww = Math.Max(2.8, mw * 0.20);
+                    var wh = Math.Max(5.0, (splitY - top) * 0.56);
+                    var wy = top + ((splitY - top - wh) * 0.55);
+                    dc.DrawRoundedRectangle(s_startBrush, s_startHaloPen, new Rect(midX - (ww / 2), wy, ww, wh), ww / 2, ww / 2);
+
+                    var lowerH = (top + mh) - splitY;
+                    var cy = splitY + (lowerH * 0.50);
+                    var halfSpan = Math.Max(3.2, lowerH * 0.30);
+                    var headHalfW = Math.Max(2.8, mw * 0.21);
+                    var headH = Math.Max(3.2, halfSpan * 0.95);
+                    var up = rocker == RockerKind.WheelUp;
+                    var tipY = up ? cy - halfSpan : cy + halfSpan;
+                    var tailY = up ? cy + halfSpan : cy - halfSpan;
+                    var baseY = up ? tipY + headH : tipY - headH;
+
+                    dc.DrawLine(s_startStemPen, new Point(midX, tailY), new Point(midX, baseY));
+                    var arrow = new StreamGeometry();
+                    using (var ctx = arrow.Open())
+                    {
+                        ctx.BeginFigure(new Point(midX, tipY), true, true);
+                        ctx.LineTo(new Point(midX - headHalfW, baseY), false, false);
+                        ctx.LineTo(new Point(midX + headHalfW, baseY), false, false);
+                    }
+
+                    arrow.Freeze();
+                    dc.DrawGeometry(s_startBrush, null, arrow);
+                    break;
+                }
         }
     }
 

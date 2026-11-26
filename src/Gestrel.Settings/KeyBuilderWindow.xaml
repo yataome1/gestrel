@@ -15,6 +15,7 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
       <TextBlock Grid.Row="0" VerticalAlignment="Center" Margin="0,6" Text="{l:T S.KeyDlg.Modifiers}" />
@@ -29,6 +30,14 @@
       <ComboBox Grid.Row="1" Grid.Column="1" x:Name="KeyChoiceBox" Margin="0,6"
                 DisplayMemberPath="Label" SelectedValuePath="Value"
                 SelectionChanged="Composer_Changed" />
+
+      <TextBlock x:Name="WheelStepsLabel" Grid.Row="2" VerticalAlignment="Center" Margin="0,6"
+                 Text="{l:T S.KeyDlg.WheelSteps}" Visibility="Collapsed" />
+      <StackPanel x:Name="WheelStepsPanel" Grid.Row="2" Grid.Column="1" Orientation="Horizontal"
+                  VerticalAlignment="Center" Margin="0,6" Visibility="Collapsed">
+        <TextBox x:Name="WheelStepsBox" Width="72" Text="3" TextChanged="WheelStepsBox_TextChanged" />
+        <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.72" Text="{l:T S.KeyDlg.WheelStepsUnit}" />
+      </StackPanel>
     </Grid>
 
     <StackPanel Orientation="Horizontal" Margin="124,6,0,14">

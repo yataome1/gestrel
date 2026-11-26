@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Gestrel.Core.Config;
+using Gestrel.Core.Input;
+using Gestrel.Core.Recognition;
 
 namespace Gestrel.Core.Rules;
 
@@ -40,7 +42,7 @@ public sealed class CompiledApp
     private readonly Func<string?, bool>? _title;
     private readonly Regex? _titleRegex;
 
-    internal CompiledApp(AppRule rule, int index)
+    internal CompiledApp(AppRule rule, int index, RockerMask globalRockers)
     {
         Rule = rule;
         Index = index;
@@ -56,7 +58,14 @@ public sealed class CompiledApp
         _titleRegex = m.TitleRegex is { } rx
             ? new Regex(rx, RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(20))
             : null;
-        foreach (var g in rule.Gestures) Gestures.TryAdd(g.Gesture, g.Actions);
+        var ownRockers = RockerMask.None;
+        foreach (var g in rule.Gestures)
+        {
+            Gestures.TryAdd(g.Gesture, g.Actions);
+            ownRockers |= BuiltInGestures.RockerMaskOf(g.Gesture);
+        }
+
+        EffectiveRockers = rule.InheritGlobal ? (ownRockers | globalRockers) : ownRockers;
     }
 
     public AppRule Rule { get; }
@@ -66,6 +75,8 @@ public sealed class CompiledApp
     public string Name => Rule.Name;
 
     public bool InheritGlobal => Rule.InheritGlobal;
+
+    public RockerMask EffectiveRockers { get; }
 
     internal Dictionary<string, List<ActionSpec>> Gestures { get; } = new(StringComparer.Ordinal);
 
@@ -110,8 +121,19 @@ public sealed class RuleSet
     private RuleSet(GestrelConfig c)
     {
         Generation = Interlocked.Increment(ref s_generation);
-        foreach (var g in c.Global.Gestures) _globalGestures.TryAdd(g.Gesture, g.Actions);
-        _apps = c.Apps.Select((a, i) => new CompiledApp(a, i)).ToArray();
+        var globalRockers = RockerMask.None;
+        foreach (var g in c.Global.Gestures)
+        {
+            _globalGestures.TryAdd(g.Gesture, g.Actions);
+            globalRockers |= BuiltInGestures.RockerMaskOf(g.Gesture);
+        }
+
+        GlobalRockers = globalRockers;
+        _apps = c.Apps.Select((a, i) => new CompiledApp(a, i, globalRockers)).ToArray();
+        var anyRockers = globalRockers;
+        foreach (var a in _apps) anyRockers |= a.EffectiveRockers;
+        AnyRockers = anyRockers;
+
         _disabledApps = c.DisabledApps
             .Where(d => !string.IsNullOrWhiteSpace(d.Pattern))
             .Select(d => new CompiledDisabledRule(d))
@@ -120,11 +142,22 @@ public sealed class RuleSet
 
     public int Generation { get; }
 
+    public RockerMask GlobalRockers { get; }
+
+    public RockerMask AnyRockers { get; }
+
     public IReadOnlyList<CompiledApp> Apps => _apps;
 
     public IReadOnlyList<CompiledDisabledRule> DisabledApps => _disabledApps;
 
     public static RuleSet Compile(GestrelConfig c) => new(c);
+
+    public RockerMask ActiveRockers(AppIdentity? id)
+    {
+        if (id is null) return GlobalRockers;
+        if (IsDisabled(id)) return RockerMask.None;
+        return MatchApp(id)?.EffectiveRockers ?? GlobalRockers;
+    }
 
     public CompiledDisabledRule? MatchDisabled(AppIdentity id)
     {

@@ -147,7 +147,7 @@
       "required": ["type"],
       "oneOf": [
         {
-          "properties": { "type": { "const": "keys" }, "keys": { "type": "string", "examples": ["Ctrl+W", "Ctrl+K Ctrl+C"] } },
+          "properties": { "type": { "const": "keys" }, "keys": { "type": "string", "examples": ["Ctrl+W", "Ctrl+K Ctrl+C", "Shift+WheelDown*5", "WheelRight*3"] } },
           "required": ["keys"], "additionalProperties": false
         },
         {

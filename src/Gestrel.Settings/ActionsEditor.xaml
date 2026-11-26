@@ -132,7 +132,7 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
-    <Button Margin="0,2,0,0" HorizontalAlignment="Left" Content="{l:T S.Rules.AddAction}" Click="Add_Click" />
+    <Button x:Name="AddActionButton" Margin="0,2,0,0" HorizontalAlignment="Left" Content="{l:T S.Rules.AddAction}" Click="Add_Click" />
     <TextBlock x:Name="ErrorText" Foreground="{DynamicResource GestrelDangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
   </StackPanel>
 </UserControl>

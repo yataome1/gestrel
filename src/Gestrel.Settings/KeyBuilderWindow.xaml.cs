@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using Gestrel.Core.Input;
@@ -8,9 +9,9 @@ namespace Gestrel.Settings;
 public sealed record KeyChoiceItem(string Value, string Label);
 
 /// <summary>
-/// D6 / D8: custom key and mouse combination builder supporting Win/Alt/Ctrl/Shift modifiers,
-/// mouse buttons (MouseLeft..MouseX2), scroll wheel (WheelUp/WheelDown), standalone modifiers,
-/// extended keys (F13-F24, PrintScreen, etc.), and multi-chord sequences (e.g. "Ctrl+K Ctrl+C").
+/// D6 / D8 / R2: custom key and mouse combination builder supporting Win/Alt/Ctrl/Shift modifiers,
+/// mouse buttons (MouseLeft..MouseX2), vertical &amp; horizontal scroll wheel (WheelUp/Down/Left/Right)
+/// with 1..100 step multiplier (*N), standalone modifiers, extended keys, and multi-chord sequences.
 /// </summary>
 public partial class KeyBuilderWindow : Window
 {
@@ -33,6 +34,9 @@ public partial class KeyBuilderWindow : Window
 
     public string ResultKeys { get; private set; } = "";
 
+    private static bool IsWheelKeyChoice(string key) =>
+        key is "WheelUp" or "WheelDown" or "WheelLeft" or "WheelRight";
+
     private static List<KeyChoiceItem> BuildChoices()
     {
         var list = new List<KeyChoiceItem>
@@ -45,6 +49,8 @@ public partial class KeyBuilderWindow : Window
             new("MouseX2", Loc.T("S.KeyDlg.MouseX2")),
             new("WheelUp", Loc.T("S.KeyDlg.WheelUp")),
             new("WheelDown", Loc.T("S.KeyDlg.WheelDown")),
+            new("WheelLeft", Loc.T("S.KeyDlg.WheelLeft")),
+            new("WheelRight", Loc.T("S.KeyDlg.WheelRight")),
         };
 
         string[] namedKeys =
@@ -98,6 +104,9 @@ public partial class KeyBuilderWindow : Window
         ModShift.IsChecked = first.Modifiers.HasFlag(Modifiers.Shift);
         ModWin.IsChecked = first.Modifiers.HasFlag(Modifiers.Win);
 
+        if (VirtualKeys.IsWheel(first.Key))
+            WheelStepsBox.Text = first.EffectiveRepeat.ToString(CultureInfo.InvariantCulture);
+
         var keyName = VirtualKeys.NameOf(first.Key);
         var match = _choices.FirstOrDefault(c => string.Equals(c.Value, keyName, StringComparison.OrdinalIgnoreCase));
         if (match is not null)
@@ -116,6 +125,18 @@ public partial class KeyBuilderWindow : Window
         if (key.Length == 0)
             return mods.Count == 1 ? mods[0] : null;
 
+        if (IsWheelKeyChoice(key))
+        {
+            if (!int.TryParse(WheelStepsBox.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var steps) ||
+                steps is < 1 or > 100)
+            {
+                return null;
+            }
+
+            if (steps > 1)
+                key = $"{key}*{steps.ToString(CultureInfo.InvariantCulture)}";
+        }
+
         if (mods.Count == 0)
             return key;
 
@@ -128,8 +149,19 @@ public partial class KeyBuilderWindow : Window
         UpdateComposerButtons();
     }
 
+    private void WheelStepsBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!IsInitialized) return;
+        UpdateComposerButtons();
+    }
+
     private void UpdateComposerButtons()
     {
+        var selectedKey = KeyChoiceBox.SelectedValue as string ?? "";
+        var wheelVisible = IsWheelKeyChoice(selectedKey) ? Visibility.Visible : Visibility.Collapsed;
+        WheelStepsLabel.Visibility = wheelVisible;
+        WheelStepsPanel.Visibility = wheelVisible;
+
         var chord = BuildComposedChord();
         var ok = chord is not null && KeySequence.TryParse(chord, out _, out _);
         SetChordButton.IsEnabled = ok;
