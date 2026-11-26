@@ -18,7 +18,7 @@
 }
 ```
 
-系统内置手势（`builtIn: true`，共 44 个：43 个单笔图形手势 + 1 个无图形摇杆手势 `Right+Left`，`kind: "rocker"`）在加载和保存时会自动保障存在且不可删除，单笔手势支持追加个人样本或恢复默认样本。
+系统内置手势（`builtIn: true`，共 49 个：43 个单笔图形手势 + 6 个无图形右键组合手势 `Right+Left`、`Right+Middle`、`Right+X1`、`Right+X2`、`Right+WheelUp`、`Right+WheelDown`，`kind: "rocker"`）在加载和保存时会自动保障存在且不可删除，单笔手势支持追加个人样本或恢复默认样本。
 
 ## settings
 
@@ -66,7 +66,7 @@
 
 | type | 字段 | 说明 |
 | --- | --- | --- |
-| `keys` | `keys` | `Ctrl+W`；多段组合用空格分隔（`Ctrl+K Ctrl+C`）；支持鼠标按键与滚轮（`MouseLeft`/`MouseRight`/`MouseMiddle`/`MouseX1`/`MouseX2`/`WheelUp`/`WheelDown`，如 `Ctrl+MouseLeft`、`Shift+WheelDown`） |
+| `keys` | `keys` | `Ctrl+W`；多段组合用空格分隔（`Ctrl+K Ctrl+C`）；支持鼠标按键与纵横向滚轮（`MouseLeft`/`MouseRight`/`MouseMiddle`/`MouseX1`/`MouseX2`/`WheelUp`/`WheelDown`/`WheelLeft`/`WheelRight`）及滚轮步频后缀 `*N`（1–100，如 `Ctrl+MouseLeft`、`WheelRight*5`、`Shift+WheelDown*5`） |
 | `window` | `op` | `minimize` `maximize` `restore` `toggleMaximize` `close` `moveToNextMonitor` `toggleTopmost` `activate` |
 | `run` | `target`, `arguments`, `workingDirectory` | 通过外壳打开程序、文件或 URL |
 | `text` | `text` | 输入 Unicode 文本 |

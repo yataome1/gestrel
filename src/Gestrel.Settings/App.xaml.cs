@@ -51,6 +51,28 @@ public partial class App : Application
             }),
             handledEventsToo: true);
 
+        // Prevent closed ComboBoxes from cycling SelectedIndex when scrolling the page with the
+        // mouse wheel (e.g. Theme selector on General tab); bubble the wheel to parent ScrollViewer.
+        EventManager.RegisterClassHandler(
+            typeof(System.Windows.Controls.ComboBox),
+            UIElement.PreviewMouseWheelEvent,
+            new MouseWheelEventHandler((sender, args) =>
+            {
+                if (sender is System.Windows.Controls.ComboBox cb && !cb.IsDropDownOpen && !args.Handled)
+                {
+                    args.Handled = true;
+                    if (VisualTreeHelper.GetParent(cb) is UIElement parent)
+                    {
+                        var bubbled = new MouseWheelEventArgs(args.MouseDevice, args.Timestamp, args.Delta)
+                        {
+                            RoutedEvent = UIElement.MouseWheelEvent,
+                            Source = sender,
+                        };
+                        parent.RaiseEvent(bubbled);
+                    }
+                }
+            }));
+
         string? rawLearn = null;
         var args = e.Args;
         for (var i = 0; i < args.Length; i++)

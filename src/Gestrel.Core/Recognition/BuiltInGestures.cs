@@ -1,52 +1,164 @@
+using Gestrel.Core.Config;
 using Gestrel.Core.Geometry;
+using Gestrel.Core.Input;
 
 namespace Gestrel.Core.Recognition;
+
+public enum GestureCategory
+{
+    Custom = 0,
+    Rocker = 1,
+    Direction = 2,
+    Bend = 3,
+    Symbol = 4,
+}
 
 /// <summary>
 /// FR-15: non-deletable system gesture library inspired by the StrokeIt Wiki
 /// (https://tcbmi.com/strokeit/wiki/). Curated high-distinction single-stroke gestures:
-/// cardinals, diagonals, L-corners, back-and-forth, circles/arcs, and single-stroke letters/symbols.
+/// cardinals, diagonals, L-corners, back-and-forth, circles/arcs, and single-stroke letters/symbols,
+/// plus 6 built-in Right + mouse button / wheel chord gestures (FR-07).
 /// All shapes are generated geometrically in screen coordinates (y grows downward) and verified
 /// pairwise conflict-free by tests and corpus evaluation.
 /// </summary>
 public static class BuiltInGestures
 {
-    /// <summary>FR-07: built-in button-chord rocker gesture (hold Right mouse button, click Left).</summary>
     public const string RockerLeftName = "Right+Left";
+    public const string RockerMiddleName = "Right+Middle";
+    public const string RockerX1Name = "Right+X1";
+    public const string RockerX2Name = "Right+X2";
+    public const string RockerWheelUpName = "Right+WheelUp";
+    public const string RockerWheelDownName = "Right+WheelDown";
+
+    public static IReadOnlyList<string> RockerNames { get; } =
+    [
+        RockerLeftName,
+        RockerMiddleName,
+        RockerX1Name,
+        RockerX2Name,
+        RockerWheelUpName,
+        RockerWheelDownName,
+    ];
 
     private static readonly Lazy<IReadOnlyList<(string Name, IReadOnlyList<Point2[]> Samples)>> s_all = new(Build);
     private static readonly Lazy<Dictionary<string, IReadOnlyList<Point2[]>>> s_byName = new(() =>
         s_all.Value.ToDictionary(g => g.Name, g => g.Samples, StringComparer.Ordinal));
+    private static readonly Lazy<Dictionary<string, int>> s_displayRank = new(BuildDisplayRank);
 
     public static IReadOnlyList<(string Name, IReadOnlyList<Point2[]> Samples)> Create() => s_all.Value;
 
     public static bool IsBuiltIn(string name) =>
-        s_byName.Value.ContainsKey(name) || string.Equals(name, RockerLeftName, StringComparison.Ordinal);
+        s_byName.Value.ContainsKey(name) || TryParseRocker(name, out _);
+
+    public static bool TryParseRocker(string? name, out RockerKind kind)
+    {
+        kind = name switch
+        {
+            RockerLeftName => RockerKind.Left,
+            RockerMiddleName => RockerKind.Middle,
+            RockerX1Name => RockerKind.X1,
+            RockerX2Name => RockerKind.X2,
+            RockerWheelUpName => RockerKind.WheelUp,
+            RockerWheelDownName => RockerKind.WheelDown,
+            _ => RockerKind.None,
+        };
+        return kind != RockerKind.None;
+    }
+
+    public static string RockerName(RockerKind kind) => kind switch
+    {
+        RockerKind.Middle => RockerMiddleName,
+        RockerKind.X1 => RockerX1Name,
+        RockerKind.X2 => RockerX2Name,
+        RockerWheelUp => RockerWheelUpName,
+        RockerWheelDown => RockerWheelDownName,
+        _ => RockerLeftName,
+    };
+
+    public static RockerMask RockerMaskOf(string? name) => name switch
+    {
+        RockerLeftName => RockerMask.Left,
+        RockerMiddleName => RockerMask.Middle,
+        RockerX1Name => RockerMask.X1,
+        RockerX2Name => RockerMask.X2,
+        RockerWheelUpName => RockerMask.WheelUp,
+        RockerWheelDownName => RockerMask.WheelDown,
+        _ => RockerMask.None,
+    };
+
+    public static GestureCategory CategoryOf(GestureDefinition g)
+    {
+        if (!g.BuiltIn) return GestureCategory.Custom;
+        if (g.Kind == GestureKind.Rocker || TryParseRocker(g.Name, out _)) return GestureCategory.Rocker;
+        if (!s_displayRank.Value.TryGetValue(g.Name, out var rank)) return GestureCategory.Symbol;
+        var strokeIndex = rank - RockerNames.Count;
+        if (strokeIndex < 8) return GestureCategory.Direction;
+        if (strokeIndex < 20) return GestureCategory.Bend;
+        return GestureCategory.Symbol;
+    }
+
+    public static int CompareForDisplay(GestureDefinition a, GestureDefinition b)
+    {
+        if (a.BuiltIn != b.BuiltIn)
+            return a.BuiltIn ? 1 : -1; // Custom gestures always come first.
+
+        if (!a.BuiltIn)
+        {
+            var cmp = StringComparer.CurrentCultureIgnoreCase.Compare(a.Name, b.Name);
+            return cmp != 0 ? cmp : StringComparer.Ordinal.Compare(a.Name, b.Name);
+        }
+
+        var ra = s_displayRank.Value.GetValueOrDefault(a.Name, int.MaxValue);
+        var rb = s_displayRank.Value.GetValueOrDefault(b.Name, int.MaxValue);
+        return ra != rb ? ra.CompareTo(rb) : StringComparer.Ordinal.Compare(a.Name, b.Name);
+    }
+
+    public static List<GestureDefinition> OrderForDisplay(IEnumerable<GestureDefinition> gestures)
+    {
+        var list = gestures.ToList();
+        list.Sort(CompareForDisplay);
+        return list;
+    }
 
     public static IReadOnlyList<double[]>? DefaultNormalizedSamples(string name) =>
         s_byName.Value.TryGetValue(name, out var samples)
             ? samples.Select(s => StrokeMath.ToFlat(StrokeMath.NormalizeForStorage(s))).ToList()
             : null;
 
+    private const RockerKind RockerWheelUp = RockerKind.WheelUp;
+    private const RockerKind RockerWheelDown = RockerKind.WheelDown;
+
+    private static Dictionary<string, int> BuildDisplayRank()
+    {
+        var d = new Dictionary<string, int>(StringComparer.Ordinal);
+        var rank = 0;
+        foreach (var r in RockerNames) d[r] = rank++;
+        foreach (var (name, _) in s_all.Value) d[name] = rank++;
+        return d;
+    }
+
     private static IReadOnlyList<(string Name, IReadOnlyList<Point2[]> Samples)> Build()
     {
         var d = Math.Sqrt(0.5);
         var list = new List<(string, IReadOnlyList<Point2[]>)>
         {
-            // 4 cardinal directions
+            // Group: 4 cardinal directions + 4 diagonals (8)
             ("Up", Lines(0, -1)),
             ("Down", Lines(0, 1)),
             ("Left", Lines(-1, 0)),
             ("Right", Lines(1, 0)),
-
-            // 4 diagonals (StrokeIt Wiki: / Up, / Down, \ Up, \ Down)
             ("/ Up", Lines(d, -d)),
             ("/ Down", Lines(-d, d)),
             ("\\ Up", Lines(-d, -d)),
             ("\\ Down", Lines(d, d)),
         };
 
-        // 8 L-shapes: first leg direction, then second leg direction.
+        // Group: 4 back-and-forth strokes + 8 L-shapes (12)
+        list.Add(("Up-Down", BackAndForth(new(0, -1))));
+        list.Add(("Down-Up", BackAndForth(new(0, 1))));
+        list.Add(("Left-Right", BackAndForth(new(-1, 0))));
+        list.Add(("Right-Left", BackAndForth(new(1, 0))));
+
         (string Name, Point2 A, Point2 B)[] ls =
         [
             ("Down-Right", new(0, 1), new(1, 0)),
@@ -63,52 +175,29 @@ public static class BuiltInGestures
             list.Add((name, [Poly(a * 1.0, b * 1.0), Poly(a * 1.0, b * 0.65), Poly(a * 0.65, b * 1.0)]));
         }
 
-        // 4 back-and-forth strokes
-        list.Add(("Up-Down", BackAndForth(new(0, -1))));
-        list.Add(("Down-Up", BackAndForth(new(0, 1))));
-        list.Add(("Left-Right", BackAndForth(new(-1, 0))));
-        list.Add(("Right-Left", BackAndForth(new(1, 0))));
-
-        // 2 circles + 2 C-arcs
+        // Group: 2 circles + alphabetical letters (A..Z) + 3 + ? (23)
         list.Add(("Circle-CW", [Circle(true, 1.0, 1.0, 1.0), Circle(true, 1.0, 0.78, 1.03), Circle(true, 0.78, 1.0, 0.96)]));
         list.Add(("Circle-CCW", [Circle(false, 1.0, 1.0, 1.0), Circle(false, 1.0, 0.78, 1.03), Circle(false, 0.78, 1.0, 0.96)]));
-        list.Add(("C", [Arc(-45, -270, 1.0, 1.0), Arc(-50, -260, 0.85, 1.0), Arc(-40, -280, 1.0, 0.85)]));
-        list.Add(("C Reversed", [Arc(225, 270, 1.0, 1.0), Arc(230, 260, 0.85, 1.0), Arc(220, 280, 1.0, 0.85)]));
-
-        // StrokeIt Wiki single-stroke letters & symbols (curated conflict-free set)
-        // A / A Reversed: balanced caret (bottom -> apex -> bottom)
         list.Add(("A", [PolyPts((0, 96), (58, 0), (116, 96)), PolyPts((0, 100), (58, 0), (116, 100)), PolyPts((0, 92), (58, 0), (116, 92))]));
         list.Add(("A Reversed", [PolyPts((116, 96), (58, 0), (0, 96)), PolyPts((116, 100), (58, 0), (0, 100)), PolyPts((116, 92), (58, 0), (0, 92))]));
-
-        // V / V Reversed: balanced valley (top -> bottom -> top)
-        list.Add(("V", [PolyPts((0, 0), (58, 96), (116, 0)), PolyPts((0, 0), (58, 100), (116, 0)), PolyPts((0, 0), (58, 92), (116, 0))]));
-        list.Add(("V Reversed", [PolyPts((116, 0), (58, 96), (0, 0)), PolyPts((116, 0), (58, 100), (0, 0)), PolyPts((116, 0), (58, 92), (0, 0))]));
-
-        // S and Z (classic single-stroke curves; S moves top-right -> left -> down-right -> left, Z moves top-left -> right -> down-left -> right)
-        list.Add(("S", [SCurve(1.0), SCurve(0.85), SCurve(1.15)]));
-        list.Add(("Z", [Poly(new(1, 0), new(-1, 1), new(1, 0)), Poly(new(1, 0), new(-1, 0.8), new(1, 0)), Poly(new(0.8, 0), new(-0.8, 1), new(0.8, 0))]));
-
-        // N / N Reversed
+        list.Add(("B", [LetterB(1.0), LetterB(0.85), LetterB(1.12)]));
+        list.Add(("C", [Arc(-45, -270, 1.0, 1.0), Arc(-50, -260, 0.85, 1.0), Arc(-40, -280, 1.0, 0.85)]));
+        list.Add(("C Reversed", [Arc(225, 270, 1.0, 1.0), Arc(230, 260, 0.85, 1.0), Arc(220, 280, 1.0, 0.85)]));
+        list.Add(("E", [Three(true, 1.0), Three(true, 0.85), Three(true, 1.12)]));
+        list.Add(("G", [LetterG(1.0), LetterG(0.88), LetterG(1.12)]));
+        list.Add(("H", [LetterH(1.0), LetterH(0.85), LetterH(1.15)]));
+        list.Add(("M", [PolyPts((0, 100), (0, 0), (50, 65), (100, 0), (100, 100)), PolyPts((0, 100), (10, 0), (50, 75), (90, 0), (100, 100)), PolyPts((0, 95), (0, 0), (45, 60), (90, 0), (90, 95))]));
         list.Add(("N", [Poly(new(0, -1), new(0.8, 1), new(0, -1)), Poly(new(0, -1), new(0.6, 1), new(0, -1)), Poly(new(0, -0.9), new(1, 0.9), new(0, -0.9))]));
         list.Add(("N Reversed", [Poly(new(0, -1), new(-0.8, 1), new(0, -1)), Poly(new(0, -1), new(-0.6, 1), new(0, -1)), Poly(new(0, -0.9), new(-1, 0.9), new(0, -0.9))]));
-
-        // M and W
-        list.Add(("M", [PolyPts((0, 100), (0, 0), (50, 65), (100, 0), (100, 100)), PolyPts((0, 100), (10, 0), (50, 75), (90, 0), (100, 100)), PolyPts((0, 95), (0, 0), (45, 60), (90, 0), (90, 95))]));
-        list.Add(("W", [PolyPts((0, 0), (20, 100), (50, 35), (80, 100), (100, 0)), PolyPts((0, 0), (25, 100), (50, 25), (75, 100), (100, 0)), PolyPts((0, 0), (15, 95), (45, 40), (75, 95), (90, 0))]));
-
-        // 3 and E (3 Reversed)
-        list.Add(("3", [Three(false, 1.0), Three(false, 0.85), Three(false, 1.12)]));
-        list.Add(("E", [Three(true, 1.0), Three(true, 0.85), Three(true, 1.12)]));
-
-        // B, G, P, R, H, X
-        list.Add(("B", [LetterB(1.0), LetterB(0.85), LetterB(1.12)]));
-        list.Add(("G", [LetterG(1.0), LetterG(0.88), LetterG(1.12)]));
         list.Add(("P", [LetterP(1.0), LetterP(0.85), LetterP(1.12)]));
         list.Add(("R", [LetterR(1.0), LetterR(0.85), LetterR(1.12)]));
-        list.Add(("H", [LetterH(1.0), LetterH(0.85), LetterH(1.15)]));
+        list.Add(("S", [SCurve(1.0), SCurve(0.85), SCurve(1.15)]));
+        list.Add(("V", [PolyPts((0, 0), (58, 96), (116, 0)), PolyPts((0, 0), (58, 100), (116, 0)), PolyPts((0, 0), (58, 92), (116, 0))]));
+        list.Add(("V Reversed", [PolyPts((116, 0), (58, 96), (0, 0)), PolyPts((116, 0), (58, 100), (0, 0)), PolyPts((116, 0), (58, 92), (0, 0))]));
+        list.Add(("W", [PolyPts((0, 0), (20, 100), (50, 35), (80, 100), (100, 0)), PolyPts((0, 0), (25, 100), (50, 25), (75, 100), (100, 0)), PolyPts((0, 0), (15, 95), (45, 40), (75, 95), (90, 0))]));
         list.Add(("X", [PolyPts((0, 0), (90, 100), (90, 0), (0, 100)), PolyPts((0, 0), (80, 100), (80, 0), (0, 100)), PolyPts((0, 0), (100, 90), (100, 0), (0, 90))]));
-
-        // ?: pronounced upper loop curving up-right-left then straight stem down
+        list.Add(("Z", [Poly(new(1, 0), new(-1, 1), new(1, 0)), Poly(new(1, 0), new(-1, 0.8), new(1, 0)), Poly(new(0.8, 0), new(-0.8, 1), new(0.8, 0))]));
+        list.Add(("3", [Three(false, 1.0), Three(false, 0.85), Three(false, 1.12)]));
         list.Add(("?", [QuestionMark(1.0), QuestionMark(0.88), QuestionMark(1.12)]));
 
         return list;

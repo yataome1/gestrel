@@ -66,6 +66,32 @@ public enum RawKind : byte
     Wheel = 3,
 }
 
+/// <summary>FR-07: built-in Right + secondary mouse button / wheel chord gesture variants.</summary>
+public enum RockerKind : byte
+{
+    None = 0,
+    Left = 1,
+    Middle = 2,
+    X1 = 3,
+    X2 = 4,
+    WheelUp = 5,
+    WheelDown = 6,
+}
+
+/// <summary>FR-07: allocation-free bitmask of bound Right+* chord gestures.</summary>
+[Flags]
+public enum RockerMask : byte
+{
+    None = 0,
+    Left = 1 << 0,
+    Middle = 1 << 1,
+    X1 = 1 << 2,
+    X2 = 1 << 3,
+    WheelUp = 1 << 4,
+    WheelDown = 1 << 5,
+    All = Left | Middle | X1 | X2 | WheelUp | WheelDown,
+}
+
 /// <summary>
 /// One low-level mouse hook event, already decoded. A plain struct so the hook path never allocates.
 /// Coordinates are physical pixels in virtual-screen space. Time is milliseconds (monotonic).
@@ -77,7 +103,8 @@ public readonly record struct RawInput(
     int Y,
     long Time,
     EventOrigin Origin,
-    Modifiers Modifiers)
+    Modifiers Modifiers,
+    int WheelDelta = 0)
 {
     public static RawInput Move(int x, int y, long t, EventOrigin o = EventOrigin.Physical) =>
         new(RawKind.MouseMove, MouseButton.None, x, y, t, o, Modifiers.None);
@@ -87,6 +114,9 @@ public readonly record struct RawInput(
 
     public static RawInput Up(MouseButton b, int x, int y, long t, EventOrigin o = EventOrigin.Physical) =>
         new(RawKind.MouseUp, b, x, y, t, o, Modifiers.None);
+
+    public static RawInput Wheel(int delta, int x, int y, long t, EventOrigin o = EventOrigin.Physical) =>
+        new(RawKind.Wheel, MouseButton.None, x, y, t, o, Modifiers.None, delta);
 }
 
 public enum HookDecision : byte
@@ -121,8 +151,15 @@ public sealed record InputSettings
 
     public bool GesturesEnabled { get; init; } = true;
 
-    /// <summary>FR-07: when true, holding Right and pressing Left triggers the built-in Right+Left rocker gesture.</summary>
-    public bool RockerLeftEnabled { get; init; }
+    /// <summary>FR-07: bitmask of Right+* chord gestures bound anywhere in the active configuration.</summary>
+    public RockerMask EnabledRockers { get; init; }
+
+    /// <summary>FR-07 convenience flag for the Right+Left rocker bit.</summary>
+    public bool RockerLeftEnabled
+    {
+        get => (EnabledRockers & RockerMask.Left) != 0;
+        init => EnabledRockers = value ? (EnabledRockers | RockerMask.Left) : (EnabledRockers & ~RockerMask.Left);
+    }
 
     public static InputSettings Default { get; } = new();
 }

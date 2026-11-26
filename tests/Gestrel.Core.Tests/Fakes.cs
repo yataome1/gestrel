@@ -14,10 +14,17 @@ public sealed class FakeEnvironment : IInputEnvironment
 
     public bool Paused { get; set; }
 
-    public TargetVerdict QueryTarget(int x, int y, out double dpiScale)
+    public RockerMask TargetRockers { get; set; } = RockerMask.All;
+
+    public TargetVerdict QueryTarget(int x, int y, out double dpiScale) =>
+        QueryTarget(x, y, out dpiScale, out _);
+
+    public TargetVerdict QueryTarget(int x, int y, out double dpiScale, out RockerMask targetRockers)
     {
         dpiScale = Scale;
-        return Paused ? TargetVerdict.Paused : Verdict;
+        var verdict = Paused ? TargetVerdict.Paused : Verdict;
+        targetRockers = verdict == TargetVerdict.Allowed ? TargetRockers : RockerMask.None;
+        return verdict;
     }
 }
 
@@ -46,6 +53,8 @@ public sealed class Script
     public Script Up(MouseButton b, int x, int y) { Events.Add(RawInput.Up(b, x, y, Time)); return this; }
 
     public Script Move(int x, int y) { Events.Add(RawInput.Move(x, y, Time)); return this; }
+
+    public Script Wheel(int delta, int x, int y) { Events.Add(RawInput.Wheel(delta, x, y, Time)); return this; }
 
     public Script Wait(long ms) { Time += ms; return this; }
 

@@ -46,7 +46,7 @@ public sealed unsafe class SendInputInjector : IInputInjector
         {
             if (VirtualKeys.IsMouseInput(c.Key))
             {
-                SendMouseChord(c.Modifiers, c.Key);
+                SendMouseChord(c.Modifiers, c.Key, c.EffectiveRepeat);
                 continue;
             }
 
@@ -100,14 +100,7 @@ public sealed unsafe class SendInputInjector : IInputInjector
 
     public void Wheel(ScrollDirection direction, int notches, Modifiers modifiers = Modifiers.None)
     {
-        var amount = 120 * Math.Clamp(notches, 1, 100);
-        var input = direction switch
-        {
-            ScrollDirection.Up => Mouse(Win32.MOUSEEVENTF_WHEEL, (uint)amount),
-            ScrollDirection.Down => Mouse(Win32.MOUSEEVENTF_WHEEL, unchecked((uint)-amount)),
-            ScrollDirection.Right => Mouse(Win32.MOUSEEVENTF_HWHEEL, (uint)amount),
-            _ => Mouse(Win32.MOUSEEVENTF_HWHEEL, unchecked((uint)-amount)),
-        };
+        var input = WheelInput(direction, notches);
 
         if (modifiers == Modifiers.None)
         {
@@ -134,7 +127,19 @@ public sealed unsafe class SendInputInjector : IInputInjector
         Send(inputs, 2);
     }
 
-    private static void SendMouseChord(Modifiers modifiers, int vk)
+    private static INPUT WheelInput(ScrollDirection direction, int notches)
+    {
+        var amount = 120 * Math.Clamp(notches, 1, 100);
+        return direction switch
+        {
+            ScrollDirection.Up => Mouse(Win32.MOUSEEVENTF_WHEEL, (uint)amount),
+            ScrollDirection.Down => Mouse(Win32.MOUSEEVENTF_WHEEL, unchecked((uint)-amount)),
+            ScrollDirection.Right => Mouse(Win32.MOUSEEVENTF_HWHEEL, (uint)amount),
+            _ => Mouse(Win32.MOUSEEVENTF_HWHEEL, unchecked((uint)-amount)),
+        };
+    }
+
+    private static void SendMouseChord(Modifiers modifiers, int vk, int repeat)
     {
         if (modifiers != Modifiers.None)
         {
@@ -151,8 +156,7 @@ public sealed unsafe class SendInputInjector : IInputInjector
         }
         else if (VirtualKeys.TryGetWheelDirection(vk, out var direction))
         {
-            var delta = direction == ScrollDirection.Up ? 120u : unchecked((uint)-120);
-            var input = Mouse(Win32.MOUSEEVENTF_WHEEL, delta);
+            var input = WheelInput(direction, repeat);
             Send(&input, 1);
         }
 

@@ -77,11 +77,14 @@ public sealed class ActionRunnerTests : IDisposable
         _windows.Foreground = FakeWindows.Window(99, "other.exe");
 
         r.Run(new KeysAction { Keys = "Ctrl+MouseLeft" }, ctx);
-        r.Run(new KeysAction { Keys = "Shift+WheelDown" }, ctx);
+        r.Run(new KeysAction { Keys = "Shift+WheelDown*5" }, ctx);
+        r.Run(new KeysAction { Keys = "WheelRight*3" }, ctx);
 
-        Assert.Equal([((nint)42, WindowOperation.Activate), ((nint)42, WindowOperation.Activate)], _windows.Applied);
         Assert.Equal(
-            ["move 10,20", "keys Ctrl+MouseLeft", "move 10,20", "keys Shift+WheelDown"],
+            [((nint)42, WindowOperation.Activate), ((nint)42, WindowOperation.Activate), ((nint)42, WindowOperation.Activate)],
+            _windows.Applied);
+        Assert.Equal(
+            ["move 10,20", "keys Ctrl+MouseLeft", "move 10,20", "keys Shift+WheelDown*5", "move 10,20", "keys WheelRight*3"],
             _input.Log);
     }
 

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Gestrel.Core.Config;
 using Gestrel.Core.Localization;
+using Gestrel.Core.Recognition;
 
 namespace Gestrel.Settings;
 
@@ -13,27 +14,35 @@ public sealed record PickableGestureItem(GestureDefinition Def, bool AlreadyBoun
 
     public GestureKind Kind => Def.Kind;
 
+    public GestureCategory Category => BuiltInGestures.CategoryOf(Def);
+
     public bool IsAvailable => !AlreadyBound;
 
     public double ItemOpacity => AlreadyBound ? 0.42 : 1.0;
 
-    public string SubLabel => AlreadyBound
-        ? Loc.T("S.BindDlg.AlreadyBound")
-        : Def.Kind == GestureKind.Rocker ? Loc.T("S.Gestures.RockerShort") : "";
+    public string SubLabel => Kind == GestureKind.Rocker
+        ? ActionOptions.RockerShort(Def.Name)
+        : "";
 
     public Visibility SubLabelVisibility => SubLabel.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public string BadgeText => AlreadyBound
+        ? Loc.T("S.BindDlg.AlreadyBound")
+        : !Def.BuiltIn ? Loc.T("S.Gestures.CustomBadge") : "";
+
+    public Visibility BadgeVisibility => BadgeText.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 }
 
 /// <summary>
-/// Unified two-step dialog for adding or editing a gesture binding:
-/// 1) Choose trigger gesture (starts unselected when adding; pre-selects the current gesture when editing);
-/// 2) Configure one or more actions on an isolated draft copy;
-/// 3) Confirm to apply, or Cancel without mutating the configuration.
+/// Unified two-column dialog for adding or editing a gesture binding:
+/// Left column lists gestures in canonical order (Custom first, then Rockers, Directions, Turns, Symbols)
+/// with category filtering and search; Right column keeps "+ Add action" pinned above a full-height action list.
 /// </summary>
 public partial class AddBindingWindow : Window
 {
     private readonly List<PickableGestureItem> _all;
     private readonly List<ActionSpec> _draftActions;
+    private readonly IReadOnlyList<OptionItem<string>> _categories;
 
     public AddBindingWindow(
         IEnumerable<GestureDefinition> gestures,
@@ -42,8 +51,19 @@ public partial class AddBindingWindow : Window
     {
         InitializeComponent();
 
+        _categories =
+        [
+            new("all", "S.BindDlg.CatAll"),
+            new("custom", "S.BindDlg.CatCustom"),
+            new("rocker", "S.BindDlg.CatRocker"),
+            new("direction", "S.BindDlg.CatDirection"),
+            new("symbol", "S.BindDlg.CatSymbol"),
+        ];
+        CategoryBox.ItemsSource = _categories;
+        CategoryBox.SelectedValue = "all";
+
         var editingName = editing?.Gesture;
-        _all = gestures.Select(g =>
+        _all = BuiltInGestures.OrderForDisplay(gestures).Select(g =>
         {
             var blocked = boundGestures.Contains(g.Name)
                 && !string.Equals(g.Name, editingName, StringComparison.Ordinal);
@@ -70,17 +90,44 @@ public partial class AddBindingWindow : Window
 
     private PickableGestureItem? SelectedGesture => GesturePickerList.SelectedItem as PickableGestureItem;
 
-    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter(null);
+    private void Filter_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsInitialized) return;
+        ApplyFilter(null);
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!IsInitialized) return;
+        ApplyFilter(null);
+    }
 
     private void ApplyFilter(string? initialSelect)
     {
         var query = SearchBox.Text.Trim();
+        SearchPlaceholder.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var cat = CategoryBox.SelectedValue as string ?? "all";
         var targetName = initialSelect ?? SelectedGesture?.Name;
-        var filtered = query.Length == 0
-            ? _all
-            : _all.Where(g => g.Name.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        var filtered = _all.Where(g =>
+        {
+            var catOk = cat switch
+            {
+                "custom" => g.Category == GestureCategory.Custom,
+                "rocker" => g.Category == GestureCategory.Rocker,
+                "direction" => g.Category is GestureCategory.Direction or GestureCategory.Bend,
+                "symbol" => g.Category == GestureCategory.Symbol,
+                _ => true,
+            };
+            if (!catOk) return false;
+            if (query.Length == 0) return true;
+            return g.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+                   || (g.SubLabel.Length > 0 && g.SubLabel.Contains(query, StringComparison.OrdinalIgnoreCase));
+        }).ToList();
 
         GesturePickerList.ItemsSource = filtered;
+        EmptyMatchText.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
         if (targetName is not null)
         {
             var match = filtered.FirstOrDefault(i => string.Equals(i.Name, targetName, StringComparison.Ordinal) && i.IsAvailable);
@@ -103,14 +150,33 @@ public partial class AddBindingWindow : Window
         UpdateState();
     }
 
+    private void AddAction_Click(object sender, RoutedEventArgs e)
+    {
+        ActionEditor.AddNewAction();
+        ActionsScroll.UpdateLayout();
+        ActionsScroll.ScrollToEnd();
+    }
+
     private void UpdateState()
     {
+        Step2HeaderText.Text = Loc.T("S.BindDlg.Step2Count", ActionEditor.ActionCount);
+
         var g = SelectedGesture;
         var ready = g is { IsAvailable: true } && ActionEditor.IsValid && ActionEditor.ActionCount > 0;
         ConfirmButton.IsEnabled = ready;
-        HintText.Text = g is not { IsAvailable: true }
-            ? Loc.T("S.BindDlg.PickHint")
-            : $"{g.Name}  →  {ActionDescriber.DescribeChain(_draftActions)}";
+
+        if (g is not { IsAvailable: true })
+        {
+            HintText.Text = Loc.T("S.BindDlg.PickHint");
+            HintText.ToolTip = null;
+        }
+        else
+        {
+            HintText.Text = $"{g.Name}  →  {ActionDescriber.DescribeChain(_draftActions)}";
+            HintText.ToolTip = _draftActions.Count == 0
+                ? g.Name
+                : $"{g.Name}\n{ActionDescriber.DescribeStepsTooltip(_draftActions)}";
+        }
     }
 
     private void Confirm_Click(object sender, RoutedEventArgs e)

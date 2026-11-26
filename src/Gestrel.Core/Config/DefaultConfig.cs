@@ -94,26 +94,31 @@ public static class DefaultConfig
             insertAt++;
         }
 
-        // FR-07: ensure built-in rocker gesture (hold Right + click Left) always exists.
-        if (existing.TryGetValue(BuiltInGestures.RockerLeftName, out var rocker))
+        // FR-07: ensure all 6 built-in Right+* chord gestures always exist.
+        foreach (var rockerName in BuiltInGestures.RockerNames)
         {
-            if (!rocker.BuiltIn || rocker.Kind != GestureKind.Rocker)
+            if (existing.TryGetValue(rockerName, out var rocker))
             {
-                rocker.BuiltIn = true;
-                rocker.Kind = GestureKind.Rocker;
+                if (!rocker.BuiltIn || rocker.Kind != GestureKind.Rocker)
+                {
+                    rocker.BuiltIn = true;
+                    rocker.Kind = GestureKind.Rocker;
+                    changed = true;
+                }
+            }
+            else
+            {
+                c.Gestures.Insert(insertAt, new GestureDefinition
+                {
+                    Name = rockerName,
+                    BuiltIn = true,
+                    Kind = GestureKind.Rocker,
+                    Samples = new List<double[]>(),
+                });
                 changed = true;
             }
-        }
-        else
-        {
-            c.Gestures.Insert(insertAt, new GestureDefinition
-            {
-                Name = BuiltInGestures.RockerLeftName,
-                BuiltIn = true,
-                Kind = GestureKind.Rocker,
-                Samples = new List<double[]>(),
-            });
-            changed = true;
+
+            insertAt++;
         }
 
         // Clear stale builtIn flag on any non-system custom gesture.

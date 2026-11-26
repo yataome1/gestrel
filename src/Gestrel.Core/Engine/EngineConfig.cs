@@ -35,19 +35,18 @@ public sealed class EngineConfig
                 .Where(g => g.Kind == GestureKind.Stroke && g.Samples.Count > 0)
                 .Select(g => (g.Name, g.Samples.Select(s => (IReadOnlyList<Point2>)StrokeMath.FromFlat(s)))),
             options);
-        var rockerLeftEnabled = c.Global.Gestures.Any(b => b.Gesture == BuiltInGestures.RockerLeftName)
-                                || c.Apps.Any(a => a.Gestures.Any(b => b.Gesture == BuiltInGestures.RockerLeftName));
+        var rules = RuleSet.Compile(c);
         return new EngineConfig
         {
             Recognizer = recognizer,
-            Rules = RuleSet.Compile(c),
+            Rules = rules,
             Input = new InputSettings
             {
                 TriggerButton = c.Settings.Trigger.Button,
                 BypassModifier = c.Settings.BypassKey.ToModifiers(),
                 MoveThresholdDip = c.Settings.MoveThresholdDip,
                 HoldTimeoutMs = c.Settings.HoldTimeoutMs,
-                RockerLeftEnabled = rockerLeftEnabled,
+                EnabledRockers = rules.AnyRockers,
             },
             TrailEnabled = c.Settings.Trail.Enabled,
             HintsEnabled = c.Settings.Hints.Enabled,

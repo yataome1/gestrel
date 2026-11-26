@@ -12,4 +12,14 @@ public interface IInputEnvironment
     /// (1.0 = 96 DPI) used to convert the DIP movement threshold to pixels (FR-01, FR-05).
     /// </summary>
     TargetVerdict QueryTarget(int x, int y, out double dpiScale);
+
+    /// <summary>
+    /// Queries target eligibility, monitor DPI scale, and the bitmask of Right+* chord gestures
+    /// actually bound for the window at <paramref name="x"/>, <paramref name="y"/> (FR-07).
+    /// </summary>
+    TargetVerdict QueryTarget(int x, int y, out double dpiScale, out RockerMask targetRockers)
+    {
+        targetRockers = RockerMask.All;
+        return QueryTarget(x, y, out dpiScale);
+    }
 }

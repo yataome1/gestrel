@@ -14,6 +14,8 @@ public sealed class InputStateMachine
     private volatile InputSettings _settings;
     private volatile bool _resetRequested;
 
+    private const int WheelDetent = 120;
+
     private MouseState _state;
     private MouseButton _active;
     private int _downX;
@@ -21,6 +23,8 @@ public sealed class InputStateMachine
     private long _downTime;
     private double _thresholdSq;
     private int _suppressedButtons;
+    private RockerMask _allowedRockers;
+    private int _wheelAccum;
 
     public InputStateMachine(IInputEnvironment env, IEngineSink sink, InputSettings? settings = null)
     {
@@ -60,6 +64,8 @@ public sealed class InputStateMachine
                 _sink.Post(new EngineEvent(EngineEventKind.GestureCancelled, _active, e.X, e.Y, e.Time));
             _state = MouseState.Idle;
             _suppressedButtons = 0;
+            _allowedRockers = RockerMask.None;
+            _wheelAccum = 0;
         }
 
         // FR-06: only real mice drive gestures; everything else passes untouched.
@@ -70,6 +76,7 @@ public sealed class InputStateMachine
             RawKind.MouseMove => OnMove(e),
             RawKind.MouseDown => OnDown(e),
             RawKind.MouseUp => OnUp(e),
+            RawKind.Wheel => OnWheel(e),
             _ => HookDecision.Pass,
         };
     }
@@ -88,7 +95,7 @@ public sealed class InputStateMachine
                     if (s.BypassModifier != Modifiers.None && (e.Modifiers & s.BypassModifier) != 0)
                         return HookDecision.Pass;
 
-                    var verdict = _env.QueryTarget(e.X, e.Y, out var scale);
+                    var verdict = _env.QueryTarget(e.X, e.Y, out var scale, out var targetRockers);
                     if (verdict != TargetVerdict.Allowed)
                     {
                         if (verdict == TargetVerdict.Elevated)
@@ -103,18 +110,20 @@ public sealed class InputStateMachine
                     _downX = e.X;
                     _downY = e.Y;
                     _downTime = e.Time;
+                    _allowedRockers = s.EnabledRockers & targetRockers;
+                    _wheelAccum = 0;
                     _state = MouseState.Pressed;
                     _sink.Post(new EngineEvent(EngineEventKind.Pressed, e.Button, e.X, e.Y, e.Time));
                     return HookDecision.Swallow;
                 }
 
             case MouseState.Pressed:
-                if (_settings.RockerLeftEnabled && _active == MouseButton.Right && e.Button == MouseButton.Left)
+                if (TryMapButtonRocker(_active, e.Button, out var rk, out var rm) && (_allowedRockers & rm) != 0)
                 {
-                    // FR-07: Right held + Left pressed → trigger built-in Right+Left rocker gesture.
+                    // FR-07: Right held + bound secondary button pressed → trigger rocker gesture.
                     Suppress(e.Button);
                     _state = MouseState.Chorded;
-                    _sink.Post(new EngineEvent(EngineEventKind.RockerTriggered, e.Button, e.X, e.Y, e.Time));
+                    _sink.Post(new EngineEvent(EngineEventKind.RockerTriggered, e.Button, e.X, e.Y, e.Time, (int)rk));
                     return HookDecision.Swallow;
                 }
 
@@ -126,8 +135,8 @@ public sealed class InputStateMachine
 
             case MouseState.Chorded:
                 Suppress(e.Button);
-                if (_settings.RockerLeftEnabled && _active == MouseButton.Right && e.Button == MouseButton.Left)
-                    _sink.Post(new EngineEvent(EngineEventKind.RockerTriggered, e.Button, e.X, e.Y, e.Time));
+                if (TryMapButtonRocker(_active, e.Button, out var repeatRk, out var repeatRm) && (_allowedRockers & repeatRm) != 0)
+                    _sink.Post(new EngineEvent(EngineEventKind.RockerTriggered, e.Button, e.X, e.Y, e.Time, (int)repeatRk));
                 return HookDecision.Swallow;
 
             case MouseState.Drawing:
@@ -146,10 +155,42 @@ public sealed class InputStateMachine
         }
     }
 
+    private HookDecision OnWheel(in RawInput e)
+    {
+        if (_state is not (MouseState.Pressed or MouseState.Chorded) || _active != MouseButton.Right || e.WheelDelta == 0)
+            return HookDecision.Pass;
+
+        var up = e.WheelDelta > 0;
+        var mask = up ? RockerMask.WheelUp : RockerMask.WheelDown;
+        var kind = up ? RockerKind.WheelUp : RockerKind.WheelDown;
+        if ((_allowedRockers & mask) == 0)
+            return HookDecision.Pass;
+
+        _state = MouseState.Chorded;
+        if ((_wheelAccum > 0 && e.WheelDelta < 0) || (_wheelAccum < 0 && e.WheelDelta > 0))
+            _wheelAccum = 0;
+
+        _wheelAccum += e.WheelDelta;
+        while (_wheelAccum >= WheelDetent)
+        {
+            _wheelAccum -= WheelDetent;
+            _sink.Post(new EngineEvent(EngineEventKind.RockerTriggered, _active, e.X, e.Y, e.Time, (int)kind));
+        }
+
+        while (_wheelAccum <= -WheelDetent)
+        {
+            _wheelAccum += WheelDetent;
+            _sink.Post(new EngineEvent(EngineEventKind.RockerTriggered, _active, e.X, e.Y, e.Time, (int)kind));
+        }
+
+        return HookDecision.Swallow;
+    }
+
     private HookDecision OnUp(in RawInput e)
     {
         if (e.Button == _active)
         {
+            _wheelAccum = 0;
             switch (_state)
             {
                 case MouseState.Pressed:
@@ -208,6 +249,24 @@ public sealed class InputStateMachine
         }
 
         return HookDecision.Pass;
+    }
+
+    private static bool TryMapButtonRocker(MouseButton active, MouseButton secondary, out RockerKind kind, out RockerMask mask)
+    {
+        if (active == MouseButton.Right)
+        {
+            switch (secondary)
+            {
+                case MouseButton.Left: kind = RockerKind.Left; mask = RockerMask.Left; return true;
+                case MouseButton.Middle: kind = RockerKind.Middle; mask = RockerMask.Middle; return true;
+                case MouseButton.X1: kind = RockerKind.X1; mask = RockerMask.X1; return true;
+                case MouseButton.X2: kind = RockerKind.X2; mask = RockerMask.X2; return true;
+            }
+        }
+
+        kind = RockerKind.None;
+        mask = RockerMask.None;
+        return false;
     }
 
     private void Suppress(MouseButton b) => _suppressedButtons |= 1 << (int)b;

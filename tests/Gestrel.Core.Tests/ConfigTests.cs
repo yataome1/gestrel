@@ -162,10 +162,32 @@ public sealed class ConfigTests : IDisposable
 
         var loaded = store.Load();
         Assert.True(loaded.Success);
-        Assert.Equal(BuiltInGestures.Create().Count + 2, loaded.Config!.Gestures.Count);
+        Assert.Equal(BuiltInGestures.Create().Count + BuiltInGestures.RockerNames.Count + 1, loaded.Config!.Gestures.Count);
         Assert.Contains(loaded.Config.Gestures, g => g.Name == "MyCustom" && !g.BuiltIn);
         Assert.Contains(loaded.Config.Gestures, g => g.Name == "/ Up" && g.BuiltIn);
-        Assert.Contains(loaded.Config.Gestures, g => g.Name == BuiltInGestures.RockerLeftName && g.BuiltIn && g.Kind == GestureKind.Rocker);
+        foreach (var rockerName in BuiltInGestures.RockerNames)
+            Assert.Contains(loaded.Config.Gestures, g => g.Name == rockerName && g.BuiltIn && g.Kind == GestureKind.Rocker);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-15")]
+    public void Canonical_display_order_places_custom_first_then_rockers_directions_turns_and_alphabetical_symbols()
+    {
+        var cfg = DefaultConfig.Create();
+        cfg.Gestures.Add(new GestureDefinition { Name = "ZetaCustom", BuiltIn = false, Samples = [[0, 0, 100, 100]] });
+        cfg.Gestures.Add(new GestureDefinition { Name = "AlphaCustom", BuiltIn = false, Samples = [[0, 100, 100, 0]] });
+
+        var ordered = BuiltInGestures.OrderForDisplay(cfg.Gestures).Select(g => g.Name).ToList();
+        Assert.Equal("AlphaCustom", ordered[0]);
+        Assert.Equal("ZetaCustom", ordered[1]);
+        Assert.Equal(BuiltInGestures.RockerNames, ordered.Skip(2).Take(6).ToList());
+        Assert.Equal("Up", ordered[8]);
+        Assert.True(ordered.IndexOf("Up") < ordered.IndexOf("Up-Down"));
+        Assert.True(ordered.IndexOf("Up-Down") < ordered.IndexOf("Circle-CW"));
+        Assert.True(ordered.IndexOf("Circle-CCW") < ordered.IndexOf("A"));
+        Assert.True(ordered.IndexOf("A") < ordered.IndexOf("B"));
+        Assert.True(ordered.IndexOf("Y") < ordered.IndexOf("Z"));
+        Assert.Equal(["3", "?"], ordered.TakeLast(2).ToList());
     }
 
     [Fact]
@@ -299,12 +321,20 @@ public sealed class ConfigTests : IDisposable
     [Trait("Req", "FR-30")]
     public void Mouse_wheel_chords_and_scroll_modifiers_round_trip_and_describe_cleanly()
     {
-        Assert.True(KeySequence.TryParse("Ctrl+MouseLeft Shift+WheelDown MouseX1 WheelUp", out var chords, out var err), err);
-        Assert.Equal(4, chords.Count);
+        Assert.True(KeySequence.TryParse("Ctrl+MouseLeft Shift+WheelDown*5 MouseX1 WheelRight*3 WheelLeft WheelUp*1", out var chords, out var err), err);
+        Assert.Equal(6, chords.Count);
         Assert.Equal("Ctrl+MouseLeft", chords[0].ToString());
-        Assert.Equal("Shift+WheelDown", chords[1].ToString());
+        Assert.Equal("Shift+WheelDown*5", chords[1].ToString());
+        Assert.Equal(5, chords[1].EffectiveRepeat);
         Assert.Equal("MouseX1", chords[2].ToString());
-        Assert.Equal("WheelUp", chords[3].ToString());
+        Assert.Equal("WheelRight*3", chords[3].ToString());
+        Assert.Equal(3, chords[3].EffectiveRepeat);
+        Assert.Equal("WheelLeft", chords[4].ToString());
+        Assert.Equal("WheelUp", chords[5].ToString());
+
+        Assert.False(KeySequence.TryParse("Ctrl+W*3", out _, out _));
+        Assert.False(KeySequence.TryParse("WheelDown*0", out _, out _));
+        Assert.False(KeySequence.TryParse("WheelDown*101", out _, out _));
 
         var c = DefaultConfig.Create();
         c.Global.Gestures.Add(new GestureBinding
@@ -312,7 +342,7 @@ public sealed class ConfigTests : IDisposable
             Gesture = "E",
             Actions =
             [
-                new KeysAction { Keys = "Ctrl+MouseLeft" },
+                new KeysAction { Keys = "Shift+WheelDown*5" },
                 new ScrollAction { Direction = ScrollDirection.Down, Amount = 5, Modifiers = [BypassModifier.Shift] },
             ],
         });
@@ -327,6 +357,7 @@ public sealed class ConfigTests : IDisposable
         var chain = Core.Localization.ActionDescriber.DescribeChain(binding.Actions);
         var tooltip = Core.Localization.ActionDescriber.DescribeStepsTooltip(binding.Actions);
         Assert.Contains("→", chain);
+        Assert.Contains("Shift+WheelDown*5", chain);
         Assert.Contains("Shift", chain);
         Assert.Contains("1. ", tooltip);
         Assert.Contains("2. ", tooltip);

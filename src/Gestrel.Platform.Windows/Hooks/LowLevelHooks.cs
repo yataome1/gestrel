@@ -160,6 +160,7 @@ public sealed unsafe class LowLevelHooks : IDisposable
 
         RawKind kind;
         var button = MouseButton.None;
+        var wheelDelta = 0;
         switch (message)
         {
             case Win32.WM_MOUSEMOVE: kind = RawKind.MouseMove; break;
@@ -173,13 +174,19 @@ public sealed unsafe class LowLevelHooks : IDisposable
                 kind = message == Win32.WM_XBUTTONDOWN ? RawKind.MouseDown : RawKind.MouseUp;
                 button = (info->mouseData >> 16) == 1 ? MouseButton.X1 : MouseButton.X2;
                 break;
-            case Win32.WM_MOUSEWHEEL or Win32.WM_MOUSEHWHEEL: kind = RawKind.Wheel; break;
+            case Win32.WM_MOUSEWHEEL:
+                kind = RawKind.Wheel;
+                wheelDelta = (short)(info->mouseData >> 16);
+                break;
+            case Win32.WM_MOUSEHWHEEL:
+                kind = RawKind.Wheel;
+                break;
             default: return false;
         }
 
         var origin = Classify(info->flags & (Win32.LLMHF_INJECTED | Win32.LLMHF_LOWER_IL_INJECTED), info->dwExtraInfo);
         var mods = kind == RawKind.MouseDown ? CurrentModifiers() : Modifiers.None;
-        var e = new RawInput(kind, button, info->pt.X, info->pt.Y, now, origin, mods);
+        var e = new RawInput(kind, button, info->pt.X, info->pt.Y, now, origin, mods, wheelDelta);
         var decision = _machine.Process(e);
         Latency.Record(Stopwatch.GetTimestamp() - start);
         return decision == HookDecision.Swallow && !ObserveOnly;

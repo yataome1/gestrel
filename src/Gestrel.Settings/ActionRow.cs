@@ -5,6 +5,7 @@ using System.Windows;
 using Gestrel.Core.Config;
 using Gestrel.Core.Input;
 using Gestrel.Core.Localization;
+using Gestrel.Core.Recognition;
 
 namespace Gestrel.Settings;
 
@@ -191,6 +192,16 @@ public sealed class ActionOptions
             new("Win+L", "S.Preset.LockScreen"),
         ]),
     ];
+
+    public static string RockerShort(string gestureName) =>
+        BuiltInGestures.TryParseRocker(gestureName, out var rk)
+            ? Loc.T("S.Gestures.RockerShort." + rk)
+            : Loc.T("S.Gestures.RockerShort");
+
+    public static string RockerDescription(string gestureName) =>
+        BuiltInGestures.TryParseRocker(gestureName, out var rk)
+            ? Loc.T("S.Gestures.RockerDesc." + rk)
+            : Loc.T("S.Gestures.RockerDesc");
 
     private void RefreshAll()
     {
