@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -9,7 +10,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Gestrel.Core.Config;
-using Gestrel.Core.Diagnostics;
 using Gestrel.Core.Input;
 using Gestrel.Core.Localization;
 using Gestrel.Core.Platform;
@@ -26,8 +26,10 @@ public enum ScopeKind
     App,
 }
 
-public sealed record ScopeItem(ScopeKind Kind, AppRule? App, string Icon, string Label)
+public sealed record ScopeItem(ScopeKind Kind, AppRule? App, string IconKey, string Label)
 {
+    public Geometry? IconGeometry => Application.Current?.TryFindResource(IconKey) as Geometry;
+
     public FontWeight LabelWeight => Kind == ScopeKind.App ? FontWeights.Normal : FontWeights.SemiBold;
 
     public Visibility GripVisibility => Kind == ScopeKind.App ? Visibility.Visible : Visibility.Collapsed;
@@ -121,6 +123,12 @@ public partial class MainWindow : Window
         _config = loaded.Config ?? DefaultConfig.Create();
         DefaultConfig.EnsureBuiltInGestures(_config);
 
+        Icon = KestrelIcon.CreateWindowIcon(_config.Settings.ColorScheme);
+        SchemeBlueIcon.Source = KestrelIcon.CreateVectorImage("blue");
+        SchemeTealIcon.Source = KestrelIcon.CreateVectorImage("teal");
+        SchemeTerraIcon.Source = KestrelIcon.CreateVectorImage("terra");
+        AboutHeroIcon.Source = KestrelIcon.CreateVectorImage(_config.Settings.ColorScheme);
+
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _saveTimer.Tick += (_, _) =>
         {
@@ -149,8 +157,15 @@ public partial class MainWindow : Window
         else
             SetStatus(Loc.T("S.AutoSaved"));
 
+        App.ThemeVisualChanged += OnThemeVisualChanged;
         Loaded += OnLoaded;
         Closing += OnClosing;
+    }
+
+    private void OnThemeVisualChanged()
+    {
+        AboutHeroIcon.Source = KestrelIcon.CreateVectorImage(App.CurrentColorScheme);
+        UpdateColorSchemeCards();
     }
 
     /// <summary>Handles single-instance activation commands forwarded over the local pipe.</summary>
@@ -194,6 +209,7 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        App.ThemeVisualChanged -= OnThemeVisualChanged;
         if (_pendingSave)
         {
             _saveTimer.Stop();
@@ -245,7 +261,7 @@ public partial class MainWindow : Window
             var warnings = issues.Where(i => !i.IsError).ToList();
             SetStatus(warnings.Count == 0
                 ? Loc.T("S.AutoSaved")
-                : Loc.T("S.AutoSaved") + "  ⚠ " + string.Join(" | ", warnings.Take(2)));
+                : Loc.T("S.AutoSaved") + " · " + string.Join(" | ", warnings.Take(2)));
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -373,10 +389,10 @@ public partial class MainWindow : Window
 
         var items = new List<ScopeItem>
         {
-            new(ScopeKind.Global, null, "🌐", Loc.T("S.Rules.Global")),
-            new(ScopeKind.Disabled, null, "🚫", disabledLabel),
+            new(ScopeKind.Global, null, "IconGlobe", Loc.T("S.Rules.Global")),
+            new(ScopeKind.Disabled, null, "IconBlock", disabledLabel),
         };
-        items.AddRange(_config.Apps.Select(a => new ScopeItem(ScopeKind.App, a, "▸", a.Name)));
+        items.AddRange(_config.Apps.Select(a => new ScopeItem(ScopeKind.App, a, "IconWindow", a.Name)));
 
         var wasLoading = _loading;
         _loading = true;
@@ -1099,9 +1115,39 @@ public partial class MainWindow : Window
         ThemeBox.SelectedValue = s.Theme;
         Autostart.IsChecked = s.StartWithWindows;
         Elevated.IsChecked = s.StartElevated;
+        UpdateColorSchemeCards();
         UpdateSwatch();
         UpdateTrailSubRowsState();
         UpdateAdminRestartBanner();
+    }
+
+    private void UpdateColorSchemeCards()
+    {
+        var active = KestrelIcon.Normalize(_config.Settings.ColorScheme);
+        ApplySchemeCardStyle(SchemeBlueCard, active == "blue");
+        ApplySchemeCardStyle(SchemeTealCard, active == "teal");
+        ApplySchemeCardStyle(SchemeTerraCard, active == "terra");
+    }
+
+    private static void ApplySchemeCardStyle(Button card, bool selected)
+    {
+        card.BorderThickness = new Thickness(selected ? 2 : 1);
+        card.SetResourceReference(Control.BorderBrushProperty, selected ? "GestrelPrimaryBgBrush" : "GestrelBorderBrush");
+        card.SetResourceReference(Control.BackgroundProperty, selected ? "GestrelAccentSoftBrush" : "GestrelCardBgBrush");
+    }
+
+    private void ColorSchemeCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading || !_ready) return;
+        if ((sender as FrameworkElement)?.Tag is not string raw) return;
+        var scheme = KestrelIcon.Normalize(raw);
+        if (string.Equals(_config.Settings.ColorScheme, scheme, StringComparison.Ordinal)) return;
+
+        _config.Settings.ColorScheme = scheme;
+        App.ApplyColorScheme(scheme);
+        UpdateColorSchemeCards();
+        AboutHeroIcon.Source = KestrelIcon.CreateVectorImage(scheme);
+        ScheduleAutoSave(immediate: true);
     }
 
     private void UpdateTrailSubRowsState()
@@ -1184,7 +1230,7 @@ public partial class MainWindow : Window
         if (_loading || !_ready) return;
         if (ThemeBox.SelectedValue is not string theme) return;
         _config.Settings.Theme = theme;
-        App.ApplyTheme(theme);
+        App.ApplyTheme(theme, _config.Settings.ColorScheme);
         ScheduleAutoSave(immediate: true);
     }
 
@@ -1296,7 +1342,7 @@ public partial class MainWindow : Window
 
         _config = preview.Result;
         ApplyLanguage();
-        App.ApplyTheme(_config.Settings.Theme);
+        App.ApplyTheme(_config.Settings.Theme, _config.Settings.ColorScheme);
         LoadAll();
         ScheduleAutoSave(immediate: true);
         SetStatus(Loc.T("S.Import.Done"));
@@ -1307,32 +1353,43 @@ public partial class MainWindow : Window
 
     // ------------------------------------------------------------------ Tab 4: About
 
-    private void UpdateAboutInfo()
+    private static string GetAppVersion()
     {
         var ver = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                   ?? typeof(MainWindow).Assembly.GetName().Version?.ToString(3)
                   ?? "1.0.0";
         var plusIdx = ver.IndexOf('+');
-        if (plusIdx > 0) ver = ver[..plusIdx];
-        AboutVersionText.Text = Loc.T("S.About.Version", ver);
+        return plusIdx > 0 ? ver[..plusIdx] : ver;
     }
 
-    private void OpenGitHub_Click(object sender, RoutedEventArgs e) =>
-        Process.Start(new ProcessStartInfo(GitHubUrl) { UseShellExecute = true })?.Dispose();
-
-    private void ExportDiagnostics_Click(object sender, RoutedEventArgs e)
+    private void UpdateAboutInfo()
     {
+        AboutVersionText.Text = Loc.T("S.About.Version", GetAppVersion());
+        AboutHeroIcon.Source = KestrelIcon.CreateVectorImage(_config.Settings.ColorScheme);
+    }
+
+    private void CopyVersion_Click(object sender, RoutedEventArgs e)
+    {
+        var info = $"Gestrel v{GetAppVersion()}\nOS: {Environment.OSVersion}\nArch: {RuntimeInformation.ProcessArchitecture}";
         try
         {
-            var path = DiagnosticsPackage.Create(
-                DiagnosticsPackage.DefaultLogDirectory(App.IsDev),
-                _config,
-                $"Exported from Gestrel Settings\nConfig dir: {_store.Directory}");
-            MessageBox.Show(this, Loc.T("Diag.Exported", path), Loc.T("App.Name"), MessageBoxButton.OK, MessageBoxImage.Information);
+            Clipboard.SetText(info);
+            SetStatus(Loc.T("S.About.Copied"));
         }
-        catch (Exception ex)
+        catch (ExternalException ex)
         {
-            MessageBox.Show(this, ex.Message, Loc.T("S.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            SetStatus(ex.Message, error: true);
         }
     }
+
+    private void OpenGitHub_Click(object sender, RoutedEventArgs e) => OpenExternalUrl(GitHubUrl);
+
+    private void OpenReleases_Click(object sender, RoutedEventArgs e) => OpenExternalUrl(GitHubUrl + "/releases");
+
+    private void OpenIssues_Click(object sender, RoutedEventArgs e) => OpenExternalUrl(GitHubUrl + "/issues");
+
+    private void OpenLicense_Click(object sender, RoutedEventArgs e) => OpenExternalUrl(GitHubUrl + "/blob/main/LICENSE");
+
+    private static void OpenExternalUrl(string url) =>
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
 }

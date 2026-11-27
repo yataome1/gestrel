@@ -85,7 +85,7 @@ public sealed class StrokeCanvas : Border
 
     private Polyline NewLine() => new()
     {
-        Stroke = SystemColors.AccentColorBrush,
+        Stroke = (Application.Current?.TryFindResource("GestrelPrimaryBgBrush") as Brush) ?? SystemColors.AccentColorBrush,
         StrokeThickness = 3,
         StrokeLineJoin = PenLineJoin.Round,
         StrokeStartLineCap = PenLineCap.Round,
@@ -452,9 +452,13 @@ public sealed class GestureThumb : FrameworkElement
         return pts[^1];
     }
 
+    private static Color ResolveAccentColor() =>
+        (Application.Current?.TryFindResource("GestrelPrimaryBgBrush") as SolidColorBrush)?.Color
+        ?? SystemColors.AccentColor;
+
     private static SolidColorBrush GetAccentBrush()
     {
-        var color = SystemColors.AccentColor;
+        var color = ResolveAccentColor();
         if (s_accentBrush is not null && s_accentBrushColor == color) return s_accentBrush;
         s_accentBrush = CreateFrozenBrush(color);
         s_accentBrushColor = color;
@@ -463,7 +467,7 @@ public sealed class GestureThumb : FrameworkElement
 
     private static Pen GetAccentPen(double thickness)
     {
-        var color = SystemColors.AccentColor;
+        var color = ResolveAccentColor();
         var bucket = (int)Math.Round(thickness * 4);
         var key = (color, bucket);
         if (s_penCache.TryGetValue(key, out var pen)) return pen;

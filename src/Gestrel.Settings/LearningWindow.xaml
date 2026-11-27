@@ -102,7 +102,9 @@
                       <c:GestureThumb Width="56" Height="56" Margin="4" Sample="{Binding}" />
                       <Button HorizontalAlignment="Right" VerticalAlignment="Top"
                               Style="{StaticResource CardMenuIconButton}"
-                              FontSize="10" Content="✕" Tag="{Binding}" Click="RemoveNewSample_Click" />
+                              Tag="{Binding}" Click="RemoveNewSample_Click">
+                        <ContentControl Style="{StaticResource MonoIcon12}" Content="{StaticResource IconClose}" />
+                      </Button>
                     </Grid>
                   </Border>
                 </DataTemplate>

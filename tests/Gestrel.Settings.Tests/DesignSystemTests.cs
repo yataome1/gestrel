@@ -119,6 +119,15 @@ public sealed class DesignSystemTests
         Assert.Empty(missing);
     }
 
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Gestrel.sln")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        return dir!.FullName;
+    }
+
     [Fact]
     public void No_legacy_GroupBox_remains_in_settings_xaml()
     {
@@ -128,6 +137,46 @@ public sealed class DesignSystemTests
         {
             var doc = XDocument.Load(file);
             if (doc.Descendants().Any(e => e.Name.LocalName == "GroupBox"))
+                violations.Add(Path.GetFileName(file));
+        }
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void No_emoji_or_dingbats_in_settings_ui_or_localization()
+    {
+        var repo = RepoRoot();
+        var targets = new List<string>();
+        targets.AddRange(Directory.GetFiles(Path.Combine(repo, "src", "Gestrel.Settings"), "*.xaml", SearchOption.AllDirectories));
+        targets.AddRange(Directory.GetFiles(Path.Combine(repo, "src", "Gestrel.Settings"), "*.cs", SearchOption.AllDirectories));
+        targets.Add(Path.Combine(repo, "src", "Gestrel.Core", "Localization", "Strings.cs"));
+
+        var violations = new List<string>();
+        foreach (var file in targets)
+        {
+            var text = File.ReadAllText(file);
+            foreach (var rune in text.EnumerateRunes())
+            {
+                var cp = rune.Value;
+                if ((cp >= 0x1F300 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF))
+                    violations.Add($"{Path.GetFileName(file)}: U+{cp:X4} ({rune})");
+            }
+        }
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void No_Segoe_Fluent_Icons_font_glyphs_in_settings_xaml()
+    {
+        var root = SettingsSourceDir();
+        var violations = new List<string>();
+        foreach (var file in Directory.GetFiles(root, "*.xaml"))
+        {
+            var text = File.ReadAllText(file);
+            if (text.Contains("Segoe Fluent Icons", StringComparison.Ordinal)
+                || text.Contains("Segoe MDL2 Assets", StringComparison.Ordinal))
                 violations.Add(Path.GetFileName(file));
         }
 

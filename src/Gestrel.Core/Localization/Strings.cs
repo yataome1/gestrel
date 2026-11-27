@@ -29,9 +29,7 @@ internal static class Strings
         ["Tray.Settings"] = "Settings…",
         ["Tray.LearningMode"] = "Learning mode…",
         ["Tray.OpenConfigFolder"] = "Open configuration folder",
-        ["Tray.ExportDiagnostics"] = "Export diagnostics…",
         ["Tray.Exit"] = "Exit",
-        ["Diag.Exported"] = "Diagnostics saved to {0}",
 
         // Action types & values
         ["ActionType.keys"] = "Send keys",
@@ -341,8 +339,10 @@ internal static class Strings
         ["S.General.GroupSystem"] = "System & appearance",
         ["S.General.Language"] = "Language",
         ["S.General.LanguageDesc"] = "Display language for Settings and tray menu",
-        ["S.General.Theme"] = "Theme",
+        ["S.General.Theme"] = "Appearance",
         ["S.General.ThemeDesc"] = "Follow Windows Light/Dark mode or pick one manually",
+        ["S.General.ColorScheme"] = "Theme",
+        ["S.General.ColorSchemeDesc"] = "Choose a Gestrel palette; syncs with the window and tray icon",
         ["S.General.Autostart"] = "Start with Windows",
         ["S.General.AutostartDesc"] = "Launch Gestrel automatically in the background when signing in",
         ["S.General.Elevated"] = "Run as administrator",
@@ -364,11 +364,22 @@ internal static class Strings
 
         // About tab
         ["S.About.Tagline"] = "Lightweight, pure mouse gestures for Windows 11.",
-        ["S.About.Version"] = "Version {0}",
-        ["S.About.Privacy"] = "Runs 100% locally — no network access, no telemetry, no cloud account.",
-        ["S.About.License"] = "Open-source software under the MIT License.",
+        ["S.About.Version"] = "v{0}",
+        ["S.About.CopyInfo"] = "Copy version info",
+        ["S.About.Copied"] = "Version info copied to clipboard.",
+        ["S.About.GroupProject"] = "Project & support",
         ["S.About.ProjectLink"] = "GitHub repository",
-        ["S.About.ExportDiag"] = "Export diagnostics",
+        ["S.About.ProjectDesc"] = "Source code, design docs, and community contributions",
+        ["S.About.Changelog"] = "Release notes & changelog",
+        ["S.About.ChangelogDesc"] = "Browse new features and fixes for each release",
+        ["S.About.Feedback"] = "Report an issue or suggestion",
+        ["S.About.FeedbackDesc"] = "Open GitHub Issues to report bugs or request features",
+        ["S.About.GroupPrivacy"] = "Privacy & open-source license",
+        ["S.About.PrivacyTitle"] = "Privacy guarantee",
+        ["S.About.Privacy"] = "Runs 100% locally — no network access, no telemetry, no cloud account.",
+        ["S.About.OfflineBadge"] = "100% Offline",
+        ["S.About.LicenseTitle"] = "MIT License",
+        ["S.About.License"] = "Copyright © 2026 zhangmian · Free to use, modify, and share under MIT.",
 
         ["Common.OK"] = "OK",
         ["Common.Cancel"] = "Cancel",
@@ -380,6 +391,9 @@ internal static class Strings
         ["Theme.system"] = "Follow system",
         ["Theme.light"] = "Light",
         ["Theme.dark"] = "Dark",
+        ["Scheme.blue"] = "Blue Crystal",
+        ["Scheme.teal"] = "Teal Jade",
+        ["Scheme.terra"] = "Warm Terracotta",
     };
 
     public static readonly Dictionary<string, string> ZhCn = new()
@@ -409,9 +423,7 @@ internal static class Strings
         ["Tray.Settings"] = "设置…",
         ["Tray.LearningMode"] = "学习模式…",
         ["Tray.OpenConfigFolder"] = "打开配置文件夹",
-        ["Tray.ExportDiagnostics"] = "导出诊断包…",
         ["Tray.Exit"] = "退出",
-        ["Diag.Exported"] = "诊断包已保存到 {0}",
 
         // Action types & values
         ["ActionType.keys"] = "按键组合",
@@ -721,8 +733,10 @@ internal static class Strings
         ["S.General.GroupSystem"] = "系统与外观",
         ["S.General.Language"] = "界面语言",
         ["S.General.LanguageDesc"] = "切换设置界面与托盘菜单显示语言",
-        ["S.General.Theme"] = "界面主题",
+        ["S.General.Theme"] = "界面颜色",
         ["S.General.ThemeDesc"] = "跟随 Windows 浅色/深色模式或手动指定",
+        ["S.General.ColorScheme"] = "界面主题",
+        ["S.General.ColorSchemeDesc"] = "选择主题配色方案，窗口与托盘图标同步切换",
         ["S.General.Autostart"] = "开机自动启动",
         ["S.General.AutostartDesc"] = "登录 Windows 时自动在后台运行 Gestrel",
         ["S.General.Elevated"] = "以管理员身份运行",
@@ -744,11 +758,22 @@ internal static class Strings
 
         // About tab
         ["S.About.Tagline"] = "为 Windows 11 打造的轻量、纯粹的鼠标手势工具。",
-        ["S.About.Version"] = "版本 {0}",
+        ["S.About.Version"] = "v{0}",
+        ["S.About.CopyInfo"] = "复制版本信息",
+        ["S.About.Copied"] = "已复制版本信息到剪贴板。",
+        ["S.About.GroupProject"] = "项目与支持",
+        ["S.About.ProjectLink"] = "GitHub 开源仓库",
+        ["S.About.ProjectDesc"] = "查看源码、架构文档与参与贡献",
+        ["S.About.Changelog"] = "版本更新日志",
+        ["S.About.ChangelogDesc"] = "查看各版本新增功能与问题修复",
+        ["S.About.Feedback"] = "反馈问题或建议",
+        ["S.About.FeedbackDesc"] = "前往 GitHub Issues 提交缺陷或功能建议",
+        ["S.About.GroupPrivacy"] = "隐私与开源许可",
+        ["S.About.PrivacyTitle"] = "隐私承诺",
         ["S.About.Privacy"] = "纯本地运行 — 不联网、无遥测、无云端账号。",
-        ["S.About.License"] = "基于 MIT 许可证开源。",
-        ["S.About.ProjectLink"] = "GitHub 主页",
-        ["S.About.ExportDiag"] = "导出诊断包",
+        ["S.About.OfflineBadge"] = "100% 离线",
+        ["S.About.LicenseTitle"] = "MIT 开源许可证",
+        ["S.About.License"] = "Copyright © 2026 zhangmian · 按 MIT 协议自由使用、修改与分发。",
 
         ["Common.OK"] = "确定",
         ["Common.Cancel"] = "取消",
@@ -760,5 +785,8 @@ internal static class Strings
         ["Theme.system"] = "跟随系统",
         ["Theme.light"] = "浅色模式",
         ["Theme.dark"] = "深色模式",
+        ["Scheme.blue"] = "蓝晶冰",
+        ["Scheme.teal"] = "青玉温",
+        ["Scheme.terra"] = "赤陶暖",
     };
 }

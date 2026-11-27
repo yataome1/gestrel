@@ -209,5 +209,136 @@
         </Setter.Value>
       </Setter>
     </Style>
+
+    <!-- Monochrome 16x16 Line-Art Vector Icon Library (0 Emoji) -->
+    <Geometry x:Key="IconGlobe">M 14,8 A 6,6 0 1 1 2,8 A 6,6 0 1 1 14,8 Z M 10.7,8 A 2.7,6 0 1 1 5.3,8 A 2.7,6 0 1 1 10.7,8 Z M 2.2,8 L 13.8,8</Geometry>
+    <Geometry x:Key="IconBlock">M 14,8 A 6,6 0 1 1 2,8 A 6,6 0 1 1 14,8 Z M 3.8,3.8 L 12.2,12.2</Geometry>
+    <Geometry x:Key="IconWindow">M 4,3 H 12 A 2,2 0 0 1 14,5 V 11 A 2,2 0 0 1 12,13 H 4 A 2,2 0 0 1 2,11 V 5 A 2,2 0 0 1 4,3 Z M 2,6.2 H 14</Geometry>
+    <Geometry x:Key="IconGrip">M 6.9,4.5 A 0.9,0.9 0 1 1 5.1,4.5 A 0.9,0.9 0 1 1 6.9,4.5 Z M 10.9,4.5 A 0.9,0.9 0 1 1 9.1,4.5 A 0.9,0.9 0 1 1 10.9,4.5 Z M 6.9,8 A 0.9,0.9 0 1 1 5.1,8 A 0.9,0.9 0 1 1 6.9,8 Z M 10.9,8 A 0.9,0.9 0 1 1 9.1,8 A 0.9,0.9 0 1 1 10.9,8 Z M 6.9,11.5 A 0.9,0.9 0 1 1 5.1,11.5 A 0.9,0.9 0 1 1 6.9,11.5 Z M 10.9,11.5 A 0.9,0.9 0 1 1 9.1,11.5 A 0.9,0.9 0 1 1 10.9,11.5 Z</Geometry>
+    <Geometry x:Key="IconLock">M 5,7.5 H 11 A 1.5,1.5 0 0 1 12.5,9 V 12 A 1.5,1.5 0 0 1 11,13.5 H 5 A 1.5,1.5 0 0 1 3.5,12 V 9 A 1.5,1.5 0 0 1 5,7.5 Z M 5.5,7.5 V 5.5 A 2.5,2.5 0 0 1 10.5,5.5 V 7.5</Geometry>
+    <Geometry x:Key="IconMore">M 4.9,8 A 1.1,1.1 0 1 1 2.7,8 A 1.1,1.1 0 1 1 4.9,8 Z M 9.1,8 A 1.1,1.1 0 1 1 6.9,8 A 1.1,1.1 0 1 1 9.1,8 Z M 13.3,8 A 1.1,1.1 0 1 1 11.1,8 A 1.1,1.1 0 1 1 13.3,8 Z</Geometry>
+    <Geometry x:Key="IconEdit">M 11.2,2.8 L 13.2,4.8 L 5.8,12.2 L 3.2,12.8 L 3.8,10.2 Z</Geometry>
+    <Geometry x:Key="IconTrash">M 3,4.5 H 13 M 6,4.5 V 3 H 10 V 4.5 M 4.5,4.5 L 5.1,13 H 10.9 L 11.5,4.5</Geometry>
+    <Geometry x:Key="IconPlus">M 8,3 V 13 M 3,8 H 13</Geometry>
+    <Geometry x:Key="IconChevronUp">M 4,10 L 8,6 L 12,10</Geometry>
+    <Geometry x:Key="IconChevronDown">M 4,6 L 8,10 L 12,6</Geometry>
+    <Geometry x:Key="IconClose">M 4,4 L 12,12 M 12,4 L 4,12</Geometry>
+    <Geometry x:Key="IconCopy">M 7,5.5 H 12 A 1.5,1.5 0 0 1 13.5,7 V 12 A 1.5,1.5 0 0 1 12,13.5 H 7 A 1.5,1.5 0 0 1 5.5,12 V 7 A 1.5,1.5 0 0 1 7,5.5 Z M 3.5,10.5 H 3 A 1.5,1.5 0 0 1 1.5,9 V 3 A 1.5,1.5 0 0 1 3,1.5 H 9 A 1.5,1.5 0 0 1 10.5,3 V 3.5</Geometry>
+    <Geometry x:Key="IconExternalLink">M 9.5,2.5 H 13.5 V 6.5 M 13.5,2.5 L 7.5,8.5 M 12,9.5 V 12 A 1.5,1.5 0 0 1 10.5,13.5 H 3.5 A 1.5,1.5 0 0 1 2,12 V 5 A 1.5,1.5 0 0 1 3.5,3.5 H 6</Geometry>
+
+    <Style x:Key="MonoIcon" TargetType="ContentControl">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContentControl">
+            <Viewbox Stretch="Uniform">
+              <Canvas Width="16" Height="16">
+                <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                      Stroke="{TemplateBinding Foreground}"
+                      StrokeThickness="1.45"
+                      StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round"
+                      StrokeLineJoin="Round" />
+              </Canvas>
+            </Viewbox>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="MonoIcon12" TargetType="ContentControl" BasedOn="{StaticResource MonoIcon}">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+    </Style>
+
+    <Style x:Key="MonoFillIcon" TargetType="ContentControl">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContentControl">
+            <Viewbox Stretch="Uniform">
+              <Canvas Width="16" Height="16">
+                <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                      Fill="{TemplateBinding Foreground}" />
+              </Canvas>
+            </Viewbox>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="MonoFillIcon12" TargetType="ContentControl" BasedOn="{StaticResource MonoFillIcon}">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+    </Style>
+
+    <!-- Clickable visual card for the 3-theme color scheme picker -->
+    <Style x:Key="SchemeCardButton" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource GestrelCardBgBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GestrelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="10,9" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" CornerRadius="8"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    Background="{TemplateBinding Background}"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.94" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.86" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Full-width clickable settings/about link row -->
+    <Style x:Key="AboutLinkRowButton" TargetType="Button">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="16,12" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" Background="Transparent" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GestrelSubtleBgBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GestrelSubtleHoverBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Application.Resources>
 </Application>

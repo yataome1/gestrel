@@ -8,15 +8,21 @@
         <DataTemplate>
           <Border Margin="0,0,0,10" Padding="12" Style="{StaticResource SurfaceCard}">
             <StackPanel>
-              <!-- Fixed 32px step card header: Step pill + Action Type + SubtleIcon ↑ ↓ ✕ -->
+              <!-- Fixed 32px step card header: Step pill + Action Type + SubtleIcon vector actions -->
               <DockPanel Height="32">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                   <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,2,0"
-                          Content="↑" Click="MoveUp_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveUp}" />
+                          Click="MoveUp_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveUp}">
+                    <ContentControl Style="{StaticResource MonoIcon12}" Content="{StaticResource IconChevronUp}" />
+                  </Button>
                   <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,2,0"
-                          Content="↓" Click="MoveDown_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveDown}" />
+                          Click="MoveDown_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveDown}">
+                    <ContentControl Style="{StaticResource MonoIcon12}" Content="{StaticResource IconChevronDown}" />
+                  </Button>
                   <Button Style="{StaticResource SubtleIconButton}"
-                          Content="✕" Click="Remove_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.RemoveAction}" />
+                          Click="Remove_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.RemoveAction}">
+                    <ContentControl Style="{StaticResource MonoIcon12}" Content="{StaticResource IconClose}" />
+                  </Button>
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

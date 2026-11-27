@@ -21,6 +21,7 @@ public partial class KeyBuilderWindow : Window
     public KeyBuilderWindow(string initialKeys)
     {
         InitializeComponent();
+        Icon = KestrelIcon.CreateWindowIcon(App.CurrentColorScheme);
 
         _choices = BuildChoices();
         KeyChoiceBox.ItemsSource = _choices;

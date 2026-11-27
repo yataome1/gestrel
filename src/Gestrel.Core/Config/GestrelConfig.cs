@@ -51,8 +51,11 @@ public sealed class AppSettings
     /// <summary>"auto", "zh-CN" or "en" (FR-43).</summary>
     public string Language { get; set; } = "auto";
 
-    /// <summary>"system", "light" or "dark" (FR-44).</summary>
+    /// <summary>"system", "light" or "dark" (FR-44 appearance).</summary>
     public string Theme { get; set; } = "system";
+
+    /// <summary>UI &amp; kestrel icon color palette: "blue" (default), "teal" or "terra".</summary>
+    public string ColorScheme { get; set; } = "blue";
 
     public bool StartWithWindows { get; set; } = true;
 

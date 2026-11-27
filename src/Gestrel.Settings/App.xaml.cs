@@ -16,7 +16,10 @@ public partial class App : Application
     private Mutex? _instanceMutex;
     private CancellationTokenSource? _pipeCts;
     private string _currentTheme = "system";
+    private string _currentColorScheme = "blue";
     private bool _subscribedPreferenceChanged;
+
+    public static event Action? ThemeVisualChanged;
 
     public static string ConfigDir { get; private set; } = ConfigStore.DefaultDirectory();
 
@@ -24,14 +27,22 @@ public partial class App : Application
 
     public static bool OpenLearningMode { get; private set; }
 
+    public static string CurrentColorScheme => (Current as App)?._currentColorScheme ?? "blue";
+
     /// <summary>FR-14: normalised stroke handed over by the daemon (never written to disk).</summary>
     public static double[]? LearnStroke { get; private set; }
 
-    /// <summary>FR-44: applies the requested theme ("system", "light", or "dark") live.</summary>
-    public static void ApplyTheme(string? theme)
+    /// <summary>FR-44: applies the requested appearance ("system", "light", "dark") and optional color scheme ("blue", "teal", "terra") live.</summary>
+    public static void ApplyTheme(string? theme, string? colorScheme = null)
     {
         if (Current is App app)
-            app.SetTheme(theme);
+            app.SetTheme(theme, colorScheme ?? app._currentColorScheme);
+    }
+
+    public static void ApplyColorScheme(string? colorScheme)
+    {
+        if (Current is App app)
+            app.SetTheme(app._currentTheme, colorScheme);
     }
 
     protected override void OnStartup(StartupEventArgs e)
@@ -135,12 +146,13 @@ public partial class App : Application
         var store = new ConfigStore(ConfigDir);
         var loaded = store.LoadOrCreate();
         Loc.SetLanguage(loaded.Config?.Settings.Language);
-        SetTheme(loaded.Config?.Settings.Theme);
+        SetTheme(loaded.Config?.Settings.Theme, loaded.Config?.Settings.ColorScheme);
 
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         _subscribedPreferenceChanged = true;
 
         var window = new MainWindow(store, loaded);
+        window.Icon = KestrelIcon.CreateWindowIcon(_currentColorScheme);
         MainWindow = window;
         StartActivationServer(pipeName, window);
         window.Show();
@@ -214,27 +226,32 @@ public partial class App : Application
         }
     }
 
-    private void SetTheme(string? theme)
+    private void SetTheme(string? theme, string? colorScheme)
     {
-        var normalized = theme is "light" or "dark" ? theme : "system";
-        _currentTheme = normalized;
-        ThemeMode = normalized switch
+        var normalizedTheme = theme is "light" or "dark" ? theme : "system";
+        var normalizedScheme = KestrelIcon.Normalize(colorScheme);
+        _currentTheme = normalizedTheme;
+        _currentColorScheme = normalizedScheme;
+
+        ThemeMode = normalizedTheme switch
         {
             "light" => ThemeMode.Light,
             "dark" => ThemeMode.Dark,
             _ => ThemeMode.System,
         };
 
-        var isDark = normalized switch
+        var isDark = normalizedTheme switch
         {
             "dark" => true,
             "light" => false,
             _ => IsSystemDarkMode(),
         };
-        UpdateSemanticBrushes(isDark);
+        UpdateSemanticBrushes(isDark, normalizedScheme);
+        SyncOpenWindows(normalizedScheme);
+        ThemeVisualChanged?.Invoke();
     }
 
-    private void UpdateSemanticBrushes(bool isDark)
+    private void UpdateSemanticBrushes(bool isDark, string colorScheme)
     {
         if (isDark)
         {
@@ -242,15 +259,35 @@ public partial class App : Application
             Resources["GestrelCardBgBrush"] = Frozen(0xFF, 0x2B, 0x2B, 0x2B);
             Resources["GestrelSubtleBgBrush"] = Frozen(0x12, 0xFF, 0xFF, 0xFF);
             Resources["GestrelSubtleHoverBrush"] = Frozen(0x1C, 0xFF, 0xFF, 0xFF);
-            Resources["GestrelAccentSoftBrush"] = Frozen(0x24, 0x60, 0xCD, 0xFF);
-            Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x60, 0xCD, 0xFF);
-            Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x73, 0xD3, 0xFF);
-            Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x4C, 0xC2, 0xFF);
-            Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0x00, 0x1B, 0x29);
             Resources["GestrelDangerBrush"] = Frozen(0xFF, 0xFF, 0x99, 0xA4);
             Resources["GestrelWarningBrush"] = Frozen(0xFF, 0xFC, 0xE1, 0x00);
             Resources["GestrelWarningBgBrush"] = Frozen(0x1A, 0xFC, 0xE1, 0x00);
             Resources["GestrelSuccessBrush"] = Frozen(0xFF, 0x6C, 0xCB, 0x5F);
+
+            switch (colorScheme)
+            {
+                case "teal":
+                    Resources["GestrelAccentSoftBrush"] = Frozen(0x24, 0x5C, 0xCA, 0xD6);
+                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x5C, 0xCA, 0xD6);
+                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x72, 0xD3, 0xDE);
+                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x48, 0xB9, 0xC6);
+                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0x03, 0x22, 0x27);
+                    break;
+                case "terra":
+                    Resources["GestrelAccentSoftBrush"] = Frozen(0x26, 0xF0, 0x99, 0x7B);
+                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0xF0, 0x99, 0x7B);
+                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0xF5, 0xAA, 0x90);
+                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0xE3, 0x84, 0x64);
+                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0x2B, 0x0F, 0x05);
+                    break;
+                default:
+                    Resources["GestrelAccentSoftBrush"] = Frozen(0x24, 0x60, 0xCD, 0xFF);
+                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x60, 0xCD, 0xFF);
+                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x73, 0xD3, 0xFF);
+                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x4C, 0xC2, 0xFF);
+                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0x00, 0x1B, 0x29);
+                    break;
+            }
         }
         else
         {
@@ -258,22 +295,72 @@ public partial class App : Application
             Resources["GestrelCardBgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
             Resources["GestrelSubtleBgBrush"] = Frozen(0x0A, 0x00, 0x00, 0x00);
             Resources["GestrelSubtleHoverBrush"] = Frozen(0x12, 0x00, 0x00, 0x00);
-            Resources["GestrelAccentSoftBrush"] = Frozen(0x1A, 0x00, 0x67, 0xC0);
-            Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x00, 0x67, 0xC0);
-            Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x19, 0x75, 0xC5);
-            Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x00, 0x5A, 0x9E);
-            Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
             Resources["GestrelDangerBrush"] = Frozen(0xFF, 0xC4, 0x2B, 0x1C);
             Resources["GestrelWarningBrush"] = Frozen(0xFF, 0x8A, 0x51, 0x00);
             Resources["GestrelWarningBgBrush"] = Frozen(0x17, 0x9D, 0x5D, 0x00);
             Resources["GestrelSuccessBrush"] = Frozen(0xFF, 0x0F, 0x7B, 0x0F);
+
+            switch (colorScheme)
+            {
+                case "teal":
+                    Resources["GestrelAccentSoftBrush"] = Frozen(0x1A, 0x0B, 0x7A, 0x8A);
+                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x0B, 0x7A, 0x8A);
+                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x14, 0x8A, 0x9B);
+                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x08, 0x5E, 0x6B);
+                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
+                    break;
+                case "terra":
+                    Resources["GestrelAccentSoftBrush"] = Frozen(0x1A, 0xC0, 0x4B, 0x25);
+                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0xC0, 0x4B, 0x25);
+                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0xCE, 0x58, 0x32);
+                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x99, 0x3C, 0x1D);
+                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
+                    break;
+                default:
+                    Resources["GestrelAccentSoftBrush"] = Frozen(0x1A, 0x00, 0x67, 0xC0);
+                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x00, 0x67, 0xC0);
+                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x19, 0x75, 0xC5);
+                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x00, 0x5A, 0x9E);
+                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
+                    break;
+            }
+        }
+    }
+
+    private void SyncOpenWindows(string colorScheme)
+    {
+        var icon = KestrelIcon.CreateWindowIcon(colorScheme);
+        foreach (Window win in Windows)
+        {
+            win.Icon = icon;
+            InvalidateGestureThumbs(win);
+        }
+    }
+
+    private static void InvalidateGestureThumbs(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is Controls.GestureThumb thumb)
+                thumb.InvalidateVisual();
+            else
+                InvalidateGestureThumbs(child);
         }
     }
 
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
         if (_currentTheme == "system")
-            _ = Dispatcher.BeginInvoke(() => UpdateSemanticBrushes(IsSystemDarkMode()));
+        {
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                UpdateSemanticBrushes(IsSystemDarkMode(), _currentColorScheme);
+                SyncOpenWindows(_currentColorScheme);
+                ThemeVisualChanged?.Invoke();
+            });
+        }
     }
 
     private void StartActivationServer(string pipeName, MainWindow window)

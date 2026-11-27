@@ -4,18 +4,33 @@ Gestrel 是一个常驻后台的 Windows 11 效率工具。设置界面的定位
 
 ---
 
-## 1. 品牌与表面层级
+## 1. 品牌、三套主题配色与表面层级
 
-- **程序图标**：Fluent 蔚蓝折纸隼（`#0078D4` / `#005A9E` / `#50B8F5` / `#003E73`，底板 `#EAF4FC`），由 `tools/scripts/make_icon.py` 生成并与 `TrayIcons.cs` 保持像素级同步。
+- **三套主题配色（`settings.colorScheme`，命名格式 `[颜色][物体][温度]`）**：
+  - **蓝晶冰**（`"blue"`，默认 / EN: `Blue Crystal`）：浅色主色 `#0067C0`，深色主色 `#60CDFF`。折纸隼配色 `#0078D4 / #005A9E / #50B8F5 / #003E73`。
+  - **青玉温**（`"teal"` / EN: `Teal Jade`）：浅色主色 `#0B7A8A`，深色主色 `#5CCAD6`。折纸隼配色 `#0E8A9C / #0A5E6E / #59C3CE / #073E4B`。
+  - **赤陶暖**（`"terra"` / EN: `Warm Terracotta`）：浅色主色 `#C04B25`，深色主色 `#F0997B`。折纸隼配色 `#D85A30 / #993C1D / #F0997B / #712B13`。
+- **程序图标与托盘联动**：折纸隼几何在 `tools/scripts/make_icon.py`、`TrayIcons.cs` 与 `KestrelIcon.cs` 三处保持像素级同步。切换「界面主题」时，设置界面强调色、手势缩略图轨迹、窗口标题栏/任务栏图标、关于页徽标及后台托盘图标**同步实时切换**。
 - **表面层级（3 级，动态适配 Windows 11 浅色 / 深色模式）**：
   1. 窗口画布：WPF Fluent 原生背景。
   2. 分组卡片（`SurfaceCard`）：`CornerRadius="8"`、`1px` 细边框（`GestrelBorderBrush`）、柔和卡片底（`GestrelCardBgBrush`）。禁用旧式 Win32 `GroupBox` 压线框。
   3. 轻徽章 / 胶囊（`PillBadge`）：`CornerRadius="10"`、`GestrelSubtleBgBrush`。
-- **强调色（Accent）克制原则**：全界面保持中性灰阶，强调色仅用于 3 处——手势轨迹图形、每页最多 1 个 `PrimaryButton`、列表/页签当前选中指示。
+- **强调色（Accent）克制原则**：全界面保持中性灰阶，强调色仅用于 3 处——手势轨迹图形、每页最多 1 个 `PrimaryButton`、列表/主题卡片/页签当前选中指示。
 
 ---
 
-## 2. 间距、字号与尺寸 Token
+## 2. 图标体系（全面禁用 Emoji，统一 14 枚单色线性矢量图标）
+
+设置界面与本地化文本**全面禁用 Emoji 与杂散字体符号**（`U+1F300..U+1FAFF`、`U+2600..U+27BF` 及 `Segoe Fluent Icons` 私有字形），全部使用定义在 `App.xaml` 的 `16×16` 网格、`1.45px` 圆角端点单色矢量图标（`MonoIcon` / `MonoIcon12` / `MonoFillIcon` / `MonoFillIcon12`），颜色自动继承 `Foreground` 并随浅色/深色模式适配：
+
+- **作用域与导航**：`IconGlobe`（全局）、`IconBlock`（禁用列表）、`IconWindow`（自定义程序）、`IconGrip`（拖拽手柄）
+- **卡片与状态**：`IconLock`（系统只读锁）、`IconMore`（卡片更多操作）
+- **编辑与列表操作**：`IconEdit`、`IconTrash`、`IconPlus`、`IconChevronUp`、`IconChevronDown`、`IconClose`
+- **关于页与外链**：`IconCopy`（复制版本信息）、`IconExternalLink`（外部链接）
+
+---
+
+## 3. 间距、字号与尺寸 Token
 
 全部基于 **4px 网格**，禁止在页面 XAML 中随意手写杂乱数值：
 
@@ -35,7 +50,7 @@ Gestrel 是一个常驻后台的 Windows 11 效率工具。设置界面的定位
 
 ---
 
-## 3. 按钮体系（全项目严格限定 3 级）
+## 4. 按钮体系（全项目严格限定 3 级）
 
 所有页面按钮**禁止尾部 `…` 省略号**、**禁止手拼 `+ ` 文本前缀**、**禁止手写 `BorderBrush="{x:Static SystemColors.AccentColorBrush}"`**。
 
@@ -48,33 +63,38 @@ Gestrel 是一个常驻后台的 Windows 11 效率工具。设置界面的定位
 
 ---
 
-## 4. 核心组件解剖规范
+## 5. 核心组件解剖规范
 
-### 4.1 手势库卡片（严格 4 槽位固定网格）
+### 5.1 手势库卡片（严格 4 槽位固定网格）
 
-单卡尺寸固定（`152 × 176px`，内边距 `12px`），内部 4 行高度锁死，缺失元素必须保留空占位，绝不借位：
+单卡尺寸固定（`152 × 180px`，内边距 `12px`），内部 4 行高度锁死，缺失元素必须保留空占位，绝不借位：
 
-1. **Slot 1 顶栏（`Height="24"`）**：左放类别徽章（高 `20px`）；右**仅放 `⋯` 菜单按钮**（`24×24 SubtleIconButton`），无操作时留空。
-2. **Slot 2 图形（`Height="68"`）**：居中 `56×56 GestureThumb`（完整保留起笔点与方向箭头）。
+1. **Slot 1 顶栏（`Height="24"`）**：左放类别徽章（高 `20px`）；右**仅放 `IconMore` 菜单按钮**（`24×24 CardMenuIconButton`），无操作时留空。
+2. **Slot 2 图形（`Height="68"`）**：居中 `56×56 GestureThumb`（完整保留起笔点与方向箭头，笔触颜色跟随当前主题）。
 3. **Slot 3 名称（`Height="22"`）**：居中单行 `13px SemiBold`，超长省略。
-4. **Slot 4 底栏（`Height="22"`）**：左放使用计数胶囊（0 处显示浅灰「未使用」）；右**仅放系统只读锁 `🔒`**（自定义手势留空）。
+4. **Slot 4 底栏（`Height="22"`）**：左放使用计数胶囊（0 处显示浅灰「未使用」）；右**仅放系统只读锁 `IconLock`**（自定义手势留空）。
 
-### 4.2 常规页（Win11 Settings 卡片行）
+### 5.2 常规页（Win11 Settings 卡片行）
 
 - 每个分组采用 `SectionTitle` + `SurfaceCard` 包裹多行设置，行间以 `SettingsDivider` 分隔。
 - **一行一配置**：左侧标题（`13px SemiBold`）+ 简短说明（`12px Muted`），右侧统一右对齐控件（`ToggleSwitch` / `ComboBox` / 色点与输入框 / 滑块）。
+- **「系统与外观」固定顺序**：`界面语言` → `界面颜色`（跟随系统 / 浅色 / 深色）→ `界面主题`（3 张可视化主题卡片：蓝晶冰 / 青玉温 / 赤陶暖）→ `开机自动启动` → `以管理员身份运行`。
 - 存在父子开关依赖时（如关闭「显示手势轨迹」），子行自动置灰禁用（`Opacity=0.42`, `IsEnabled=False`）。
 
-### 4.3 动作步骤编辑器（`ActionsEditor`）
+### 5.3 关于页（Win11 卡片风，方案 1）
 
-- 每步为独立 `SurfaceCard`：固定 `32px` 顶栏（`步骤 N` 徽章 + `32px` 动作类型下拉框 + 右侧 `SubtleIconButton` `↑ ↓ ✕`），下栏放参数区。切换任何动作类型顶栏高度和位置保持不变。
+- 与常规页保持相同 `740px` 左对齐卡片宽度：
+  1. **顶部品牌 Hero 卡**：`56×56` 实时主题折纸隼 + `Gestrel` + 版本徽章 + 简介 + 右侧「复制版本信息」按钮（`IconCopy`）。
+  2. **项目与支持**：`GitHub 开源仓库`、`版本更新日志`、`反馈问题或建议` 三行整行可点外链（`AboutLinkRowButton` + `IconExternalLink`）。
+  3. **隐私与开源许可**：`隐私承诺`（右侧「100% 离线」徽章）+ `MIT 开源许可证`（`Copyright © 2026 zhangmian` 可点外链）。
+- 界面与托盘菜单均**不提供**「导出诊断包」入口，保持零冗余。
 
-### 4.4 统一弹窗骨架
+### 5.4 动作步骤编辑器（`ActionsEditor`）与统一弹窗骨架
 
-- 所有弹窗外边距统一 `16px`，表单标签列宽统一 `128px`。
-- 底部统一 `1px` 顶分割线 + 左侧摘要/提示 + 右侧 `[取消 SecondaryButton MinWidth=80]` + `8px` + `[确认/保存 PrimaryButton MinWidth=92]`。
+- 每步为独立 `SurfaceCard`：固定 `32px` 顶栏（`步骤 N` 徽章 + `32px` 动作类型下拉框 + 右侧 `SubtleIconButton` 矢量图标 `IconChevronUp` / `IconChevronDown` / `IconClose`），下栏放参数区。
+- 所有弹窗外边距统一 `16px`，表单标签列宽统一 `128px`；底部统一 `1px` 顶分割线 + 左侧摘要/提示 + 右侧 `[取消 SecondaryButton MinWidth=80]` + `8px` + `[确认/保存 PrimaryButton MinWidth=92]`。
 
-### 4.5 列表排序、状态栏与空态
+### 5.5 列表排序、状态栏与空态
 
 - **统一手势排序**：程序与动作绑定列表、添加/编辑绑定选择器、手势库三处统一采用 `BuiltInGestures.OrderForDisplay`（自定义 A–Z → 6 个 `Right+*` 按键/滚轮组合 → 基础方向 → 折线 → 符号）。
 - **底部状态栏**：固定高 `36px`，顶 `1px` 分割线，左状态语义文字，右 `CompactSecondaryButton` 撤销按钮。
@@ -82,9 +102,9 @@ Gestrel 是一个常驻后台的 Windows 11 效率工具。设置界面的定位
 
 ---
 
-## 5. 防回归机制
+## 6. 防回归机制
 
-- 所有 XAML 样式 Token 集中维护在 `src/Gestrel.Settings/App.xaml`。
+- 所有 XAML 样式与 14 枚矢量图标集中维护在 `src/Gestrel.Settings/App.xaml`。
 - `tests/Gestrel.Settings.Tests` 包含两类强制守卫，随 CI 与 Release 自动执行：
-  1. **WPF 冒烟测试**（`SettingsSmokeTests`）：覆盖全窗口/全主题/双语/空配置与富配置实例化与布局。
-  2. **设计系统静态守卫**（`DesignSystemTests`）：自动扫描按钮样式违规、尾部 `…` 省略号、资源引用完整性与构造函数事件守卫规范。
+  1. **WPF 冒烟测试**（`SettingsSmokeTests`）：覆盖全窗口/全主题（3 套配色 × 浅深色）/双语/空配置与富配置实例化与布局。
+  2. **设计系统静态守卫**（`DesignSystemTests`）：自动扫描零 Emoji 违规、按钮样式违规、尾部 `…` 省略号、资源引用完整性、禁用 `GroupBox` 与构造函数事件守卫规范。

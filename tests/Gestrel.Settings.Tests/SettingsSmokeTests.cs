@@ -311,4 +311,31 @@ public sealed class SettingsSmokeTests
             w.Close();
         });
     }
+
+    [Fact]
+    public void ColorSchemes_switch_live_and_sync_icons()
+    {
+        WpfHost.Run(() =>
+        {
+            Loc.SetLanguage("zh-CN");
+            var cfg = DefaultConfig.Create();
+            var w = new MainWindow(new ConfigStore(TempDir()), new ConfigLoadResult { Config = cfg });
+            WpfHost.Layout(w);
+
+            foreach (var mode in new[] { "light", "dark" })
+            {
+                foreach (var scheme in new[] { "blue", "teal", "terra" })
+                {
+                    App.ApplyTheme(mode, scheme);
+                    Assert.Equal(scheme, App.CurrentColorScheme);
+                    Assert.NotNull(KestrelIcon.CreateVectorImage(scheme));
+                    Assert.NotNull(KestrelIcon.CreateWindowIcon(scheme));
+                    WpfHost.Layout(w);
+                }
+            }
+
+            App.ApplyTheme("light", "blue");
+            w.Close();
+        });
+    }
 }

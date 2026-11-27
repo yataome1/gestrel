@@ -58,9 +58,11 @@
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <DockPanel Height="32" Margin="2,0">
-                    <TextBlock DockPanel.Dock="Right" Text="⋮⋮" Opacity="0.38" VerticalAlignment="Center"
-                               Margin="6,0,2,0" Visibility="{Binding GripVisibility}" />
-                    <TextBlock DockPanel.Dock="Left" Width="22" Text="{Binding Icon}" VerticalAlignment="Center" />
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoFillIcon12}"
+                                    Content="{StaticResource IconGrip}" Opacity="0.38"
+                                    Margin="6,0,2,0" Visibility="{Binding GripVisibility}" />
+                    <ContentControl DockPanel.Dock="Left" Style="{StaticResource MonoIcon}"
+                                    Content="{Binding IconGeometry}" Opacity="0.78" Margin="2,0,9,0" />
                     <TextBlock Text="{Binding Label}" FontWeight="{Binding LabelWeight}"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
@@ -129,7 +131,7 @@
                                 Margin="8,0,0,0"
                                 Tag="{Binding Rule}" Click="RemoveDisabledRow_Click"
                                 ToolTip="{l:T S.Disabled.Remove}">
-                          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE74D;" />
+                          <ContentControl Style="{StaticResource MonoIcon}" Content="{StaticResource IconTrash}" />
                         </Button>
                         <Border DockPanel.Dock="Left" Style="{StaticResource PillBadge}" Margin="0,0,10,0">
                           <TextBlock FontSize="11" Text="{Binding TargetLabel}" />
@@ -228,12 +230,12 @@
                           <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,2,0"
                                   Tag="{Binding Binding}" Click="EditBindingRow_Click"
                                   ToolTip="{l:T S.Rules.EditBindingBtn}">
-                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE70F;" />
+                            <ContentControl Style="{StaticResource MonoIcon}" Content="{StaticResource IconEdit}" />
                           </Button>
                           <Button Style="{StaticResource SubtleIconButton}"
                                   Tag="{Binding Binding}" Click="RemoveBindingRow_Click"
                                   ToolTip="{l:T S.Rules.RemoveBinding}">
-                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE74D;" />
+                            <ContentControl Style="{StaticResource MonoIcon}" Content="{StaticResource IconTrash}" />
                           </Button>
                         </StackPanel>
                       </Grid>
@@ -335,7 +337,7 @@
                                   Visibility="{Binding MenuButtonVisibility}"
                                   Tag="{Binding}" Click="GestureCardMenu_Click"
                                   ToolTip="{l:T S.Gestures.MoreActions}">
-                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE712;" />
+                            <ContentControl Style="{StaticResource MonoFillIcon12}" Content="{StaticResource IconMore}" />
                           </Button>
                         </DockPanel>
 
@@ -368,11 +370,10 @@
                                      Text="{Binding UnusedText}"
                                      Visibility="{Binding UnusedVisibility}" />
 
-                          <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
-                                     FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11"
-                                     Opacity="0.48" Text="&#xE72E;"
-                                     Visibility="{Binding LockVisibility}"
-                                     ToolTip="{l:T S.Gestures.SystemLockTip}" />
+                          <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon12}"
+                                          Content="{StaticResource IconLock}" Opacity="0.48"
+                                          Visibility="{Binding LockVisibility}"
+                                          ToolTip="{l:T S.Gestures.SystemLockTip}" />
                         </DockPanel>
                       </Grid>
                     </Border>
@@ -546,6 +547,80 @@
 
                 <Border Style="{StaticResource SettingsDivider}" />
 
+                <!-- 界面主题: 3-palette visual picker (蓝晶冰 / 青玉温 / 赤陶暖), synced with window & tray icon -->
+                <StackPanel Margin="16,12">
+                  <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.ColorScheme}" />
+                  <TextBlock Style="{StaticResource SettingDesc}" Margin="0,2,0,10" Text="{l:T S.General.ColorSchemeDesc}" />
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="10" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="10" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="0" x:Name="SchemeBlueCard" Tag="blue"
+                            Style="{StaticResource SchemeCardButton}" Click="ColorSchemeCard_Click">
+                      <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <Image x:Name="SchemeBlueIcon" Width="28" Height="28" Margin="0,0,10,0" />
+                          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                                     Text="{l:T Scheme.blue}" />
+                        </StackPanel>
+                        <Border Height="4" CornerRadius="2" Margin="0,8,0,0" ClipToBounds="True">
+                          <UniformGrid Columns="4">
+                            <Border Background="#0078D4" />
+                            <Border Background="#005A9E" />
+                            <Border Background="#50B8F5" />
+                            <Border Background="#003E73" />
+                          </UniformGrid>
+                        </Border>
+                      </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="2" x:Name="SchemeTealCard" Tag="teal"
+                            Style="{StaticResource SchemeCardButton}" Click="ColorSchemeCard_Click">
+                      <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <Image x:Name="SchemeTealIcon" Width="28" Height="28" Margin="0,0,10,0" />
+                          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                                     Text="{l:T Scheme.teal}" />
+                        </StackPanel>
+                        <Border Height="4" CornerRadius="2" Margin="0,8,0,0" ClipToBounds="True">
+                          <UniformGrid Columns="4">
+                            <Border Background="#0E8A9C" />
+                            <Border Background="#0A5E6E" />
+                            <Border Background="#59C3CE" />
+                            <Border Background="#073E4B" />
+                          </UniformGrid>
+                        </Border>
+                      </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="4" x:Name="SchemeTerraCard" Tag="terra"
+                            Style="{StaticResource SchemeCardButton}" Click="ColorSchemeCard_Click">
+                      <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <Image x:Name="SchemeTerraIcon" Width="28" Height="28" Margin="0,0,10,0" />
+                          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                                     Text="{l:T Scheme.terra}" />
+                        </StackPanel>
+                        <Border Height="4" CornerRadius="2" Margin="0,8,0,0" ClipToBounds="True">
+                          <UniformGrid Columns="4">
+                            <Border Background="#D85A30" />
+                            <Border Background="#993C1D" />
+                            <Border Background="#F0997B" />
+                            <Border Background="#712B13" />
+                          </UniformGrid>
+                        </Border>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </StackPanel>
+
+                <Border Style="{StaticResource SettingsDivider}" />
+
                 <DockPanel Margin="16,12">
                   <CheckBox DockPanel.Dock="Right" x:Name="Autostart" Margin="16,0,0,0"
                             Style="{StaticResource ToggleSwitch}" Click="Autostart_Click" />
@@ -606,34 +681,112 @@
         </ScrollViewer>
       </TabItem>
 
-      <!-- ============ Tab 4: About ============ -->
+      <!-- ============ Tab 4: About (Option 1 — Win11 Settings Card Style) ============ -->
       <TabItem x:Name="AboutTab" Header="{l:T S.Tab.About}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <Border MaxWidth="500" Margin="24,32" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Top"
-                  Style="{StaticResource SurfaceCard}">
-            <StackPanel HorizontalAlignment="Center">
-              <Image Source="gestrel-256.png" Width="64" Height="64" HorizontalAlignment="Center" Margin="0,0,0,12" />
-              <TextBlock Text="Gestrel" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
-              <TextBlock x:Name="AboutVersionText" Margin="0,4,0,12" HorizontalAlignment="Center"
-                         FontSize="12" Opacity="0.68" />
-              <TextBlock Text="{l:T S.About.Tagline}" FontSize="13" TextWrapping="Wrap"
-                         TextAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,16" />
+          <StackPanel Margin="12,16,12,20" MaxWidth="760" HorizontalAlignment="Left" Width="740">
+            <!-- Hero identity card -->
+            <Border Style="{StaticResource SurfaceCard}" Padding="20,18" Margin="0,0,0,20">
+              <DockPanel>
+                <Image x:Name="AboutHeroIcon" DockPanel.Dock="Left" Width="56" Height="56"
+                       VerticalAlignment="Center" Margin="0,0,16,0" />
+                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0"
+                        Style="{StaticResource SecondaryButton}" Click="CopyVersion_Click">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ContentControl Style="{StaticResource MonoIcon12}" Content="{StaticResource IconCopy}" Margin="0,0,6,0" />
+                    <TextBlock VerticalAlignment="Center" Text="{l:T S.About.CopyInfo}" />
+                  </StackPanel>
+                </Button>
+                <StackPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Gestrel" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Border Style="{StaticResource PillBadge}" Margin="10,0,0,0"
+                            Background="{DynamicResource GestrelAccentSoftBrush}">
+                      <TextBlock x:Name="AboutVersionText" FontSize="11" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource GestrelPrimaryBgBrush}" />
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Text="{l:T S.About.Tagline}" FontSize="13" Opacity="0.74"
+                             TextWrapping="Wrap" Margin="0,4,0,0" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
 
-              <Border Style="{StaticResource SettingsDivider}" Margin="0,0,0,14" />
+            <!-- Section 1: Project & support -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T S.About.GroupProject}" />
+            <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,20">
+              <StackPanel>
+                <Button Style="{StaticResource AboutLinkRowButton}" Click="OpenGitHub_Click">
+                  <DockPanel>
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon}"
+                                    Content="{StaticResource IconExternalLink}" Opacity="0.62" Margin="16,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.ProjectLink}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.ProjectDesc}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
 
-              <TextBlock Text="{l:T S.About.Privacy}" FontSize="12" TextWrapping="Wrap" TextAlignment="Center"
-                         Opacity="0.72" Margin="0,0,0,6" />
-              <TextBlock Text="{l:T S.About.License}" FontSize="12" TextWrapping="Wrap" TextAlignment="Center"
-                         Opacity="0.65" Margin="0,0,0,18" />
+                <Border Style="{StaticResource SettingsDivider}" />
 
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Content="{l:T S.About.ProjectLink}" Click="OpenGitHub_Click" />
-                <Button Style="{StaticResource SecondaryButton}"
-                        Content="{l:T S.About.ExportDiag}" Click="ExportDiagnostics_Click" />
+                <Button Style="{StaticResource AboutLinkRowButton}" Click="OpenReleases_Click">
+                  <DockPanel>
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon}"
+                                    Content="{StaticResource IconExternalLink}" Opacity="0.62" Margin="16,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.Changelog}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.ChangelogDesc}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
+
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <Button Style="{StaticResource AboutLinkRowButton}" Click="OpenIssues_Click">
+                  <DockPanel>
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon}"
+                                    Content="{StaticResource IconExternalLink}" Opacity="0.62" Margin="16,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.Feedback}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.FeedbackDesc}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
               </StackPanel>
-            </StackPanel>
-          </Border>
+            </Border>
+
+            <!-- Section 2: Privacy & open-source license -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T S.About.GroupPrivacy}" />
+            <Border Style="{StaticResource SurfaceCard}">
+              <StackPanel>
+                <DockPanel Margin="16,12">
+                  <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="16,0,0,0"
+                          Background="{DynamicResource GestrelAccentSoftBrush}">
+                    <TextBlock FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource GestrelPrimaryBgBrush}"
+                               Text="{l:T S.About.OfflineBadge}" />
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.PrivacyTitle}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.Privacy}" />
+                  </StackPanel>
+                </DockPanel>
+
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <Button Style="{StaticResource AboutLinkRowButton}" Click="OpenLicense_Click">
+                  <DockPanel>
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon}"
+                                    Content="{StaticResource IconExternalLink}" Opacity="0.62" Margin="16,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.LicenseTitle}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.License}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
+              </StackPanel>
+            </Border>
+          </StackPanel>
         </ScrollViewer>
       </TabItem>
     </TabControl>

@@ -318,6 +318,27 @@ public sealed class ConfigTests : IDisposable
     }
 
     [Fact]
+    [Trait("Req", "FR-44")]
+    public void ColorScheme_defaults_to_blue_and_validates_known_values()
+    {
+        var c = DefaultConfig.Create();
+        Assert.Equal("blue", c.Settings.ColorScheme);
+
+        foreach (var scheme in new[] { "blue", "teal", "terra" })
+        {
+            c.Settings.ColorScheme = scheme;
+            var json = ConfigSerializer.Serialize(c);
+            var loaded = ConfigSerializer.Parse(json);
+            Assert.True(loaded.Success, string.Join("; ", loaded.Errors));
+            Assert.Equal(scheme, loaded.Config!.Settings.ColorScheme);
+        }
+
+        c.Settings.ColorScheme = "purple";
+        var invalid = ConfigValidator.Validate(c);
+        Assert.Contains(invalid, i => i.IsError && i.Path == "settings.colorScheme");
+    }
+
+    [Fact]
     [Trait("Req", "FR-30")]
     public void Mouse_wheel_chords_and_scroll_modifiers_round_trip_and_describe_cleanly()
     {
