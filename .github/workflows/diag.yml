@@ -1,0 +1,38 @@
+name: diag
+on:
+  push:
+    branches: [feat/design-system-and-ui-polish]
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - shell: pwsh
+        continue-on-error: true
+        run: |
+          dotnet restore Gestrel.sln | Out-Null
+          dotnet build Gestrel.sln -c Release --no-restore | Out-Null
+          "" | Out-File test.log -Encoding utf8
+          foreach ($p in @(
+            'tests/Gestrel.Core.Tests',
+            'tests/Gestrel.Actions.Tests',
+            'tests/Gestrel.Integration.Tests',
+            'tests/Gestrel.Settings.Tests'
+          )) {
+            "=== $p ===" | Out-File test.log -Append -Encoding utf8
+            dotnet test $p -c Release --no-build --logger "trx" --results-directory TestResults 2>&1 | Out-File test.log -Append -Encoding utf8
+            "EXIT=$LASTEXITCODE" | Out-File test.log -Append -Encoding utf8
+          }
+      - shell: pwsh
+        run: |
+          git config user.name ci; git config user.email ci@example.com
+          git checkout --orphan ci-logs
+          git rm -rf . -q
+          git add test.log
+          git commit -qm logs
+          git push -f origin ci-logs
