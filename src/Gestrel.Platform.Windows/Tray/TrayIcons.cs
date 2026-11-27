@@ -19,21 +19,32 @@ internal static unsafe class TrayIcons
 {
     private const double Design = 16;
 
-    // Four facets of the kestrel's head, in a 16×16 design grid.
-    private static readonly (uint Argb, (double X, double Y)[] Points)[] Facets =
+    // Four facets of the kestrel's head in a 16×16 design grid (geometry kept in sync with tools/scripts/make_icon.py).
+    private static readonly (double X, double Y)[][] FacetPolygons =
     [
-        (0xFFD85A30, [(2, 11), (8, 2), (9, 9)]),
-        (0xFF993C1D, [(8, 2), (14, 7), (9, 9)]),
-        (0xFFF0997B, [(2, 11), (9, 9), (7, 14)]),
-        (0xFF8F3517, [(9, 9), (14, 7), (12, 13)]), // lighter than the desktop facet so it shows on dark taskbars
+        [(2, 11), (8, 2), (9, 9)],
+        [(8, 2), (14, 7), (9, 9)],
+        [(2, 11), (9, 9), (7, 14)],
+        [(9, 9), (14, 7), (12, 13)],
     ];
 
-    public static nint Create(TrayState state)
+    private static uint[] PaletteOf(string? colorScheme) => colorScheme switch
+    {
+        "teal" => [0xFF0E8A9C, 0xFF0A5E6E, 0xFF59C3CE, 0xFF0B4F5E],
+        "terra" => [0xFFD85A30, 0xFF993C1D, 0xFFF0997B, 0xFF8F3517],
+        _ => [0xFF0078D4, 0xFF005A9E, 0xFF50B8F5, 0xFF004E8C],
+    };
+
+    public static nint Create(TrayState state, string? colorScheme = null)
     {
         var size = Math.Max(16, User32.GetSystemMetrics(Win32.SM_CXSMICON));
+        var palette = PaletteOf(colorScheme);
         var shapes = new List<SceneShape>();
-        foreach (var (argb, points) in Facets)
-            shapes.Add(new PolygonShape(state == TrayState.Paused ? Grey(argb) : argb, points));
+        for (var i = 0; i < FacetPolygons.Length; i++)
+        {
+            var argb = palette[i];
+            shapes.Add(new PolygonShape(state == TrayState.Paused ? Grey(argb) : argb, FacetPolygons[i]));
+        }
 
         if (state == TrayState.DisabledHere)
         {

@@ -50,6 +50,7 @@ public partial class AddBindingWindow : Window
         GestureBinding? editing = null)
     {
         InitializeComponent();
+        Icon = KestrelIcon.CreateWindowIcon(App.CurrentColorScheme);
 
         _categories =
         [

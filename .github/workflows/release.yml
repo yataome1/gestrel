@@ -28,7 +28,17 @@ jobs:
       - name: Build
         run: dotnet build Gestrel.sln -c Release
       - name: Test
-        run: dotnet test Gestrel.sln -c Release --no-build
+        shell: pwsh
+        run: |
+          foreach ($p in @(
+            'tests/Gestrel.Core.Tests',
+            'tests/Gestrel.Actions.Tests',
+            'tests/Gestrel.Integration.Tests',
+            'tests/Gestrel.Settings.Tests'
+          )) {
+            dotnet test $p -c Release --no-build
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
       - name: Publish daemon (Native AOT)
         run: dotnet publish src/Gestrel.Daemon -c Release -r ${{ matrix.rid }} -p:GestrelAot=true -p:Version=${{ steps.v.outputs.version }} -o out/app
       - name: Publish settings (framework-dependent)

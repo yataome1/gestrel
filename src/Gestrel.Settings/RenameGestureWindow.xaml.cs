@@ -12,6 +12,7 @@ public partial class RenameGestureWindow : Window
     public RenameGestureWindow(string currentName, IReadOnlySet<string> existingNames)
     {
         InitializeComponent();
+        Icon = KestrelIcon.CreateWindowIcon(App.CurrentColorScheme);
         _existingNames = existingNames;
         NameBox.Text = currentName;
         Validate();

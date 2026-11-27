@@ -49,6 +49,7 @@ public partial class LearningWindow : Window
         string? targetGesture = null)
     {
         InitializeComponent();
+        Icon = KestrelIcon.CreateWindowIcon(App.CurrentColorScheme);
         _config = config;
         _pipeName = isDev ? "Gestrel.Learn.Dev" : "Gestrel.Learn";
         _onConfigMutated = onConfigMutated;

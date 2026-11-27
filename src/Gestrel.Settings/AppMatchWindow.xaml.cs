@@ -18,6 +18,7 @@ public partial class AppMatchWindow : Window
     public AppMatchWindow(AppRule? existing = null)
     {
         InitializeComponent();
+        Icon = KestrelIcon.CreateWindowIcon(App.CurrentColorScheme);
 
         _preservedTitleRegex = existing?.Match.TitleRegex;
         Title = Loc.T(existing is null ? "S.Rules.AppMatchTitleAdd" : "S.Rules.AppMatchTitleEdit");

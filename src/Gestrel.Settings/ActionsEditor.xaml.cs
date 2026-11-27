@@ -60,11 +60,13 @@ public partial class ActionsEditor : UserControl
         IsValid = true;
         if (target is null) return;
         foreach (var a in target) AddRow(ActionRow.From(a));
+        RenumberSteps();
     }
 
     public void AddNewAction()
     {
         AddRow(new ActionRow { Type = "keys", Keys = "Ctrl+W" });
+        RenumberSteps();
         Commit();
     }
 
@@ -72,6 +74,12 @@ public partial class ActionsEditor : UserControl
     {
         row.PropertyChanged += OnRowChanged;
         _rows.Add(row);
+    }
+
+    private void RenumberSteps()
+    {
+        for (var i = 0; i < _rows.Count; i++)
+            _rows[i].StepNumber = i + 1;
     }
 
     private void Add_Click(object sender, RoutedEventArgs e) => AddNewAction();
@@ -82,6 +90,7 @@ public partial class ActionsEditor : UserControl
         if (ReferenceEquals(_recordingRow, row)) DetachKeyHook();
         row.PropertyChanged -= OnRowChanged;
         _rows.Remove(row);
+        RenumberSteps();
         Commit();
     }
 
@@ -91,6 +100,7 @@ public partial class ActionsEditor : UserControl
         var idx = _rows.IndexOf(row);
         if (idx <= 0) return;
         _rows.Move(idx, idx - 1);
+        RenumberSteps();
         Commit();
     }
 
@@ -100,6 +110,7 @@ public partial class ActionsEditor : UserControl
         var idx = _rows.IndexOf(row);
         if (idx < 0 || idx >= _rows.Count - 1) return;
         _rows.Move(idx, idx + 1);
+        RenumberSteps();
         Commit();
     }
 
@@ -263,6 +274,8 @@ public partial class ActionsEditor : UserControl
 
     private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(ActionRow.StepNumber) or nameof(ActionRow.StepLabel))
+            return;
         if (e.PropertyName is not null && e.PropertyName.EndsWith("Visibility", StringComparison.Ordinal))
             return;
         Commit();

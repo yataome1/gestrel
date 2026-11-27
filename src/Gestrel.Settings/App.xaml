@@ -4,27 +4,341 @@
              ThemeMode="System"
              ShutdownMode="OnMainWindowClose">
   <Application.Resources>
-    <!-- Semantic brushes updated dynamically in App.ApplyTheme for Light / Dark / System modes -->
-    <SolidColorBrush x:Key="GestrelBorderBrush" Color="#26000000" />
-    <SolidColorBrush x:Key="GestrelCardBgBrush" Color="#B3FFFFFF" />
+    <!-- Semantic brushes updated dynamically in App.UpdateSemanticBrushes for Light / Dark / System modes -->
+    <SolidColorBrush x:Key="GestrelBorderBrush" Color="#17000000" />
+    <SolidColorBrush x:Key="GestrelCardBgBrush" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="GestrelSubtleBgBrush" Color="#0A000000" />
+    <SolidColorBrush x:Key="GestrelSubtleHoverBrush" Color="#12000000" />
+    <SolidColorBrush x:Key="GestrelAccentSoftBrush" Color="#1A0067C0" />
+    <SolidColorBrush x:Key="GestrelPrimaryBgBrush" Color="#FF0067C0" />
+    <SolidColorBrush x:Key="GestrelPrimaryHoverBrush" Color="#FF1975C5" />
+    <SolidColorBrush x:Key="GestrelPrimaryPressedBrush" Color="#FF005A9E" />
+    <SolidColorBrush x:Key="GestrelPrimaryFgBrush" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="GestrelDangerBrush" Color="#FFC42B1C" />
-    <SolidColorBrush x:Key="GestrelWarningBrush" Color="#FF9D5D00" />
+    <SolidColorBrush x:Key="GestrelWarningBrush" Color="#FF8A5100" />
+    <SolidColorBrush x:Key="GestrelWarningBgBrush" Color="#179D5D00" />
     <SolidColorBrush x:Key="GestrelSuccessBrush" Color="#FF0F7B0F" />
 
+    <!-- Typography hierarchy (4 levels: PageTitle 18 / SectionTitle 14 / Body 13 / Caption 12) -->
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
     <Style x:Key="Section" TargetType="TextBlock">
       <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Margin" Value="0,12,0,6" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource Section}" />
+    <Style x:Key="SettingTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="SettingDesc" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Opacity" Value="0.68" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
     </Style>
     <Style x:Key="Hint" TargetType="TextBlock">
-      <Setter Property="Opacity" Value="0.72" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Opacity" Value="0.68" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Margin" Value="0,4,0,4" />
     </Style>
-    <Style x:Key="CardGroup" TargetType="GroupBox">
-      <Setter Property="Margin" Value="0,0,0,12" />
-      <Setter Property="Padding" Value="12,10" />
+    <Style x:Key="EmptyStateText" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Opacity" Value="0.60" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Surface & layout building blocks -->
+    <Style x:Key="SurfaceCard" TargetType="Border">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GestrelBorderBrush}" />
+      <Setter Property="Background" Value="{DynamicResource GestrelCardBgBrush}" />
+    </Style>
+    <Style x:Key="SettingsDivider" TargetType="Border">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource GestrelBorderBrush}" />
+    </Style>
+    <Style x:Key="ThumbSlot" TargetType="Border">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GestrelBorderBrush}" />
+      <Setter Property="Background" Value="{DynamicResource GestrelSubtleBgBrush}" />
+    </Style>
+    <Style x:Key="PillBadge" TargetType="Border">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="Background" Value="{DynamicResource GestrelSubtleBgBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- 3-Tier Button System (PrimaryButton / SecondaryButton / SubtleIconButton) -->
+    <Style x:Key="PrimaryButton" TargetType="Button">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource GestrelPrimaryFgBrush}" />
+      <Setter Property="Background" Value="{DynamicResource GestrelPrimaryBgBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" CornerRadius="4"
+                    Background="{TemplateBinding Background}"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GestrelPrimaryHoverBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GestrelPrimaryPressedBrush}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.42" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="CompactSecondaryButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <Style x:Key="SubtleIconButton" TargetType="Button">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" CornerRadius="4" Background="Transparent" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GestrelSubtleHoverBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GestrelSubtleBgBrush}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.35" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="CardMenuIconButton" TargetType="Button" BasedOn="{StaticResource SubtleIconButton}">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+    </Style>
+
+    <!-- Windows 11 Fluent ToggleSwitch built on native CheckBox semantics -->
+    <Style x:Key="ToggleSwitch" TargetType="CheckBox">
+      <Setter Property="Width" Value="40" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Track" Width="40" Height="20" CornerRadius="10"
+                    BorderThickness="1.5"
+                    BorderBrush="{DynamicResource GestrelBorderBrush}"
+                    Background="Transparent">
+              <Ellipse x:Name="Knob" Width="12" Height="12"
+                       HorizontalAlignment="Left" VerticalAlignment="Center"
+                       Margin="2.5,0,0,0"
+                       Fill="{TemplateBinding Foreground}" Opacity="0.65" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Track" Property="Background" Value="{DynamicResource GestrelPrimaryBgBrush}" />
+                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource GestrelPrimaryBgBrush}" />
+                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                <Setter TargetName="Knob" Property="Margin" Value="0,0,2.5,0" />
+                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource GestrelPrimaryFgBrush}" />
+                <Setter TargetName="Knob" Property="Opacity" Value="1" />
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Track" Property="Opacity" Value="0.90" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Track" Property="Opacity" Value="0.40" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Monochrome 16x16 Line-Art Vector Icon Library (0 Emoji) -->
+    <Geometry x:Key="IconGlobe">M 14,8 A 6,6 0 1 1 2,8 A 6,6 0 1 1 14,8 Z M 10.7,8 A 2.7,6 0 1 1 5.3,8 A 2.7,6 0 1 1 10.7,8 Z M 2.2,8 L 13.8,8</Geometry>
+    <Geometry x:Key="IconBlock">M 14,8 A 6,6 0 1 1 2,8 A 6,6 0 1 1 14,8 Z M 3.8,3.8 L 12.2,12.2</Geometry>
+    <Geometry x:Key="IconWindow">M 4,3 H 12 A 2,2 0 0 1 14,5 V 11 A 2,2 0 0 1 12,13 H 4 A 2,2 0 0 1 2,11 V 5 A 2,2 0 0 1 4,3 Z M 2,6.2 H 14</Geometry>
+    <Geometry x:Key="IconGrip">M 6.9,4.5 A 0.9,0.9 0 1 1 5.1,4.5 A 0.9,0.9 0 1 1 6.9,4.5 Z M 10.9,4.5 A 0.9,0.9 0 1 1 9.1,4.5 A 0.9,0.9 0 1 1 10.9,4.5 Z M 6.9,8 A 0.9,0.9 0 1 1 5.1,8 A 0.9,0.9 0 1 1 6.9,8 Z M 10.9,8 A 0.9,0.9 0 1 1 9.1,8 A 0.9,0.9 0 1 1 10.9,8 Z M 6.9,11.5 A 0.9,0.9 0 1 1 5.1,11.5 A 0.9,0.9 0 1 1 6.9,11.5 Z M 10.9,11.5 A 0.9,0.9 0 1 1 9.1,11.5 A 0.9,0.9 0 1 1 10.9,11.5 Z</Geometry>
+    <Geometry x:Key="IconLock">M 5,7.5 H 11 A 1.5,1.5 0 0 1 12.5,9 V 12 A 1.5,1.5 0 0 1 11,13.5 H 5 A 1.5,1.5 0 0 1 3.5,12 V 9 A 1.5,1.5 0 0 1 5,7.5 Z M 5.5,7.5 V 5.5 A 2.5,2.5 0 0 1 10.5,5.5 V 7.5</Geometry>
+    <Geometry x:Key="IconMore">M 4.9,8 A 1.1,1.1 0 1 1 2.7,8 A 1.1,1.1 0 1 1 4.9,8 Z M 9.1,8 A 1.1,1.1 0 1 1 6.9,8 A 1.1,1.1 0 1 1 9.1,8 Z M 13.3,8 A 1.1,1.1 0 1 1 11.1,8 A 1.1,1.1 0 1 1 13.3,8 Z</Geometry>
+    <Geometry x:Key="IconEdit">M 11.2,2.8 L 13.2,4.8 L 5.8,12.2 L 3.2,12.8 L 3.8,10.2 Z</Geometry>
+    <Geometry x:Key="IconTrash">M 3,4.5 H 13 M 6,4.5 V 3 H 10 V 4.5 M 4.5,4.5 L 5.1,13 H 10.9 L 11.5,4.5</Geometry>
+    <Geometry x:Key="IconPlus">M 8,3 V 13 M 3,8 H 13</Geometry>
+    <Geometry x:Key="IconChevronUp">M 4,10 L 8,6 L 12,10</Geometry>
+    <Geometry x:Key="IconChevronDown">M 4,6 L 8,10 L 12,6</Geometry>
+    <Geometry x:Key="IconClose">M 4,4 L 12,12 M 12,4 L 4,12</Geometry>
+    <Geometry x:Key="IconCopy">M 7,5.5 H 12 A 1.5,1.5 0 0 1 13.5,7 V 12 A 1.5,1.5 0 0 1 12,13.5 H 7 A 1.5,1.5 0 0 1 5.5,12 V 7 A 1.5,1.5 0 0 1 7,5.5 Z M 3.5,10.5 H 3 A 1.5,1.5 0 0 1 1.5,9 V 3 A 1.5,1.5 0 0 1 3,1.5 H 9 A 1.5,1.5 0 0 1 10.5,3 V 3.5</Geometry>
+    <Geometry x:Key="IconExternalLink">M 9.5,2.5 H 13.5 V 6.5 M 13.5,2.5 L 7.5,8.5 M 12,9.5 V 12 A 1.5,1.5 0 0 1 10.5,13.5 H 3.5 A 1.5,1.5 0 0 1 2,12 V 5 A 1.5,1.5 0 0 1 3.5,3.5 H 6</Geometry>
+
+    <Style x:Key="MonoIcon" TargetType="ContentControl">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContentControl">
+            <Viewbox Stretch="Uniform">
+              <Canvas Width="16" Height="16">
+                <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                      Stroke="{TemplateBinding Foreground}"
+                      StrokeThickness="1.45"
+                      StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round"
+                      StrokeLineJoin="Round" />
+              </Canvas>
+            </Viewbox>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="MonoIcon12" TargetType="ContentControl" BasedOn="{StaticResource MonoIcon}">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+    </Style>
+
+    <Style x:Key="MonoFillIcon" TargetType="ContentControl">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContentControl">
+            <Viewbox Stretch="Uniform">
+              <Canvas Width="16" Height="16">
+                <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                      Fill="{TemplateBinding Foreground}" />
+              </Canvas>
+            </Viewbox>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="MonoFillIcon12" TargetType="ContentControl" BasedOn="{StaticResource MonoFillIcon}">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+    </Style>
+
+    <!-- Clickable visual card for the 3-theme color scheme picker -->
+    <Style x:Key="SchemeCardButton" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource GestrelCardBgBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GestrelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="10,9" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" CornerRadius="8"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    Background="{TemplateBinding Background}"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.94" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.86" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Full-width clickable settings/about link row -->
+    <Style x:Key="AboutLinkRowButton" TargetType="Button">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="16,12" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" Background="Transparent" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GestrelSubtleBgBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource GestrelSubtleHoverBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
   </Application.Resources>
 </Application>

@@ -23,7 +23,6 @@ internal sealed class DaemonApp : IDisposable
     private const int CmdSettings = 102;
     private const int CmdLearning = 103;
     private const int CmdFolder = 104;
-    private const int CmdDiagnostics = 105;
     private const int CmdExit = 106;
 
     private readonly DaemonOptions _options;
@@ -77,6 +76,7 @@ internal sealed class DaemonApp : IDisposable
         var engineConfig = EngineConfig.From(_config);
 
         _tray = new TrayHost();
+        _tray.SetColorScheme(_config.Settings.ColorScheme);
         _notifier = new TrayNotifier(_tray);
         _env = new HookEnvironment(engineConfig.Rules, _windows.IsSelfElevated) { DisableInFullscreen = engineConfig.DisableInFullscreen };
         var runner = new ActionRunner(_windows, _injector);
@@ -124,6 +124,9 @@ internal sealed class DaemonApp : IDisposable
     /// <summary>Called when a second instance is started (FR-42): open settings.</summary>
     public void Activate() => _tray.Invoke(() => LaunchSettings());
 
+    /// <summary>Gracefully stops the daemon so an elevated/replacement instance can take over.</summary>
+    public void RequestShutdown() => _tray?.Invoke(TrayHost.Quit);
+
     private void OnLearningModeChanged(bool active)
     {
         _learningActive = active;
@@ -149,7 +152,6 @@ internal sealed class DaemonApp : IDisposable
             new TrayMenuItem(CmdLearning, Loc.T("Tray.LearningMode")),
             new TrayMenuItem(0, "", Separator: true),
             new TrayMenuItem(CmdFolder, Loc.T("Tray.OpenConfigFolder")),
-            new TrayMenuItem(CmdDiagnostics, Loc.T("Tray.ExportDiagnostics")),
             new TrayMenuItem(0, "", Separator: true),
             new TrayMenuItem(CmdExit, Loc.T("Tray.Exit")),
         ];
@@ -171,19 +173,6 @@ internal sealed class DaemonApp : IDisposable
             case CmdSettings: LaunchSettings(); break;
             case CmdLearning: LaunchSettings("--learning-mode"); break;
             case CmdFolder: Process.Start(new ProcessStartInfo(_store.Directory) { UseShellExecute = true })?.Dispose(); break;
-            case CmdDiagnostics:
-                try
-                {
-                    var path = DiagnosticsPackage.Create(_log.Directory, _config, Stats());
-                    _notifier.Info(Loc.T("App.Name"), Loc.T("Diag.Exported", path));
-                }
-                catch (Exception ex)
-                {
-                    Log.Error("diagnostics export failed", ex);
-                    _notifier.Warning(Loc.T("App.Name"), ex.Message);
-                }
-
-                break;
             case CmdExit: TrayHost.Quit(); break;
         }
     }
@@ -307,6 +296,7 @@ internal sealed class DaemonApp : IDisposable
         _machine.Settings = ec.Input;
         _engine.Engine.Config = ec;
         _engine.Overlay.Apply(cfg.Settings.Trail);
+        _tray.SetColorScheme(cfg.Settings.ColorScheme);
         ApplySideEffects(cfg);
         UpdateTrayState();
         if (_lastConfigFailed)
@@ -357,11 +347,6 @@ internal sealed class DaemonApp : IDisposable
             _notifier.Warning(Loc.T("App.Name"), ex.Message);
         }
     }
-
-    private string Stats() =>
-        $"Hook latency: {_hooks.Latency.Describe()}\nHook reinstalls: {_hooks.ReinstallCount}\n" +
-        $"Queue drops: {_engine.Sink.Queue.Dropped}\nPaused: {_paused}\nLearning: {_learningActive}\n" +
-        $"Elevated: {_windows.IsSelfElevated}\nConfig dir: {_store.Directory}";
 
     private static byte[] ToBytes(double[] flat)
     {

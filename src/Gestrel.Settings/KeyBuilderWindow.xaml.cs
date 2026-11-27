@@ -16,10 +16,12 @@ public sealed record KeyChoiceItem(string Value, string Label);
 public partial class KeyBuilderWindow : Window
 {
     private readonly List<KeyChoiceItem> _choices;
+    private bool _ready;
 
     public KeyBuilderWindow(string initialKeys)
     {
         InitializeComponent();
+        Icon = KestrelIcon.CreateWindowIcon(App.CurrentColorScheme);
 
         _choices = BuildChoices();
         KeyChoiceBox.ItemsSource = _choices;
@@ -27,6 +29,7 @@ public partial class KeyBuilderWindow : Window
 
         ExpressionBox.Text = initialKeys.Trim();
         PrefillComposer(initialKeys);
+        _ready = true;
         UpdateComposerButtons();
         ValidateExpression();
         Loaded += (_, _) => ExpressionBox.Focus();
@@ -145,13 +148,13 @@ public partial class KeyBuilderWindow : Window
 
     private void Composer_Changed(object sender, RoutedEventArgs e)
     {
-        if (!IsInitialized) return;
+        if (!_ready) return;
         UpdateComposerButtons();
     }
 
     private void WheelStepsBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (!IsInitialized) return;
+        if (!_ready) return;
         UpdateComposerButtons();
     }
 
@@ -183,7 +186,7 @@ public partial class KeyBuilderWindow : Window
 
     private void ExpressionBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (!IsInitialized) return;
+        if (!_ready) return;
         ValidateExpression();
     }
 

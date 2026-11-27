@@ -70,6 +70,7 @@
         "disableInFullscreen": { "type": "boolean", "default": true },
         "language": { "enum": ["auto", "zh-CN", "en"] },
         "theme": { "enum": ["system", "light", "dark"], "default": "system" },
+        "colorScheme": { "enum": ["blue", "teal", "terra"], "default": "blue" },
         "startWithWindows": { "type": "boolean" },
         "startElevated": { "type": "boolean" },
         "notifyUnrecognized": { "type": "boolean", "default": false }

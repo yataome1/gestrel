@@ -128,6 +128,13 @@ public sealed class ActionOptions
             new("dark", "Theme.dark"),
         ];
 
+        ColorSchemes =
+        [
+            new("blue", "Scheme.blue"),
+            new("teal", "Scheme.teal"),
+            new("terra", "Scheme.terra"),
+        ];
+
         Loc.Changed += RefreshAll;
     }
 
@@ -150,6 +157,8 @@ public sealed class ActionOptions
     public IReadOnlyList<OptionItem<string>> Languages { get; }
 
     public IReadOnlyList<OptionItem<string>> Themes { get; }
+
+    public IReadOnlyList<OptionItem<string>> ColorSchemes { get; }
 
     public static IReadOnlyList<PresetCategory> KeyPresetCategories { get; } =
     [
@@ -215,6 +224,7 @@ public sealed class ActionOptions
         foreach (var i in BypassKeys) i.Refresh();
         foreach (var i in Languages) i.Refresh();
         foreach (var i in Themes) i.Refresh();
+        foreach (var i in ColorSchemes) i.Refresh();
     }
 }
 
@@ -241,10 +251,25 @@ public sealed class ActionRow : INotifyPropertyChanged
     private string _commandArgs = "";
     private bool _commandHidden = true;
     private bool _commandWait;
+    private int _stepNumber = 1;
     private int _commandTimeoutMs = 10_000;
     private string? _commandWorkingDir;
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public int StepNumber
+    {
+        get => _stepNumber;
+        set
+        {
+            if (_stepNumber == value) return;
+            _stepNumber = value;
+            Notify(nameof(StepNumber));
+            Notify(nameof(StepLabel));
+        }
+    }
+
+    public string StepLabel => Loc.T("S.Rules.StepBadge", _stepNumber);
 
     public string Type
     {

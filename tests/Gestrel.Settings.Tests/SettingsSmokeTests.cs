@@ -260,4 +260,82 @@ public sealed class SettingsSmokeTests
             }
         });
     }
+
+    [Fact]
+    public void BindingList_orders_gestures_canonically_with_wheel_rockers_adjacent()
+    {
+        WpfHost.Run(() =>
+        {
+            Loc.SetLanguage("zh-CN");
+            var cfg = DefaultConfig.Create();
+            DefaultConfig.EnsureBuiltInGestures(cfg);
+            cfg.Global.Gestures.Clear();
+            cfg.Global.Gestures.AddRange(
+            [
+                new GestureBinding { Gesture = "Down", Actions = [new KeysAction { Keys = "Ctrl+W" }] },
+                new GestureBinding { Gesture = "Right+WheelDown", Actions = [new KeysAction { Keys = "Shift+WheelDown*3" }] },
+                new GestureBinding { Gesture = "Up", Actions = [new KeysAction { Keys = "F5" }] },
+                new GestureBinding { Gesture = "Right+WheelUp", Actions = [new KeysAction { Keys = "Shift+WheelUp*3" }] },
+            ]);
+
+            var w = new MainWindow(new ConfigStore(TempDir()), new ConfigLoadResult { Config = cfg });
+            WpfHost.Layout(w);
+            var list = (ListBox)w.FindName("BindingList");
+            var names = list.Items.Cast<BindingItem>().Select(i => i.GestureName).ToList();
+            Assert.Equal(["Right+WheelUp", "Right+WheelDown", "Up", "Down"], names);
+            w.Close();
+        });
+    }
+
+    [Fact]
+    public void TrailEnabled_and_independent_Autostart_Elevated_load_correctly()
+    {
+        WpfHost.Run(() =>
+        {
+            var cfg = DefaultConfig.Create();
+            cfg.Settings.Trail.Enabled = false;
+            cfg.Settings.StartWithWindows = false;
+            cfg.Settings.StartElevated = true;
+
+            var w = new MainWindow(new ConfigStore(TempDir()), new ConfigLoadResult { Config = cfg });
+            WpfHost.Layout(w);
+
+            var sub = (FrameworkElement)w.FindName("TrailSubRows");
+            Assert.False(sub.IsEnabled);
+            Assert.True(sub.Opacity < 0.6);
+
+            var auto = (CheckBox)w.FindName("Autostart");
+            var elev = (CheckBox)w.FindName("Elevated");
+            Assert.False(auto.IsChecked == true);
+            Assert.True(elev.IsChecked == true);
+            w.Close();
+        });
+    }
+
+    [Fact]
+    public void ColorSchemes_switch_live_and_sync_icons()
+    {
+        WpfHost.Run(() =>
+        {
+            Loc.SetLanguage("zh-CN");
+            var cfg = DefaultConfig.Create();
+            var w = new MainWindow(new ConfigStore(TempDir()), new ConfigLoadResult { Config = cfg });
+            WpfHost.Layout(w);
+
+            foreach (var mode in new[] { "light", "dark" })
+            {
+                foreach (var scheme in new[] { "blue", "teal", "terra" })
+                {
+                    App.ApplyTheme(mode, scheme);
+                    Assert.Equal(scheme, App.CurrentColorScheme);
+                    Assert.NotNull(KestrelIcon.CreateVectorImage(scheme));
+                    Assert.NotNull(KestrelIcon.CreateWindowIcon(scheme));
+                    WpfHost.Layout(w);
+                }
+            }
+
+            App.ApplyTheme("light", "blue");
+            w.Close();
+        });
+    }
 }

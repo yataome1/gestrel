@@ -3,35 +3,50 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Gestrel.Settings"
         xmlns:c="clr-namespace:Gestrel.Settings.Controls"
-        Title="{l:T S.Title}" Width="960" Height="660" MinWidth="860" MinHeight="580"
+        Title="{l:T S.Title}"
+        Width="1020" Height="700" MinWidth="860" MinHeight="580"
         WindowStartupLocation="CenterScreen" Icon="gestrel-256.png">
   <DockPanel>
-    <!-- Auto-save & Undo status bar (theme-adaptive foreground) -->
-    <Border DockPanel.Dock="Bottom" Padding="14,7" BorderThickness="0,1,0,0"
+    <!-- Unified 36px Status Bar -->
+    <Border DockPanel.Dock="Bottom" Height="36" Padding="16,0"
+            BorderThickness="0,1,0,0"
             BorderBrush="{DynamicResource GestrelBorderBrush}">
-      <DockPanel>
-        <Button x:Name="UndoStatusButton" DockPanel.Dock="Right" Padding="12,3" Margin="10,0,0,0"
-                Visibility="Collapsed" Content="{l:T S.Status.Undo}" Click="UndoStatus_Click" />
-        <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.88"
+      <DockPanel VerticalAlignment="Center">
+        <Button x:Name="UndoStatusButton" DockPanel.Dock="Right" Margin="10,0,0,0"
+                Style="{StaticResource CompactSecondaryButton}"
+                Content="{l:T S.Status.Undo}" Visibility="Collapsed" Click="UndoStatus_Click" />
+        <TextBlock x:Name="StatusText" VerticalAlignment="Center" FontSize="12"
                    TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
 
-    <TabControl x:Name="Tabs" Margin="8">
-      <!-- ============ Tab 1: Programs & actions (+ Disabled programs) ============ -->
+    <TabControl x:Name="Tabs" Margin="12,8,12,8">
+      <!-- ============ Tab 1: Programs & actions ============ -->
       <TabItem x:Name="RulesTab" Header="{l:T S.Tab.Rules}">
-        <Grid Margin="8">
+        <Grid Margin="8,12,8,8">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="244" />
+            <ColumnDefinition Width="16" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
 
           <!-- Left scope list (pinned Global & Disabled + drag-reorderable custom programs) -->
-          <DockPanel Margin="0,0,14,0">
-            <UniformGrid DockPanel.Dock="Bottom" Columns="2" Margin="0,8,0,0">
-              <Button Margin="0,0,4,0" Content="{l:T S.Rules.AddApp}" Click="AddApp_Click" />
-              <Button x:Name="RemoveAppButton" Margin="4,0,0,0" Content="{l:T S.Rules.RemoveApp}" Click="RemoveApp_Click" />
-            </UniformGrid>
+          <DockPanel Grid.Column="0">
+            <!-- Equal-width stretched Secondary buttons with exact 8px gap -->
+            <Grid DockPanel.Dock="Bottom" Margin="0,10,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Button Grid.Column="0" Style="{StaticResource SecondaryButton}"
+                      HorizontalAlignment="Stretch"
+                      Content="{l:T S.Rules.AddApp}" Click="AddApp_Click" />
+              <Button Grid.Column="2" x:Name="RemoveAppButton" Style="{StaticResource SecondaryButton}"
+                      HorizontalAlignment="Stretch"
+                      Content="{l:T S.Rules.RemoveApp}" Click="RemoveApp_Click" />
+            </Grid>
+
             <ListBox x:Name="RuleList" AllowDrop="True" HorizontalContentAlignment="Stretch"
                      ToolTip="{l:T S.Rules.DragReorderTip}"
                      SelectionChanged="RuleList_SelectionChanged"
@@ -42,10 +57,12 @@
                      Drop="RuleList_Drop">
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <DockPanel Margin="2,4">
-                    <TextBlock DockPanel.Dock="Right" Text="⋮⋮" Opacity="0.4" VerticalAlignment="Center"
-                               Margin="6,0,2,0" Visibility="{Binding GripVisibility}" />
-                    <TextBlock DockPanel.Dock="Left" Width="22" Text="{Binding Icon}" VerticalAlignment="Center" />
+                  <DockPanel Height="32" Margin="2,0">
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoFillIcon12}"
+                                    Content="{StaticResource IconGrip}" Opacity="0.38"
+                                    Margin="6,0,2,0" Visibility="{Binding GripVisibility}" />
+                    <ContentControl DockPanel.Dock="Left" Style="{StaticResource MonoIcon}"
+                                    Content="{Binding IconGeometry}" Opacity="0.78" Margin="2,0,9,0" />
                     <TextBlock Text="{Binding Label}" FontWeight="{Binding LabelWeight}"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
@@ -54,28 +71,29 @@
             </ListBox>
           </DockPanel>
 
-          <!-- Right detail area -->
-          <Grid Grid.Column="1">
-            <!-- A. Disabled programs panel -->
+          <!-- Right detail pane -->
+          <Grid Grid.Column="2">
+            <!-- A. Disabled programs panel (symmetric with Global/App view, zero GroupBox) -->
             <DockPanel x:Name="DisabledPanel" Visibility="Collapsed">
-              <StackPanel DockPanel.Dock="Top">
-                <TextBlock Style="{StaticResource Section}" Margin="0,0,0,4" Text="{l:T S.Disabled.Header}" />
-                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10" Text="{l:T S.Disabled.Hint}" />
+              <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                <TextBlock Style="{StaticResource PageTitle}" Text="{l:T S.Disabled.Header}" />
+                <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.Disabled.Hint}" />
 
-                <GroupBox Style="{StaticResource CardGroup}">
+                <Border Style="{StaticResource SurfaceCard}" Margin="0,12,0,0" Padding="14,12">
                   <StackPanel>
-                    <!-- Drag-and-drop Finder Tool -->
+                    <!-- Finder Tool row -->
                     <DockPanel Margin="0,0,0,10">
-                      <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0"
-                                 FontWeight="SemiBold" Text="{l:T S.Finder.Label}" />
-                      <c:WindowFinderControl x:Name="DisabledFinder" DockPanel.Dock="Left"
-                                             Margin="0,0,10,0" ToolTip="{l:T S.Finder.Tip}" />
+                      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"
+                                   Text="{l:T S.Finder.Label}" />
+                        <c:WindowFinderControl x:Name="DisabledFinder" />
+                      </StackPanel>
                       <TextBlock x:Name="DisabledFinderReadout" VerticalAlignment="Center"
-                                 TextWrapping="Wrap" Opacity="0.78" />
+                                 Style="{StaticResource SettingDesc}" Margin="0" />
                     </DockPanel>
 
-                    <!-- Target property radio group -->
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <!-- Target kind selector -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                       <RadioButton x:Name="DisableByProcess" GroupName="DisabledTarget" IsChecked="True"
                                    Margin="0,0,16,0" Content="{l:T S.Disabled.TargetProcess}"
                                    Checked="DisabledTarget_Changed" />
@@ -87,79 +105,77 @@
                                    Checked="DisabledTarget_Changed" />
                     </StackPanel>
 
-                    <!-- Match pattern + Add button -->
-                    <TextBlock Margin="0,0,0,4" Text="{l:T S.Disabled.Pattern}" />
+                    <!-- Match pattern + ONE PrimaryButton -->
+                    <TextBlock Margin="0,0,0,6" Text="{l:T S.Disabled.Pattern}" />
                     <DockPanel>
-                      <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="14,5"
+                      <Button DockPanel.Dock="Right" Margin="8,0,0,0"
+                              Style="{StaticResource PrimaryButton}"
                               Content="{l:T S.Disabled.Add}" Click="AddDisabled_Click" />
-                      <TextBox x:Name="DisabledPatternBox" />
+                      <TextBox x:Name="DisabledPatternBox" Height="32" VerticalContentAlignment="Center" />
                     </DockPanel>
 
-                    <CheckBox x:Name="DisabledFuzzyCheck" Margin="0,8,0,2" IsChecked="False"
+                    <CheckBox x:Name="DisabledFuzzyCheck" Margin="0,10,0,2" IsChecked="False"
                               Content="{l:T S.Disabled.Fuzzy}" />
-                    <TextBlock Style="{StaticResource Hint}" FontSize="12" Text="{l:T S.Disabled.PatternHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{l:T S.Disabled.PatternHint}" />
                   </StackPanel>
-                </GroupBox>
+                </Border>
               </StackPanel>
 
-              <Button DockPanel.Dock="Bottom" Margin="0,8,0,0" HorizontalAlignment="Left"
-                      Content="{l:T S.Disabled.Remove}" Click="RemoveDisabledSelected_Click" />
-
               <Grid>
-                <ListBox x:Name="DisabledList" HorizontalContentAlignment="Stretch">
+                <ListBox x:Name="DisabledList" HorizontalContentAlignment="Stretch"
+                         PreviewKeyDown="DisabledList_PreviewKeyDown">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
-                      <DockPanel Margin="2,4">
-                        <Button DockPanel.Dock="Right" Width="30" Height="28" Padding="0" Margin="8,0,0,0"
+                      <DockPanel Height="40" Margin="4,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource SubtleIconButton}"
+                                Margin="8,0,0,0"
                                 Tag="{Binding Rule}" Click="RemoveDisabledRow_Click"
                                 ToolTip="{l:T S.Disabled.Remove}">
-                          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE74D;" />
+                          <ContentControl Style="{StaticResource MonoIcon}" Content="{StaticResource IconTrash}" />
                         </Button>
-                        <Border DockPanel.Dock="Left" Padding="6,2" Margin="0,0,8,0" CornerRadius="4"
-                                BorderThickness="1" BorderBrush="{DynamicResource GestrelBorderBrush}">
+                        <Border DockPanel.Dock="Left" Style="{StaticResource PillBadge}" Margin="0,0,10,0">
                           <TextBlock FontSize="11" Text="{Binding TargetLabel}" />
                         </Border>
-                        <Border DockPanel.Dock="Right" Padding="6,2" Margin="8,0,0,0" CornerRadius="4"
-                                BorderThickness="1" BorderBrush="{x:Static SystemColors.AccentColorBrush}"
+                        <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="8,0,0,0"
+                                Background="{DynamicResource GestrelAccentSoftBrush}"
                                 Visibility="{Binding FuzzyVisibility}">
-                          <TextBlock FontSize="11" Text="{Binding FuzzyLabel}" />
+                          <TextBlock FontSize="11" Foreground="{DynamicResource GestrelPrimaryBgBrush}"
+                                     Text="{Binding FuzzyLabel}" />
                         </Border>
-                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Pattern}" />
+                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
+                                   Text="{Binding Pattern}" TextTrimming="CharacterEllipsis" />
                       </DockPanel>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock x:Name="DisabledEmptyText" Style="{StaticResource Hint}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                           Text="{l:T S.Disabled.Empty}" />
+                <TextBlock x:Name="DisabledEmptyText" Style="{StaticResource EmptyStateText}"
+                           IsHitTestVisible="False" Text="{l:T S.Disabled.Empty}" />
               </Grid>
             </DockPanel>
 
-            <!-- B. Global / Program bindings panel (full-height list + unified Add/Edit dialog) -->
+            <!-- B. Global / Program bindings panel -->
             <DockPanel x:Name="BindingsScopePanel">
-              <!-- Scope header + Match rules dialog button -->
-              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+              <!-- Scope header + Match rules SecondaryButton -->
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                 <Button x:Name="EditAppMatchButton" DockPanel.Dock="Right" VerticalAlignment="Center"
-                        Padding="12,5" Margin="10,0,0,0"
+                        Margin="12,0,0,0" Style="{StaticResource SecondaryButton}"
                         Content="{l:T S.Rules.MatchRulesBtn}" Click="EditAppMatch_Click" />
                 <StackPanel VerticalAlignment="Center">
-                  <TextBlock x:Name="ScopeTitleText" FontSize="17" FontWeight="SemiBold"
-                             TextTrimming="CharacterEllipsis" />
-                  <TextBlock x:Name="ScopeSummaryText" Margin="0,2,0,0" FontSize="12" Opacity="0.68"
-                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock x:Name="ScopeTitleText" Style="{StaticResource PageTitle}" />
+                  <TextBlock x:Name="ScopeSummaryText" Style="{StaticResource SettingDesc}"
+                             TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </StackPanel>
               </DockPanel>
 
-              <!-- Toolbar: Add binding + count & search -->
-              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                <Button DockPanel.Dock="Left" Padding="14,5" FontWeight="SemiBold"
-                        BorderBrush="{x:Static SystemColors.AccentColorBrush}"
+              <!-- Toolbar: ONE PrimaryButton + count & search -->
+              <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                <Button DockPanel.Dock="Left" Style="{StaticResource PrimaryButton}"
                         Content="{l:T S.Rules.AddBinding}" Click="AddBinding_Click" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                  <TextBlock x:Name="BindingsCountText" VerticalAlignment="Center" Margin="0,0,10,0"
+                  <TextBlock x:Name="BindingsCountText" VerticalAlignment="Center" Margin="0,0,12,0"
                              FontSize="12" Opacity="0.68" />
-                  <Grid Width="210">
-                    <TextBox x:Name="BindingSearchBox"
+                  <Grid Width="210" Height="32">
+                    <TextBox x:Name="BindingSearchBox" Height="32" VerticalContentAlignment="Center"
                              ToolTip="{l:T S.Rules.SearchBindings}"
                              TextChanged="BindingSearch_TextChanged" />
                     <TextBlock x:Name="BindingSearchPlaceholder" Margin="10,0,8,0" VerticalAlignment="Center"
@@ -171,55 +187,55 @@
               </DockPanel>
 
               <!-- Subtle interaction hint -->
-              <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" FontSize="11" Margin="0,6,0,0"
+              <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="0,8,0,0"
                          Text="{l:T S.Rules.DoubleClickToEdit}" />
 
-              <!-- Full-height bindings list -->
+              <!-- Full-height ordered bindings list (fixed 44px rows, 32px thumb in 36px slot) -->
               <Grid>
                 <ListBox x:Name="BindingList" HorizontalContentAlignment="Stretch"
                          MouseDoubleClick="BindingList_MouseDoubleClick"
                          PreviewKeyDown="BindingList_PreviewKeyDown">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
-                      <Grid Margin="2,4">
+                      <Grid Height="44" Margin="2,0">
                         <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="42" />
-                          <ColumnDefinition Width="148" />
+                          <ColumnDefinition Width="46" />
+                          <ColumnDefinition Width="152" />
                           <ColumnDefinition Width="*" />
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <c:GestureThumb Grid.Column="0" Width="34" Height="34" HorizontalAlignment="Left"
-                                        Sample="{Binding Sample}" Kind="{Binding Kind}"
-                                        GestureName="{Binding GestureName}" />
+                        <Border Grid.Column="0" Style="{StaticResource ThumbSlot}" HorizontalAlignment="Left">
+                          <c:GestureThumb Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          Sample="{Binding Sample}" Kind="{Binding Kind}"
+                                          GestureName="{Binding GestureName}" />
+                        </Border>
 
-                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="6,0,10,0"
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="4,0,10,0"
                                    FontWeight="SemiBold" Text="{Binding GestureName}"
                                    TextTrimming="CharacterEllipsis" />
 
                         <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0">
-                          <Border DockPanel.Dock="Right" Padding="7,1" Margin="8,0,0,0" CornerRadius="9"
-                                  VerticalAlignment="Center"
-                                  Background="{DynamicResource GestrelSubtleBgBrush}"
+                          <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="8,0,0,0"
                                   Visibility="{Binding StepBadgeVisibility}"
                                   ToolTip="{Binding ActionTooltip}">
                             <TextBlock FontSize="11" Opacity="0.82" Text="{Binding StepBadgeText}" />
                           </Border>
-                          <TextBlock VerticalAlignment="Center" Opacity="0.88"
+                          <TextBlock VerticalAlignment="Center" Opacity="0.78"
                                      Text="{Binding ActionSummary}" TextTrimming="CharacterEllipsis"
                                      ToolTip="{Binding ActionTooltip}" />
                         </DockPanel>
 
                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                          <Button Width="30" Height="28" Padding="0" Margin="0,0,4,0"
+                          <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,2,0"
                                   Tag="{Binding Binding}" Click="EditBindingRow_Click"
                                   ToolTip="{l:T S.Rules.EditBindingBtn}">
-                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE70F;" />
+                            <ContentControl Style="{StaticResource MonoIcon}" Content="{StaticResource IconEdit}" />
                           </Button>
-                          <Button Width="30" Height="28" Padding="0"
+                          <Button Style="{StaticResource SubtleIconButton}"
                                   Tag="{Binding Binding}" Click="RemoveBindingRow_Click"
                                   ToolTip="{l:T S.Rules.RemoveBinding}">
-                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE74D;" />
+                            <ContentControl Style="{StaticResource MonoIcon}" Content="{StaticResource IconTrash}" />
                           </Button>
                         </StackPanel>
                       </Grid>
@@ -227,31 +243,31 @@
                   </ListBox.ItemTemplate>
                 </ListBox>
 
-                <TextBlock x:Name="BindingsEmptyText" Style="{StaticResource Hint}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                           Visibility="Collapsed" />
+                <TextBlock x:Name="BindingsEmptyText" Style="{StaticResource EmptyStateText}"
+                           IsHitTestVisible="False" Visibility="Collapsed" />
               </Grid>
             </DockPanel>
           </Grid>
         </Grid>
       </TabItem>
 
-      <!-- ============ Tab 2: Gesture library (Card gallery) ============ -->
+      <!-- ============ Tab 2: Gesture library (Strict 4-slot Card Gallery) ============ -->
       <TabItem x:Name="GesturesTab" Header="{l:T S.Tab.Gestures}">
-        <DockPanel Margin="8">
-          <!-- Top toolbar: prominent Learning Mode button + filter & search -->
+        <DockPanel Margin="8,12,8,8">
+          <!-- Top toolbar: ONE PrimaryButton + filter & search -->
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
-            <Button x:Name="OpenLearningButton" DockPanel.Dock="Left" Padding="16,6"
-                    FontWeight="SemiBold" BorderBrush="{x:Static SystemColors.AccentColorBrush}"
+            <Button x:Name="OpenLearningButton" DockPanel.Dock="Left"
+                    Style="{StaticResource PrimaryButton}"
                     Content="{l:T S.Gestures.LearnButton}" Click="OpenLearning_Click" />
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock x:Name="GesturesCountText" VerticalAlignment="Center" Margin="0,0,12,0"
                          FontSize="12" Opacity="0.68" />
-              <ComboBox x:Name="GestureFilterBox" Width="128" Margin="0,0,8,0"
+              <ComboBox x:Name="GestureFilterBox" Width="132" Height="32" Margin="0,0,8,0"
                         DisplayMemberPath="Label" SelectedValuePath="Value"
                         SelectionChanged="GestureFilter_Changed" />
-              <Grid Width="210">
-                <TextBox x:Name="GestureSearchBox" ToolTip="{l:T S.Gestures.Search}"
+              <Grid Width="210" Height="32">
+                <TextBox x:Name="GestureSearchBox" Height="32" VerticalContentAlignment="Center"
+                         ToolTip="{l:T S.Gestures.Search}"
                          TextChanged="GestureFilter_Changed" />
                 <TextBlock x:Name="GestureSearchPlaceholder" Margin="10,0,8,0" VerticalAlignment="Center"
                            Opacity="0.48" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
@@ -270,63 +286,94 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Width="136" Height="150" Margin="0,0,10,10" Padding="10,8"
-                            CornerRadius="8" BorderThickness="1"
-                            BorderBrush="{DynamicResource GestrelBorderBrush}"
-                            Background="{DynamicResource GestrelCardBgBrush}"
+                    <!-- Strict 4-slot fixed-height card: 24px header / 68px graphic / 22px name / 22px footer -->
+                    <Border Width="152" Height="180" Margin="0,0,12,12" Padding="12"
+                            Style="{StaticResource SurfaceCard}"
                             ToolTip="{Binding CardTooltip}"
                             Tag="{Binding}"
                             MouseRightButtonUp="GestureCard_RightClick">
                       <Grid>
                         <Grid.RowDefinitions>
-                          <RowDefinition Height="*" />
-                          <RowDefinition Height="Auto" />
-                          <RowDefinition Height="Auto" />
+                          <RowDefinition Height="24" />
+                          <RowDefinition Height="6" />
+                          <RowDefinition Height="68" />
+                          <RowDefinition Height="6" />
+                          <RowDefinition Height="22" />
+                          <RowDefinition Height="6" />
+                          <RowDefinition Height="22" />
                         </Grid.RowDefinitions>
 
-                        <!-- Gesture graphic with directional arrows / rocker icon -->
-                        <c:GestureThumb Grid.Row="0" Width="74" Height="74"
+                        <!-- Slot 1 (24px): Left category pill, right overflow menu ONLY (never lock icon) -->
+                        <DockPanel Grid.Row="0" LastChildFill="False">
+                          <Border DockPanel.Dock="Left" Height="20" CornerRadius="10" Padding="8,0"
+                                  VerticalAlignment="Center">
+                            <Border.Style>
+                              <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource GestrelSubtleBgBrush}" />
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding IsCustom}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource GestrelAccentSoftBrush}" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </Border.Style>
+                            <TextBlock VerticalAlignment="Center" FontSize="11" Text="{Binding CategoryLabel}">
+                              <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                  <Setter Property="Opacity" Value="0.72" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCustom}" Value="True">
+                                      <Setter Property="Opacity" Value="1" />
+                                      <Setter Property="FontWeight" Value="SemiBold" />
+                                      <Setter Property="Foreground" Value="{DynamicResource GestrelPrimaryBgBrush}" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </TextBlock.Style>
+                            </TextBlock>
+                          </Border>
+
+                          <Button DockPanel.Dock="Right" Style="{StaticResource CardMenuIconButton}"
+                                  Visibility="{Binding MenuButtonVisibility}"
+                                  Tag="{Binding}" Click="GestureCardMenu_Click"
+                                  ToolTip="{l:T S.Gestures.MoreActions}">
+                            <ContentControl Style="{StaticResource MonoFillIcon12}" Content="{StaticResource IconMore}" />
+                          </Button>
+                        </DockPanel>
+
+                        <!-- Slot 2 (68px): Centered 56x56 GestureThumb with full directional arrows -->
+                        <c:GestureThumb Grid.Row="2" Width="56" Height="56"
                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                         Sample="{Binding FirstSample}" Kind="{Binding Kind}"
                                         GestureName="{Binding Name}" />
 
-                        <!-- Card overflow menu button (icon font isolated on inner TextBlock so ContextMenu never inherits it) -->
-                        <Button Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                Width="24" Height="22" Padding="0" Margin="0,-2,-4,0"
-                                BorderThickness="0" Background="Transparent"
-                                Visibility="{Binding MenuButtonVisibility}"
-                                Tag="{Binding}" Click="GestureCardMenu_Click"
-                                ToolTip="{l:T S.Gestures.MoreActions}">
-                          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE712;" />
-                        </Button>
-
-                        <!-- Gesture name -->
-                        <TextBlock Grid.Row="1" Margin="0,4,0,2" HorizontalAlignment="Center"
+                        <!-- Slot 3 (22px): Centered single-line gesture name -->
+                        <TextBlock Grid.Row="4" HorizontalAlignment="Center" VerticalAlignment="Center"
                                    FontWeight="SemiBold" FontSize="13"
                                    Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
 
-                        <!-- Footer: bound usage pill (left) + system lock / custom badge (right) -->
-                        <DockPanel Grid.Row="2" Margin="0,2,0,0" MinHeight="18" LastChildFill="False">
-                          <Border DockPanel.Dock="Left" Padding="6,1" CornerRadius="9"
+                        <!-- Slot 4 (22px): Left usage pill / muted 'Unused', right system lock ONLY -->
+                        <DockPanel Grid.Row="6" LastChildFill="False">
+                          <Border DockPanel.Dock="Left" Height="20" CornerRadius="10" Padding="8,0"
+                                  VerticalAlignment="Center"
                                   Background="{DynamicResource GestrelSubtleBgBrush}"
                                   Visibility="{Binding UsageVisibility}"
                                   ToolTip="{Binding UsageTooltip}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                              <Ellipse Width="6" Height="6" Margin="0,0,4,0"
-                                       Fill="{x:Static SystemColors.AccentColorBrush}" />
-                              <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding UsageCount}" />
+                              <Ellipse Width="6" Height="6" Margin="0,0,5,0"
+                                       Fill="{DynamicResource GestrelPrimaryBgBrush}" />
+                              <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding UsageText}" />
                             </StackPanel>
                           </Border>
+                          <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
+                                     FontSize="11" Opacity="0.45"
+                                     Text="{Binding UnusedText}"
+                                     Visibility="{Binding UnusedVisibility}" />
 
-                          <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
-                                     FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11"
-                                     Opacity="0.52" Text="&#xE72E;"
-                                     Visibility="{Binding LockVisibility}"
-                                     ToolTip="{l:T S.Gestures.SystemLockTip}" />
-                          <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
-                                     FontSize="10" Opacity="0.62"
-                                     Text="{Binding CustomLabel}"
-                                     Visibility="{Binding CustomVisibility}" />
+                          <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon12}"
+                                          Content="{StaticResource IconLock}" Opacity="0.48"
+                                          Visibility="{Binding LockVisibility}"
+                                          ToolTip="{l:T S.Gestures.SystemLockTip}" />
                         </DockPanel>
                       </Grid>
                     </Border>
@@ -335,167 +382,411 @@
               </ItemsControl>
             </ScrollViewer>
 
-            <TextBlock x:Name="GesturesEmptyText" Style="{StaticResource Hint}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                       Visibility="Collapsed" Text="{l:T S.Gestures.EmptyFilter}" />
+            <TextBlock x:Name="GesturesEmptyText" Style="{StaticResource EmptyStateText}"
+                       IsHitTestVisible="False" Visibility="Collapsed" Text="{l:T S.Gestures.EmptyFilter}" />
           </Grid>
         </DockPanel>
       </TabItem>
 
-      <!-- ============ Tab 3: General (4 clean groups + config backup) ============ -->
+      <!-- ============ Tab 3: General (Win11 Settings Card Rows) ============ -->
       <TabItem x:Name="GeneralTab" Header="{l:T S.Tab.General}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <StackPanel Margin="12" MaxWidth="700" HorizontalAlignment="Left">
-            <!-- Group 1: Trigger -->
-            <GroupBox Style="{StaticResource CardGroup}" Header="{l:T S.General.GroupTrigger}">
+          <StackPanel Margin="12,16,12,20" MaxWidth="760" HorizontalAlignment="Left" Width="740">
+            <!-- Section 1: Trigger & behavior -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T S.General.GroupTrigger}" />
+            <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,20">
               <StackPanel>
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="260" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                  </Grid.RowDefinitions>
-
-                  <TextBlock Grid.Row="0" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.General.Trigger}" />
-                  <ComboBox Grid.Row="0" Grid.Column="1" x:Name="TriggerButton" Width="200" HorizontalAlignment="Left" Margin="0,4"
+                <DockPanel Margin="16,12">
+                  <ComboBox DockPanel.Dock="Right" x:Name="TriggerButton" Width="180" Height="32"
+                            VerticalAlignment="Center" Margin="16,0,0,0"
                             ItemsSource="{Binding TriggerButtons, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectionChanged="GeneralControl_Changed" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.Trigger}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.TriggerDesc}" />
+                  </StackPanel>
+                </DockPanel>
 
-                  <TextBlock Grid.Row="1" VerticalAlignment="Center" Margin="0,4" TextWrapping="Wrap"
-                             Text="{l:T S.General.BypassKey}" />
-                  <ComboBox Grid.Row="1" Grid.Column="1" x:Name="BypassKeyBox" Width="200" HorizontalAlignment="Left" Margin="0,4"
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <DockPanel Margin="16,12">
+                  <ComboBox DockPanel.Dock="Right" x:Name="BypassKeyBox" Width="180" Height="32"
+                            VerticalAlignment="Center" Margin="16,0,0,0"
                             ItemsSource="{Binding BypassKeys, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectionChanged="GeneralControl_Changed" />
-                </Grid>
-
-                <CheckBox x:Name="Fullscreen" Margin="0,8,0,0" Content="{l:T S.General.Fullscreen}"
-                          Click="GeneralControl_Changed" />
-              </StackPanel>
-            </GroupBox>
-
-            <!-- Group 2: Trail & feedback -->
-            <GroupBox Style="{StaticResource CardGroup}" Header="{l:T S.General.GroupVisual}">
-              <StackPanel>
-                <CheckBox x:Name="TrailEnabled" Margin="0,0,0,8" Content="{l:T S.General.Trail}"
-                          Click="GeneralControl_Changed" />
-
-                <Grid Margin="0,0,0,6">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                  </Grid.RowDefinitions>
-
-                  <TextBlock Grid.Row="0" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.General.TrailColor}" />
-                  <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="0,4">
-                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#2E9BD6" Tag="#2E9BD6" Click="ColorPreset_Click" />
-                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#E85D2A" Tag="#E85D2A" Click="ColorPreset_Click" />
-                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#2BB673" Tag="#2BB673" Click="ColorPreset_Click" />
-                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#8E44AD" Tag="#8E44AD" Click="ColorPreset_Click" />
-                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#F1C40F" Tag="#F1C40F" Click="ColorPreset_Click" />
-                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#E91E63" Tag="#E91E63" Click="ColorPreset_Click" />
-                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#2C3E50" Tag="#2C3E50" Click="ColorPreset_Click" />
-                    <Button Width="22" Height="22" Margin="0,0,10,0" Background="#FFFFFF" Tag="#FFFFFF" Click="ColorPreset_Click" />
-                    <TextBox x:Name="TrailColor" Width="92" TextChanged="TrailColor_Changed" />
-                    <Border x:Name="TrailSwatch" Width="22" Height="22" Margin="6,0,0,0" CornerRadius="4"
-                            BorderThickness="1" BorderBrush="{DynamicResource GestrelBorderBrush}" />
-                  </WrapPanel>
-
-                  <TextBlock Grid.Row="1" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.General.TrailWidth}" />
-                  <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
-                    <Slider x:Name="TrailWidth" Width="220" Minimum="1" Maximum="12"
-                            TickFrequency="0.5" IsSnapToTickEnabled="True"
-                            ValueChanged="GeneralSlider_Changed" />
-                    <TextBlock Margin="10,0,0,0" VerticalAlignment="Center"
-                               Text="{Binding Value, ElementName=TrailWidth, StringFormat=F1}" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.BypassKey}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.BypassKeyDesc}" />
                   </StackPanel>
-                </Grid>
+                </DockPanel>
 
-                <CheckBox x:Name="HintsEnabled" Margin="0,4,0,6" Content="{l:T S.General.Hints}"
-                          Click="GeneralControl_Changed" />
-                <CheckBox x:Name="NotifyUnrecognized" Content="{l:T S.General.NotifyUnrecognized}"
-                          Click="GeneralControl_Changed" />
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <DockPanel Margin="16,12">
+                  <CheckBox DockPanel.Dock="Right" x:Name="Fullscreen" Margin="16,0,0,0"
+                            Style="{StaticResource ToggleSwitch}" Click="GeneralControl_Changed" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.Fullscreen}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.FullscreenDesc}" />
+                  </StackPanel>
+                </DockPanel>
               </StackPanel>
-            </GroupBox>
+            </Border>
 
-            <!-- Group 3: System & interface -->
-            <GroupBox Style="{StaticResource CardGroup}" Header="{l:T S.General.GroupSystem}">
+            <!-- Section 2: Trail & feedback -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T S.General.GroupVisual}" />
+            <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,20">
               <StackPanel>
-                <Grid Margin="0,0,0,10">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                  </Grid.RowDefinitions>
+                <DockPanel Margin="16,12">
+                  <CheckBox DockPanel.Dock="Right" x:Name="TrailEnabled" Margin="16,0,0,0"
+                            Style="{StaticResource ToggleSwitch}" Click="GeneralControl_Changed" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.Trail}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.TrailDesc}" />
+                  </StackPanel>
+                </DockPanel>
 
-                  <TextBlock Grid.Row="0" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.General.Language}" />
-                  <ComboBox Grid.Row="0" Grid.Column="1" x:Name="LanguageBox" Width="200" HorizontalAlignment="Left" Margin="0,4"
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <!-- Sub-rows dimmed & disabled when TrailEnabled is off -->
+                <StackPanel x:Name="TrailSubRows">
+                  <DockPanel Margin="16,12">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                      <Button Width="18" Height="18" Margin="0,0,5,0" Padding="0" Background="#2E9BD6" BorderBrush="{DynamicResource GestrelBorderBrush}" BorderThickness="1" Tag="#2E9BD6" Click="ColorPreset_Click" />
+                      <Button Width="18" Height="18" Margin="0,0,5,0" Padding="0" Background="#E85D2A" BorderBrush="{DynamicResource GestrelBorderBrush}" BorderThickness="1" Tag="#E85D2A" Click="ColorPreset_Click" />
+                      <Button Width="18" Height="18" Margin="0,0,5,0" Padding="0" Background="#2BB673" BorderBrush="{DynamicResource GestrelBorderBrush}" BorderThickness="1" Tag="#2BB673" Click="ColorPreset_Click" />
+                      <Button Width="18" Height="18" Margin="0,0,5,0" Padding="0" Background="#8E44AD" BorderBrush="{DynamicResource GestrelBorderBrush}" BorderThickness="1" Tag="#8E44AD" Click="ColorPreset_Click" />
+                      <Button Width="18" Height="18" Margin="0,0,5,0" Padding="0" Background="#F1C40F" BorderBrush="{DynamicResource GestrelBorderBrush}" BorderThickness="1" Tag="#F1C40F" Click="ColorPreset_Click" />
+                      <Button Width="18" Height="18" Margin="0,0,5,0" Padding="0" Background="#E91E63" BorderBrush="{DynamicResource GestrelBorderBrush}" BorderThickness="1" Tag="#E91E63" Click="ColorPreset_Click" />
+                      <Button Width="18" Height="18" Margin="0,0,5,0" Padding="0" Background="#2C3E50" BorderBrush="{DynamicResource GestrelBorderBrush}" BorderThickness="1" Tag="#2C3E50" Click="ColorPreset_Click" />
+                      <Button Width="18" Height="18" Margin="0,0,10,0" Padding="0" Background="#FFFFFF" BorderBrush="{DynamicResource GestrelBorderBrush}" BorderThickness="1" Tag="#FFFFFF" Click="ColorPreset_Click" />
+                      <TextBox x:Name="TrailColor" Width="88" Height="32" VerticalContentAlignment="Center" TextChanged="TrailColor_Changed" />
+                      <Border x:Name="TrailSwatch" Width="22" Height="22" Margin="8,0,0,0" CornerRadius="4"
+                              BorderThickness="1" BorderBrush="{DynamicResource GestrelBorderBrush}" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.TrailColor}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.TrailColorDesc}" />
+                    </StackPanel>
+                  </DockPanel>
+
+                  <Border Style="{StaticResource SettingsDivider}" />
+
+                  <DockPanel Margin="16,12">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                      <Slider x:Name="TrailWidth" Width="180" Minimum="1" Maximum="12"
+                              TickFrequency="0.5" IsSnapToTickEnabled="True"
+                              VerticalAlignment="Center"
+                              ValueChanged="GeneralSlider_Changed" />
+                      <TextBlock Width="42" TextAlignment="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                 FontSize="12" Opacity="0.72"
+                                 Text="{Binding Value, ElementName=TrailWidth, StringFormat={}{0:F1} px}" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.TrailWidth}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.TrailWidthDesc}" />
+                    </StackPanel>
+                  </DockPanel>
+
+                  <Border Style="{StaticResource SettingsDivider}" />
+                </StackPanel>
+
+                <DockPanel Margin="16,12">
+                  <CheckBox DockPanel.Dock="Right" x:Name="HintsEnabled" Margin="16,0,0,0"
+                            Style="{StaticResource ToggleSwitch}" Click="GeneralControl_Changed" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.Hints}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.HintsDesc}" />
+                  </StackPanel>
+                </DockPanel>
+
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <DockPanel Margin="16,12">
+                  <CheckBox DockPanel.Dock="Right" x:Name="NotifyUnrecognized" Margin="16,0,0,0"
+                            Style="{StaticResource ToggleSwitch}" Click="GeneralControl_Changed" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.NotifyUnrecognized}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.NotifyUnrecognizedDesc}" />
+                  </StackPanel>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- Section 3: System & appearance (decoupled Autostart & Elevated) -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T S.General.GroupSystem}" />
+            <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,20">
+              <StackPanel>
+                <DockPanel Margin="16,12">
+                  <ComboBox DockPanel.Dock="Right" x:Name="LanguageBox" Width="180" Height="32"
+                            VerticalAlignment="Center" Margin="16,0,0,0"
                             ItemsSource="{Binding Languages, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectionChanged="Language_Changed" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.Language}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.LanguageDesc}" />
+                  </StackPanel>
+                </DockPanel>
 
-                  <TextBlock Grid.Row="1" VerticalAlignment="Center" Margin="0,4" Text="{l:T S.General.Theme}" />
-                  <ComboBox Grid.Row="1" Grid.Column="1" x:Name="ThemeBox" Width="200" HorizontalAlignment="Left" Margin="0,4"
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <DockPanel Margin="16,12">
+                  <ComboBox DockPanel.Dock="Right" x:Name="ThemeBox" Width="180" Height="32"
+                            VerticalAlignment="Center" Margin="16,0,0,0"
                             ItemsSource="{Binding Themes, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectionChanged="Theme_Changed" />
-                </Grid>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.Theme}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.ThemeDesc}" />
+                  </StackPanel>
+                </DockPanel>
 
-                <CheckBox x:Name="Autostart" Content="{l:T S.General.Autostart}" Click="Autostart_Click" />
-                <CheckBox x:Name="Elevated" Margin="22,6,0,0" Content="{l:T S.General.Elevated}" Click="Elevated_Click" />
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <!-- 界面主题: 3-palette visual picker (蓝晶冰 / 青玉温 / 赤陶暖), synced with window & tray icon -->
+                <StackPanel Margin="16,12">
+                  <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.ColorScheme}" />
+                  <TextBlock Style="{StaticResource SettingDesc}" Margin="0,2,0,10" Text="{l:T S.General.ColorSchemeDesc}" />
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="10" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="10" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="0" x:Name="SchemeBlueCard" Tag="blue"
+                            Style="{StaticResource SchemeCardButton}" Click="ColorSchemeCard_Click">
+                      <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <Image x:Name="SchemeBlueIcon" Width="28" Height="28" Margin="0,0,10,0" />
+                          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                                     Text="{l:T Scheme.blue}" />
+                        </StackPanel>
+                        <Border Height="4" CornerRadius="2" Margin="0,8,0,0" ClipToBounds="True">
+                          <UniformGrid Columns="4">
+                            <Border Background="#0078D4" />
+                            <Border Background="#005A9E" />
+                            <Border Background="#50B8F5" />
+                            <Border Background="#003E73" />
+                          </UniformGrid>
+                        </Border>
+                      </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="2" x:Name="SchemeTealCard" Tag="teal"
+                            Style="{StaticResource SchemeCardButton}" Click="ColorSchemeCard_Click">
+                      <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <Image x:Name="SchemeTealIcon" Width="28" Height="28" Margin="0,0,10,0" />
+                          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                                     Text="{l:T Scheme.teal}" />
+                        </StackPanel>
+                        <Border Height="4" CornerRadius="2" Margin="0,8,0,0" ClipToBounds="True">
+                          <UniformGrid Columns="4">
+                            <Border Background="#0E8A9C" />
+                            <Border Background="#0A5E6E" />
+                            <Border Background="#59C3CE" />
+                            <Border Background="#073E4B" />
+                          </UniformGrid>
+                        </Border>
+                      </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="4" x:Name="SchemeTerraCard" Tag="terra"
+                            Style="{StaticResource SchemeCardButton}" Click="ColorSchemeCard_Click">
+                      <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <Image x:Name="SchemeTerraIcon" Width="28" Height="28" Margin="0,0,10,0" />
+                          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                                     Text="{l:T Scheme.terra}" />
+                        </StackPanel>
+                        <Border Height="4" CornerRadius="2" Margin="0,8,0,0" ClipToBounds="True">
+                          <UniformGrid Columns="4">
+                            <Border Background="#D85A30" />
+                            <Border Background="#993C1D" />
+                            <Border Background="#F0997B" />
+                            <Border Background="#712B13" />
+                          </UniformGrid>
+                        </Border>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </StackPanel>
+
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <DockPanel Margin="16,12">
+                  <CheckBox DockPanel.Dock="Right" x:Name="Autostart" Margin="16,0,0,0"
+                            Style="{StaticResource ToggleSwitch}" Click="Autostart_Click" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.Autostart}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.AutostartDesc}" />
+                  </StackPanel>
+                </DockPanel>
+
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <DockPanel Margin="16,12">
+                  <CheckBox DockPanel.Dock="Right" x:Name="Elevated" Margin="16,0,0,0"
+                            Style="{StaticResource ToggleSwitch}" Click="Elevated_Click" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.Elevated}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.ElevatedDesc}" />
+                  </StackPanel>
+                </DockPanel>
+
+                <!-- Inline subtle restart notice when Elevated is enabled while daemon runs non-elevated -->
+                <Border x:Name="AdminRestartBanner" Visibility="Collapsed"
+                        Padding="16,10" CornerRadius="0,0,8,8"
+                        BorderThickness="0,1,0,0"
+                        BorderBrush="{DynamicResource GestrelBorderBrush}"
+                        Background="{DynamicResource GestrelWarningBgBrush}">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                            Style="{StaticResource CompactSecondaryButton}"
+                            Content="{l:T S.General.RestartElevatedBtn}" Click="RestartElevated_Click" />
+                    <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource GestrelWarningBrush}"
+                               Text="{l:T S.General.ElevatedRestartNote}" />
+                  </DockPanel>
+                </Border>
               </StackPanel>
-            </GroupBox>
+            </Border>
 
-            <!-- Group 4: Configuration backup -->
-            <GroupBox Style="{StaticResource CardGroup}" Header="{l:T S.General.GroupBackup}">
-              <WrapPanel>
-                <Button Margin="0,0,8,0" Padding="14,5" Content="{l:T S.Backup.ExportAll}" Click="ExportAll_Click" />
-                <Button Margin="0,0,8,0" Padding="14,5" Content="{l:T S.Backup.Import}" Click="Import_Click" />
-                <Button Padding="14,5" Content="{l:T S.Backup.OpenFolder}" Click="OpenFolder_Click" />
-              </WrapPanel>
-            </GroupBox>
+            <!-- Section 4: Configuration backup -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T S.General.GroupBackup}" />
+            <Border Style="{StaticResource SurfaceCard}">
+              <DockPanel Margin="16,12">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                  <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                          Content="{l:T S.Backup.ExportAll}" Click="ExportAll_Click" />
+                  <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                          Content="{l:T S.Backup.Import}" Click="Import_Click" />
+                  <Button Style="{StaticResource SecondaryButton}"
+                          Content="{l:T S.Backup.OpenFolder}" Click="OpenFolder_Click" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.BackupTitle}" />
+                  <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.BackupDesc}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
 
-      <!-- ============ Tab 4: About ============ -->
+      <!-- ============ Tab 4: About (Option 1 — Win11 Settings Card Style) ============ -->
       <TabItem x:Name="AboutTab" Header="{l:T S.Tab.About}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <Border MaxWidth="520" Margin="24" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Top"
-                  CornerRadius="10" BorderThickness="1"
-                  BorderBrush="{DynamicResource GestrelBorderBrush}"
-                  Background="{DynamicResource GestrelCardBgBrush}">
-            <StackPanel HorizontalAlignment="Center">
-              <Image Source="gestrel-256.png" Width="64" Height="64" HorizontalAlignment="Center" Margin="0,0,0,12" />
-              <TextBlock Text="Gestrel" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />
-              <TextBlock x:Name="AboutVersionText" Margin="0,4,0,12" HorizontalAlignment="Center" Opacity="0.72" />
-              <TextBlock Text="{l:T S.About.Tagline}" FontSize="14" TextWrapping="Wrap"
-                         TextAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,16" />
+          <StackPanel Margin="12,16,12,20" MaxWidth="760" HorizontalAlignment="Left" Width="740">
+            <!-- Hero identity card -->
+            <Border Style="{StaticResource SurfaceCard}" Padding="20,18" Margin="0,0,0,20">
+              <DockPanel>
+                <Image x:Name="AboutHeroIcon" DockPanel.Dock="Left" Width="56" Height="56"
+                       VerticalAlignment="Center" Margin="0,0,16,0" />
+                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0"
+                        Style="{StaticResource SecondaryButton}" Click="CopyVersion_Click">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ContentControl Style="{StaticResource MonoIcon12}" Content="{StaticResource IconCopy}" Margin="0,0,6,0" />
+                    <TextBlock VerticalAlignment="Center" Text="{l:T S.About.CopyInfo}" />
+                  </StackPanel>
+                </Button>
+                <StackPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Gestrel" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Border Style="{StaticResource PillBadge}" Margin="10,0,0,0"
+                            Background="{DynamicResource GestrelAccentSoftBrush}">
+                      <TextBlock x:Name="AboutVersionText" FontSize="11" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource GestrelPrimaryBgBrush}" />
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Text="{l:T S.About.Tagline}" FontSize="13" Opacity="0.74"
+                             TextWrapping="Wrap" Margin="0,4,0,0" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
 
-              <Separator Margin="0,0,0,14" />
+            <!-- Section 1: Project & support -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T S.About.GroupProject}" />
+            <Border Style="{StaticResource SurfaceCard}" Margin="0,0,0,20">
+              <StackPanel>
+                <Button Style="{StaticResource AboutLinkRowButton}" Click="OpenGitHub_Click">
+                  <DockPanel>
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon}"
+                                    Content="{StaticResource IconExternalLink}" Opacity="0.62" Margin="16,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.ProjectLink}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.ProjectDesc}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
 
-              <TextBlock Text="{l:T S.About.Privacy}" TextWrapping="Wrap" TextAlignment="Center"
-                         Opacity="0.82" Margin="0,0,0,6" />
-              <TextBlock Text="{l:T S.About.License}" TextWrapping="Wrap" TextAlignment="Center"
-                         Opacity="0.75" Margin="0,0,0,18" />
+                <Border Style="{StaticResource SettingsDivider}" />
 
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <Button Margin="0,0,10,0" Padding="16,6" Content="{l:T S.About.ProjectLink}" Click="OpenGitHub_Click" />
-                <Button Padding="16,6" Content="{l:T S.About.ExportDiag}" Click="ExportDiagnostics_Click" />
+                <Button Style="{StaticResource AboutLinkRowButton}" Click="OpenReleases_Click">
+                  <DockPanel>
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon}"
+                                    Content="{StaticResource IconExternalLink}" Opacity="0.62" Margin="16,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.Changelog}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.ChangelogDesc}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
+
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <Button Style="{StaticResource AboutLinkRowButton}" Click="OpenIssues_Click">
+                  <DockPanel>
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon}"
+                                    Content="{StaticResource IconExternalLink}" Opacity="0.62" Margin="16,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.Feedback}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.FeedbackDesc}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
               </StackPanel>
-            </StackPanel>
-          </Border>
+            </Border>
+
+            <!-- Section 2: Privacy & open-source license -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T S.About.GroupPrivacy}" />
+            <Border Style="{StaticResource SurfaceCard}">
+              <StackPanel>
+                <DockPanel Margin="16,12">
+                  <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="16,0,0,0"
+                          Background="{DynamicResource GestrelAccentSoftBrush}">
+                    <TextBlock FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource GestrelPrimaryBgBrush}"
+                               Text="{l:T S.About.OfflineBadge}" />
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.PrivacyTitle}" />
+                    <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.Privacy}" />
+                  </StackPanel>
+                </DockPanel>
+
+                <Border Style="{StaticResource SettingsDivider}" />
+
+                <Button Style="{StaticResource AboutLinkRowButton}" Click="OpenLicense_Click">
+                  <DockPanel>
+                    <ContentControl DockPanel.Dock="Right" Style="{StaticResource MonoIcon}"
+                                    Content="{StaticResource IconExternalLink}" Opacity="0.62" Margin="16,0,0,0" />
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.About.LicenseTitle}" />
+                      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.About.License}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Button>
+              </StackPanel>
+            </Border>
+          </StackPanel>
         </ScrollViewer>
       </TabItem>
     </TabControl>

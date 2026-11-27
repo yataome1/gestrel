@@ -19,6 +19,7 @@ public sealed unsafe class TrayHost : NativeWindow
     private readonly Dictionary<TrayState, nint> _icons = new();
     private readonly Queue<Action> _invokes = new();
     private TrayState _state = TrayState.Running;
+    private string _colorScheme = "blue";
     private string _tooltip = "Gestrel";
     private bool _added;
 
@@ -60,6 +61,16 @@ public sealed unsafe class TrayHost : NativeWindow
         _state = state;
         _tooltip = tooltip;
         Update(Win32.NIM_MODIFY);
+    }
+
+    public void SetColorScheme(string? colorScheme)
+    {
+        var normalized = colorScheme is "teal" or "terra" ? colorScheme : "blue";
+        if (normalized == _colorScheme) return;
+        _colorScheme = normalized;
+        foreach (var icon in _icons.Values) User32.DestroyIcon(icon);
+        _icons.Clear();
+        if (_added) Update(Win32.NIM_MODIFY);
     }
 
     public void Notify(string title, string text, bool warning = false)
@@ -211,7 +222,7 @@ public sealed unsafe class TrayHost : NativeWindow
 
     private void Update(uint message)
     {
-        if (!_icons.TryGetValue(_state, out var icon)) _icons[_state] = icon = TrayIcons.Create(_state);
+        if (!_icons.TryGetValue(_state, out var icon)) _icons[_state] = icon = TrayIcons.Create(_state, _colorScheme);
         var d = NewData();
         d.uFlags = Win32.NIF_MESSAGE | Win32.NIF_ICON | Win32.NIF_TIP | Win32.NIF_SHOWTIP;
         d.uCallbackMessage = CallbackMessage;

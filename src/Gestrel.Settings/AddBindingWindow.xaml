@@ -4,24 +4,29 @@
         xmlns:l="clr-namespace:Gestrel.Settings"
         xmlns:c="clr-namespace:Gestrel.Settings.Controls"
         Title="{l:T S.BindDlg.Title}"
-        Width="900" Height="600" MinWidth="780" MinHeight="500"
+        Width="920" Height="620" MinWidth="780" MinHeight="500"
         WindowStartupLocation="CenterOwner" Icon="gestrel-256.png">
   <DockPanel Margin="16">
-    <!-- Footer: full hover tooltip on summary + Cancel / Confirm -->
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button MinWidth="88" Margin="0,0,8,0" Padding="12,5" IsCancel="True"
-                Content="{l:T Common.Cancel}" Click="Cancel_Click" />
-        <Button x:Name="ConfirmButton" MinWidth="108" Padding="14,5" FontWeight="SemiBold"
-                IsEnabled="False" Content="{l:T S.BindDlg.Confirm}" Click="Confirm_Click" />
-      </StackPanel>
-      <TextBlock x:Name="HintText" VerticalAlignment="Center" Margin="0,0,12,0"
-                 Opacity="0.86" TextTrimming="CharacterEllipsis"
-                 ToolTipService.InitialShowDelay="150"
-                 ToolTipService.ShowDuration="30000" />
-    </DockPanel>
+    <!-- Unified Dialog Footer: 1px divider + summary on left + [Cancel 80 Secondary] [Confirm 92 Primary] -->
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+      <Border Style="{StaticResource SettingsDivider}" Margin="0,0,0,12" />
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button MinWidth="80" Margin="0,0,8,0" IsCancel="True"
+                  Style="{StaticResource SecondaryButton}"
+                  Content="{l:T Common.Cancel}" Click="Cancel_Click" />
+          <Button x:Name="ConfirmButton" MinWidth="92" IsEnabled="False"
+                  Style="{StaticResource PrimaryButton}"
+                  Content="{l:T S.BindDlg.Confirm}" Click="Confirm_Click" />
+        </StackPanel>
+        <TextBlock x:Name="HintText" VerticalAlignment="Center" Margin="0,0,12,0"
+                   FontSize="12" Opacity="0.72" TextTrimming="CharacterEllipsis"
+                   ToolTipService.InitialShowDelay="150"
+                   ToolTipService.ShowDuration="30000" />
+      </DockPanel>
+    </StackPanel>
 
-    <!-- Two-column body: Left = ordered gesture picker, Right = full-height action sequence -->
+    <!-- Two-column body: Left = ordered gesture picker, Right = full-height action step cards -->
     <Grid>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="292" />
@@ -31,19 +36,21 @@
 
       <!-- Left Column: Step 1 — Choose trigger gesture -->
       <DockPanel Grid.Column="0">
-        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontSize="14" FontWeight="SemiBold"
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitle}"
                    Text="{l:T S.BindDlg.Step1}" />
 
         <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="126" />
+            <ColumnDefinition Width="124" />
+            <ColumnDefinition Width="8" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <ComboBox x:Name="CategoryBox" Grid.Column="0"
+          <ComboBox x:Name="CategoryBox" Grid.Column="0" Height="32"
                     DisplayMemberPath="Label" SelectedValuePath="Value"
                     SelectionChanged="Filter_Changed" />
-          <Grid Grid.Column="1" Margin="6,0,0,0">
-            <TextBox x:Name="SearchBox" ToolTip="{l:T S.BindDlg.Search}"
+          <Grid Grid.Column="2" Height="32">
+            <TextBox x:Name="SearchBox" Height="32" VerticalContentAlignment="Center"
+                     ToolTip="{l:T S.BindDlg.Search}"
                      TextChanged="SearchBox_TextChanged" />
             <TextBlock x:Name="SearchPlaceholder" Margin="10,0,8,0" VerticalAlignment="Center"
                        Opacity="0.48" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
@@ -52,52 +59,54 @@
         </Grid>
 
         <Grid>
+          <!-- Fixed 48px picker rows with 32px thumb inside 36px ThumbSlot -->
           <ListBox x:Name="GesturePickerList"
                    HorizontalContentAlignment="Stretch"
                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                    SelectionChanged="GesturePickerList_SelectionChanged">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Grid Margin="2,3" Opacity="{Binding ItemOpacity}" IsHitTestVisible="{Binding IsAvailable}">
+                <Grid Height="48" Margin="2,0" Opacity="{Binding ItemOpacity}" IsHitTestVisible="{Binding IsAvailable}">
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="38" />
+                    <ColumnDefinition Width="44" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
 
-                  <c:GestureThumb Grid.Column="0" Width="32" Height="32" HorizontalAlignment="Left"
-                                  Sample="{Binding FirstSample}" Kind="{Binding Kind}"
-                                  GestureName="{Binding Name}" />
+                  <Border Grid.Column="0" Style="{StaticResource ThumbSlot}" HorizontalAlignment="Left">
+                    <c:GestureThumb Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Sample="{Binding FirstSample}" Kind="{Binding Kind}"
+                                    GestureName="{Binding Name}" />
+                  </Border>
 
-                  <StackPanel Grid.Column="1" Margin="6,0,6,0" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="1" Margin="4,0,6,0" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding SubLabel}" FontSize="11" Opacity="0.70"
+                    <TextBlock Text="{Binding SubLabel}" FontSize="11" Opacity="0.68" Margin="0,1,0,0"
                                TextTrimming="CharacterEllipsis" Visibility="{Binding SubLabelVisibility}" />
                   </StackPanel>
 
-                  <Border Grid.Column="2" Padding="6,1" CornerRadius="8" VerticalAlignment="Center"
-                          Background="{DynamicResource GestrelSubtleBgBrush}"
+                  <Border Grid.Column="2" Style="{StaticResource PillBadge}"
                           Visibility="{Binding BadgeVisibility}">
-                    <TextBlock FontSize="10" Opacity="0.82" Text="{Binding BadgeText}" />
+                    <TextBlock FontSize="11" Opacity="0.78" Text="{Binding BadgeText}" />
                   </Border>
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
 
-          <TextBlock x:Name="EmptyMatchText" Style="{StaticResource Hint}"
-                     HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                     Visibility="Collapsed" Text="{l:T S.BindDlg.EmptyMatch}" />
+          <TextBlock x:Name="EmptyMatchText" Style="{StaticResource EmptyStateText}"
+                     IsHitTestVisible="False" Visibility="Collapsed" Text="{l:T S.BindDlg.EmptyMatch}" />
         </Grid>
       </DockPanel>
 
-      <!-- Right Column: Step 2 — Pinned Add Action header + full-height scrollable ActionsEditor -->
+      <!-- Right Column: Step 2 — Pinned SecondaryButton Add Action + full-height scrollable ActionsEditor -->
       <DockPanel Grid.Column="2">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-          <Button x:Name="AddActionBtn" DockPanel.Dock="Right" Padding="12,4" FontWeight="SemiBold"
-                  BorderBrush="{x:Static SystemColors.AccentColorBrush}"
+          <Button x:Name="AddActionBtn" DockPanel.Dock="Right"
+                  Style="{StaticResource SecondaryButton}"
                   Content="{l:T S.BindDlg.AddAction}" Click="AddAction_Click" />
-          <TextBlock x:Name="Step2HeaderText" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
+          <TextBlock x:Name="Step2HeaderText" VerticalAlignment="Center"
+                     FontSize="14" FontWeight="SemiBold"
                      Text="{l:T S.BindDlg.Step2}" />
         </DockPanel>
 
