@@ -23,7 +23,8 @@ jobs:
       - name: Build (warnings are errors)
         run: dotnet build Gestrel.sln -c Release --no-restore
       - name: Unit tests
-        run: dotnet test Gestrel.sln -c Release --no-build --logger "trx" --results-directory TestResults
+        # -m:1 runs test assemblies sequentially so WPF software-rendering smoke tests don't skew Core p99 latency tests.
+        run: dotnet test Gestrel.sln -c Release --no-build -m:1 --logger "trx" --results-directory TestResults
       - name: Event stream replay (FR-01..06)
         shell: pwsh
         run: |
