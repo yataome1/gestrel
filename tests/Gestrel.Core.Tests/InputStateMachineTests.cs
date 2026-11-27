@@ -4,6 +4,7 @@ using static Gestrel.Core.Input.HookDecision;
 
 namespace Gestrel.Core.Tests;
 
+[Collection("Perf")]
 public class InputStateMachineTests
 {
     private readonly FakeEnvironment _env = new();

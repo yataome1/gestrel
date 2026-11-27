@@ -4,6 +4,7 @@ using Gestrel.Core.Recognition;
 
 namespace Gestrel.Core.Tests;
 
+[Collection("Perf")]
 public class RecognizerTests
 {
     private static Recognizer BuiltIns() =>
@@ -219,9 +220,9 @@ public class RecognizerTests
             var times = new double[200];
             for (var i = 0; i < times.Length; i++)
             {
-                var sw = Stopwatch.StartNew();
+                var start = Stopwatch.GetTimestamp();
                 r.Recognize(probe);
-                times[i] = sw.Elapsed.TotalMilliseconds;
+                times[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             }
 
             Array.Sort(times);

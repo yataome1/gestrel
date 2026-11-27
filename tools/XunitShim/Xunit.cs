@@ -23,6 +23,12 @@ namespace Xunit
         public object?[] Data { get; } = data;
     }
 
+    [AttributeUsage(AttributeTargets.Class, AllowMultiple = false)]
+    public sealed class CollectionAttribute(string name) : Attribute
+    {
+        public string Name { get; } = name;
+    }
+
     [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)]
     public sealed class MemberDataAttribute(string memberName) : Attribute
     {
