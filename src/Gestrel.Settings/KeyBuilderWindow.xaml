@@ -3,13 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Gestrel.Settings"
         Title="{l:T S.KeyDlg.Title}"
-        Width="520" MinWidth="460" SizeToContent="Height" ResizeMode="NoResize"
+        Width="540" MinWidth="460" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" Icon="gestrel-256.png">
-  <StackPanel Margin="18">
-    <!-- Modifiers + Main key / Mouse button composer -->
+  <StackPanel Margin="16">
+    <!-- Modifiers + Main key / Mouse button composer (128px label column, 32px controls) -->
     <Grid>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="124" />
+        <ColumnDefinition Width="128" />
+        <ColumnDefinition Width="12" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
@@ -18,46 +19,52 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <TextBlock Grid.Row="0" VerticalAlignment="Center" Margin="0,6" Text="{l:T S.KeyDlg.Modifiers}" />
-      <WrapPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="0,6">
+      <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Margin="0,6" Text="{l:T S.KeyDlg.Modifiers}" />
+      <WrapPanel Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="0,6">
         <CheckBox x:Name="ModCtrl" Content="Ctrl" Margin="0,0,16,0" Click="Composer_Changed" />
         <CheckBox x:Name="ModAlt" Content="Alt" Margin="0,0,16,0" Click="Composer_Changed" />
         <CheckBox x:Name="ModShift" Content="Shift" Margin="0,0,16,0" Click="Composer_Changed" />
         <CheckBox x:Name="ModWin" Content="Win" Click="Composer_Changed" />
       </WrapPanel>
 
-      <TextBlock Grid.Row="1" VerticalAlignment="Center" Margin="0,6" Text="{l:T S.KeyDlg.MainKey}" />
-      <ComboBox Grid.Row="1" Grid.Column="1" x:Name="KeyChoiceBox" Margin="0,6"
+      <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Margin="0,6" Text="{l:T S.KeyDlg.MainKey}" />
+      <ComboBox Grid.Row="1" Grid.Column="2" x:Name="KeyChoiceBox" Height="32" Margin="0,4"
                 DisplayMemberPath="Label" SelectedValuePath="Value"
                 SelectionChanged="Composer_Changed" />
 
-      <TextBlock x:Name="WheelStepsLabel" Grid.Row="2" VerticalAlignment="Center" Margin="0,6"
+      <TextBlock x:Name="WheelStepsLabel" Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Margin="0,6"
                  Text="{l:T S.KeyDlg.WheelSteps}" Visibility="Collapsed" />
-      <StackPanel x:Name="WheelStepsPanel" Grid.Row="2" Grid.Column="1" Orientation="Horizontal"
-                  VerticalAlignment="Center" Margin="0,6" Visibility="Collapsed">
-        <TextBox x:Name="WheelStepsBox" Width="72" Text="3" TextChanged="WheelStepsBox_TextChanged" />
-        <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.72" Text="{l:T S.KeyDlg.WheelStepsUnit}" />
+      <StackPanel x:Name="WheelStepsPanel" Grid.Row="2" Grid.Column="2" Orientation="Horizontal"
+                  VerticalAlignment="Center" Margin="0,4" Visibility="Collapsed">
+        <TextBox x:Name="WheelStepsBox" Width="76" Height="32" VerticalContentAlignment="Center"
+                 Text="3" TextChanged="WheelStepsBox_TextChanged" />
+        <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12" Opacity="0.68"
+                   Text="{l:T S.KeyDlg.WheelStepsUnit}" />
       </StackPanel>
     </Grid>
 
-    <StackPanel Orientation="Horizontal" Margin="124,6,0,14">
-      <Button x:Name="SetChordButton" Margin="0,0,8,0" Padding="12,4"
+    <StackPanel Orientation="Horizontal" Margin="140,8,0,14">
+      <Button x:Name="SetChordButton" Margin="0,0,8,0" Style="{StaticResource SecondaryButton}"
               Content="{l:T S.KeyDlg.Set}" Click="SetChord_Click" />
-      <Button x:Name="AppendChordButton" Padding="12,4"
+      <Button x:Name="AppendChordButton" Style="{StaticResource SecondaryButton}"
               Content="{l:T S.KeyDlg.Append}" Click="AppendChord_Click" />
     </StackPanel>
 
-    <Separator Margin="0,0,0,12" />
+    <Border Style="{StaticResource SettingsDivider}" Margin="0,0,0,12" />
 
     <!-- Direct expression input & live validation -->
     <TextBlock Margin="0,0,0,6" TextWrapping="Wrap" Text="{l:T S.KeyDlg.Expression}" />
-    <TextBox x:Name="ExpressionBox" TextChanged="ExpressionBox_TextChanged" />
-    <TextBlock x:Name="StatusText" Margin="0,8,0,0" TextWrapping="Wrap" />
+    <TextBox x:Name="ExpressionBox" Height="32" VerticalContentAlignment="Center"
+             TextChanged="ExpressionBox_TextChanged" />
+    <TextBlock x:Name="StatusText" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap" />
 
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-      <Button MinWidth="86" Margin="0,0,8,0" Padding="12,5" IsCancel="True"
+    <Border Style="{StaticResource SettingsDivider}" Margin="0,14,0,12" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button MinWidth="80" Margin="0,0,8,0" IsCancel="True"
+              Style="{StaticResource SecondaryButton}"
               Content="{l:T Common.Cancel}" Click="Cancel_Click" />
-      <Button x:Name="ConfirmButton" MinWidth="96" Padding="14,5" FontWeight="SemiBold" IsDefault="True"
+      <Button x:Name="ConfirmButton" MinWidth="92" IsDefault="True"
+              Style="{StaticResource PrimaryButton}"
               Content="{l:T Common.OK}" Click="Confirm_Click" />
     </StackPanel>
   </StackPanel>

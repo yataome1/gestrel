@@ -6,31 +6,42 @@
     <ItemsControl x:Name="List">
       <ItemsControl.ItemTemplate>
         <DataTemplate>
-          <Border Margin="0,0,0,6" Padding="8,6" BorderThickness="1" CornerRadius="6"
-                  BorderBrush="{DynamicResource GestrelBorderBrush}"
-                  Background="{DynamicResource GestrelCardBgBrush}">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="136" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
+          <Border Margin="0,0,0,10" Padding="12" Style="{StaticResource SurfaceCard}">
+            <StackPanel>
+              <!-- Fixed 32px step card header: Step pill + Action Type + SubtleIcon ↑ ↓ ✕ -->
+              <DockPanel Height="32">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,2,0"
+                          Content="↑" Click="MoveUp_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveUp}" />
+                  <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,2,0"
+                          Content="↓" Click="MoveDown_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveDown}" />
+                  <Button Style="{StaticResource SubtleIconButton}"
+                          Content="✕" Click="Remove_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.RemoveAction}" />
+                </StackPanel>
 
-              <ComboBox VerticalAlignment="Top"
-                        ItemsSource="{Binding ActionTypes, Source={x:Static l:ActionOptions.Instance}}"
-                        DisplayMemberPath="Label" SelectedValuePath="Value"
-                        SelectedValue="{Binding Type, Mode=TwoWay}" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Border Style="{StaticResource PillBadge}" Margin="0,0,8,0">
+                    <TextBlock FontSize="11" FontWeight="SemiBold" Opacity="0.82" Text="{Binding StepLabel}" />
+                  </Border>
+                  <ComboBox Width="152" Height="32"
+                            ItemsSource="{Binding ActionTypes, Source={x:Static l:ActionOptions.Instance}}"
+                            DisplayMemberPath="Label" SelectedValuePath="Value"
+                            SelectedValue="{Binding Type, Mode=TwoWay}" />
+                </StackPanel>
+              </DockPanel>
 
-              <Grid Grid.Column="1" Margin="8,0">
+              <!-- Parameter row (all inputs & SecondaryButtons unified to 32px height) -->
+              <Grid Margin="0,8,0,0">
                 <!-- Keys: interactive shortcut recorder + common presets + custom builder + clear -->
                 <DockPanel Visibility="{Binding KeysVisibility}">
-                  <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="8,4"
+                  <Button DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource SecondaryButton}"
                           Content="{l:T S.Rules.KeysClear}" Click="ClearKeys_Click" Tag="{Binding}" />
-                  <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="8,4"
+                  <Button DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource SecondaryButton}"
                           Content="{l:T S.Rules.KeysCustom}" Click="CustomKeys_Click" Tag="{Binding}" />
-                  <Button DockPanel.Dock="Right" Margin="4,0,0,0" Padding="8,4"
+                  <Button DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource SecondaryButton}"
                           Content="{l:T S.Rules.Presets}" Click="Presets_Click" Tag="{Binding}" />
-                  <TextBox IsReadOnly="True" Text="{Binding Keys, Mode=OneWay}"
+                  <TextBox Height="32" VerticalContentAlignment="Center" IsReadOnly="True"
+                           Text="{Binding Keys, Mode=OneWay}"
                            GotKeyboardFocus="KeyRecorder_GotFocus"
                            LostKeyboardFocus="KeyRecorder_LostFocus"
                            PreviewKeyDown="KeyRecorder_PreviewKeyDown" Tag="{Binding}"
@@ -38,39 +49,39 @@
                 </DockPanel>
 
                 <!-- Window operation dropdown -->
-                <ComboBox Visibility="{Binding WindowVisibility}"
+                <ComboBox Height="32" Visibility="{Binding WindowVisibility}"
                           ItemsSource="{Binding WindowOps, Source={x:Static l:ActionOptions.Instance}}"
                           DisplayMemberPath="Label" SelectedValuePath="Value"
                           SelectedValue="{Binding WindowOp, Mode=TwoWay}" />
 
                 <!-- Media & volume dropdown -->
-                <ComboBox Visibility="{Binding MediaVisibility}"
+                <ComboBox Height="32" Visibility="{Binding MediaVisibility}"
                           ItemsSource="{Binding MediaKeys, Source={x:Static l:ActionOptions.Instance}}"
                           DisplayMemberPath="Label" SelectedValuePath="Value"
                           SelectedValue="{Binding MediaKey, Mode=TwoWay}" />
 
-                <!-- Mouse scroll: direction dropdown + notch count + optional modifiers (D9) -->
+                <!-- Mouse scroll: direction dropdown + notch count + optional modifiers -->
                 <WrapPanel VerticalAlignment="Center" Visibility="{Binding ScrollVisibility}">
-                  <ComboBox Width="106"
+                  <ComboBox Width="116" Height="32"
                             ItemsSource="{Binding ScrollDirections, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding ScrollDir, Mode=TwoWay}" />
-                  <TextBox Width="52" Margin="6,0,4,0"
+                  <TextBox Width="56" Height="32" VerticalContentAlignment="Center" Margin="8,0,6,0"
                            Text="{Binding ScrollAmount, UpdateSourceTrigger=PropertyChanged}" />
-                  <TextBlock VerticalAlignment="Center" Margin="0,0,10,0" Text="{l:T S.Rules.Notches}" />
-                  <TextBlock VerticalAlignment="Center" Opacity="0.72" Margin="0,0,6,0" Text="{l:T S.Rules.ScrollHold}" />
-                  <CheckBox VerticalAlignment="Center" Margin="0,0,8,0" Content="Ctrl" IsChecked="{Binding ScrollCtrl, Mode=TwoWay}" />
-                  <CheckBox VerticalAlignment="Center" Margin="0,0,8,0" Content="Alt" IsChecked="{Binding ScrollAlt, Mode=TwoWay}" />
+                  <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" Text="{l:T S.Rules.Notches}" />
+                  <TextBlock VerticalAlignment="Center" Opacity="0.68" Margin="0,0,6,0" Text="{l:T S.Rules.ScrollHold}" />
+                  <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="Ctrl" IsChecked="{Binding ScrollCtrl, Mode=TwoWay}" />
+                  <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="Alt" IsChecked="{Binding ScrollAlt, Mode=TwoWay}" />
                   <CheckBox VerticalAlignment="Center" Content="Shift" IsChecked="{Binding ScrollShift, Mode=TwoWay}" />
                 </WrapPanel>
 
                 <!-- Mouse click: button + position + double-click checkbox -->
                 <WrapPanel VerticalAlignment="Center" Visibility="{Binding ClickVisibility}">
-                  <ComboBox Width="96" Margin="0,0,6,0"
+                  <ComboBox Width="104" Height="32" Margin="0,0,8,0"
                             ItemsSource="{Binding ClickButtons, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding ClickButton, Mode=TwoWay}" />
-                  <ComboBox Width="116" Margin="0,0,8,0"
+                  <ComboBox Width="124" Height="32" Margin="0,0,10,0"
                             ItemsSource="{Binding ClickPositions, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding ClickAt, Mode=TwoWay}" />
@@ -81,58 +92,59 @@
                 <!-- Run program / URL: target + Browse + optional arguments -->
                 <StackPanel Visibility="{Binding RunVisibility}">
                   <DockPanel>
-                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="8,4"
+                    <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
                             Content="{l:T S.Rules.Browse}" Click="BrowseRun_Click" Tag="{Binding}" />
-                    <TextBox Text="{Binding RunTarget, UpdateSourceTrigger=PropertyChanged}"
+                    <TextBox Height="32" VerticalContentAlignment="Center"
+                             Text="{Binding RunTarget, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="{l:T S.Rules.TargetPlaceholder}" />
                   </DockPanel>
-                  <TextBox Margin="0,4,0,0"
+                  <TextBox Height="32" VerticalContentAlignment="Center" Margin="0,8,0,0"
                            Text="{Binding RunArgs, UpdateSourceTrigger=PropertyChanged}"
                            ToolTip="{l:T S.Rules.ArgsPlaceholder}" />
                 </StackPanel>
 
                 <!-- Type text -->
-                <TextBox Visibility="{Binding TextVisibility}"
+                <TextBox Height="32" VerticalContentAlignment="Center" Visibility="{Binding TextVisibility}"
                          Text="{Binding TextValue, UpdateSourceTrigger=PropertyChanged}"
                          ToolTip="{l:T S.Rules.TextPlaceholder}" />
 
                 <!-- Delay -->
                 <StackPanel Orientation="Horizontal" Visibility="{Binding DelayVisibility}">
-                  <TextBox Width="80" Text="{Binding DelayMs, UpdateSourceTrigger=PropertyChanged}" />
-                  <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Text="{l:T S.Rules.Ms}" />
+                  <TextBox Width="88" Height="32" VerticalContentAlignment="Center"
+                           Text="{Binding DelayMs, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Opacity="0.72" Text="{l:T S.Rules.Ms}" />
                 </StackPanel>
 
                 <!-- Run command: program + Browse + arguments + Hidden/Wait -->
                 <StackPanel Visibility="{Binding CommandVisibility}">
                   <DockPanel>
-                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="8,4"
+                    <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
                             Content="{l:T S.Rules.Browse}" Click="BrowseCommand_Click" Tag="{Binding}" />
-                    <TextBox Text="{Binding CommandProgram, UpdateSourceTrigger=PropertyChanged}"
+                    <TextBox Height="32" VerticalContentAlignment="Center"
+                             Text="{Binding CommandProgram, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="{l:T S.Rules.CommandPlaceholder}" />
                   </DockPanel>
-                  <DockPanel Margin="0,4,0,0">
-                    <CheckBox DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                  <DockPanel Margin="0,8,0,0">
+                    <CheckBox DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                               Content="{l:T S.Rules.Wait}" IsChecked="{Binding CommandWait, Mode=TwoWay}" />
-                    <CheckBox DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                    <CheckBox DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                               Content="{l:T S.Rules.Hidden}" IsChecked="{Binding CommandHidden, Mode=TwoWay}" />
-                    <TextBox Text="{Binding CommandArgs, UpdateSourceTrigger=PropertyChanged}"
+                    <TextBox Height="32" VerticalContentAlignment="Center"
+                             Text="{Binding CommandArgs, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="{l:T S.Rules.ArgsPlaceholder}" />
                   </DockPanel>
                 </StackPanel>
               </Grid>
-
-              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
-                <Button Padding="6,4" Margin="0,0,3,0" Content="↑" Click="MoveUp_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveUp}" />
-                <Button Padding="6,4" Margin="0,0,3,0" Content="↓" Click="MoveDown_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveDown}" />
-                <Button Padding="6,4" Content="✕" Click="Remove_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.RemoveAction}" />
-              </StackPanel>
-            </Grid>
+            </StackPanel>
           </Border>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
-    <Button x:Name="AddActionButton" Margin="0,2,0,0" HorizontalAlignment="Left" Content="{l:T S.Rules.AddAction}" Click="Add_Click" />
-    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource GestrelDangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+    <Button x:Name="AddActionButton" Margin="0,2,0,0" HorizontalAlignment="Left"
+            Style="{StaticResource SecondaryButton}"
+            Content="{l:T S.Rules.AddAction}" Click="Add_Click" />
+    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource GestrelDangerBrush}" FontSize="12"
+               TextWrapping="Wrap" Margin="0,6,0,0" />
   </StackPanel>
 </UserControl>

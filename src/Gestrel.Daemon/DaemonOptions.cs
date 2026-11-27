@@ -15,6 +15,12 @@ internal sealed record DaemonOptions
     /// <summary>Integration tests: treat input injected by other programs as physical.</summary>
     public bool TestAcceptInjected { get; init; }
 
+    /// <summary>Suppresses auto-elevation on startup (prevents UAC retry loops).</summary>
+    public bool NoElevate { get; init; }
+
+    /// <summary>Requests an existing daemon instance to exit cleanly before taking over.</summary>
+    public bool Replace { get; init; }
+
     public string? ConfigDir { get; init; }
 
     public static DaemonOptions Parse(string[] args)
@@ -29,6 +35,8 @@ internal sealed record DaemonOptions
                 "--verbose" => o with { Verbose = true },
                 "--autostart" => o with { AutoStart = true },
                 "--test-accept-injected" => o with { TestAcceptInjected = true },
+                "--no-elevate" => o with { NoElevate = true },
+                "--replace" => o with { Replace = true },
                 "--config-dir" when i + 1 < args.Length => o with { ConfigDir = args[++i] },
                 _ => o,
             };

@@ -241,10 +241,25 @@ public sealed class ActionRow : INotifyPropertyChanged
     private string _commandArgs = "";
     private bool _commandHidden = true;
     private bool _commandWait;
+    private int _stepNumber = 1;
     private int _commandTimeoutMs = 10_000;
     private string? _commandWorkingDir;
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public int StepNumber
+    {
+        get => _stepNumber;
+        set
+        {
+            if (_stepNumber == value) return;
+            _stepNumber = value;
+            Notify(nameof(StepNumber));
+            Notify(nameof(StepLabel));
+        }
+    }
+
+    public string StepLabel => Loc.T("S.Rules.StepBadge", _stepNumber);
 
     public string Type
     {

@@ -124,6 +124,9 @@ internal sealed class DaemonApp : IDisposable
     /// <summary>Called when a second instance is started (FR-42): open settings.</summary>
     public void Activate() => _tray.Invoke(() => LaunchSettings());
 
+    /// <summary>Gracefully stops the daemon so an elevated/replacement instance can take over.</summary>
+    public void RequestShutdown() => _tray?.Invoke(TrayHost.Quit);
+
     private void OnLearningModeChanged(bool active)
     {
         _learningActive = active;

@@ -238,20 +238,34 @@ public partial class App : Application
     {
         if (isDark)
         {
-            Resources["GestrelBorderBrush"] = Frozen(0x28, 0xFF, 0xFF, 0xFF);
-            Resources["GestrelCardBgBrush"] = Frozen(0x0E, 0xFF, 0xFF, 0xFF);
-            Resources["GestrelSubtleBgBrush"] = Frozen(0x16, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelBorderBrush"] = Frozen(0x18, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelCardBgBrush"] = Frozen(0xFF, 0x2B, 0x2B, 0x2B);
+            Resources["GestrelSubtleBgBrush"] = Frozen(0x12, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelSubtleHoverBrush"] = Frozen(0x1C, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelAccentSoftBrush"] = Frozen(0x24, 0x60, 0xCD, 0xFF);
+            Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x60, 0xCD, 0xFF);
+            Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x73, 0xD3, 0xFF);
+            Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x4C, 0xC2, 0xFF);
+            Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0x00, 0x1B, 0x29);
             Resources["GestrelDangerBrush"] = Frozen(0xFF, 0xFF, 0x99, 0xA4);
             Resources["GestrelWarningBrush"] = Frozen(0xFF, 0xFC, 0xE1, 0x00);
+            Resources["GestrelWarningBgBrush"] = Frozen(0x1A, 0xFC, 0xE1, 0x00);
             Resources["GestrelSuccessBrush"] = Frozen(0xFF, 0x6C, 0xCB, 0x5F);
         }
         else
         {
-            Resources["GestrelBorderBrush"] = Frozen(0x26, 0x00, 0x00, 0x00);
-            Resources["GestrelCardBgBrush"] = Frozen(0xB3, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelBorderBrush"] = Frozen(0x17, 0x00, 0x00, 0x00);
+            Resources["GestrelCardBgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
             Resources["GestrelSubtleBgBrush"] = Frozen(0x0A, 0x00, 0x00, 0x00);
+            Resources["GestrelSubtleHoverBrush"] = Frozen(0x12, 0x00, 0x00, 0x00);
+            Resources["GestrelAccentSoftBrush"] = Frozen(0x1A, 0x00, 0x67, 0xC0);
+            Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x00, 0x67, 0xC0);
+            Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x19, 0x75, 0xC5);
+            Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x00, 0x5A, 0x9E);
+            Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
             Resources["GestrelDangerBrush"] = Frozen(0xFF, 0xC4, 0x2B, 0x1C);
-            Resources["GestrelWarningBrush"] = Frozen(0xFF, 0x9D, 0x5D, 0x00);
+            Resources["GestrelWarningBrush"] = Frozen(0xFF, 0x8A, 0x51, 0x00);
+            Resources["GestrelWarningBgBrush"] = Frozen(0x17, 0x9D, 0x5D, 0x00);
             Resources["GestrelSuccessBrush"] = Frozen(0xFF, 0x0F, 0x7B, 0x0F);
         }
     }

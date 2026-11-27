@@ -4,44 +4,52 @@
         xmlns:l="clr-namespace:Gestrel.Settings"
         xmlns:c="clr-namespace:Gestrel.Settings.Controls"
         Title="{l:T S.Learn.Title}"
-        Width="490" Height="650" MinWidth="420" MinHeight="520"
+        Width="500" Height="660" MinWidth="440" MinHeight="540"
         Topmost="True" WindowStartupLocation="CenterOwner"
         Icon="gestrel-256.png">
-  <DockPanel Margin="12">
+  <DockPanel Margin="16">
     <!-- Top status banner -->
-    <Border x:Name="StatusBanner" DockPanel.Dock="Top" Margin="0,0,0,10" Padding="10,8"
-            CornerRadius="6" BorderThickness="1" BorderBrush="{x:Static SystemColors.AccentColorBrush}">
-      <TextBlock x:Name="BannerText" TextWrapping="Wrap" FontWeight="SemiBold" />
+    <Border x:Name="StatusBanner" DockPanel.Dock="Top" Margin="0,0,0,12" Padding="12,10"
+            Style="{StaticResource SurfaceCard}">
+      <TextBlock x:Name="BannerText" FontSize="12" TextWrapping="Wrap" FontWeight="SemiBold" />
     </Border>
 
-    <!-- Bottom footer -->
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-      <Button DockPanel.Dock="Right" MinWidth="104" Padding="12,5"
-              Content="{l:T S.Learn.Close}" Click="Close_Click" />
-      <TextBlock x:Name="FeedbackText" VerticalAlignment="Center" Margin="0,0,10,0"
-                 TextWrapping="Wrap" Opacity="0.85" />
-    </DockPanel>
+    <!-- Unified bottom footer -->
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+      <Border Style="{StaticResource SettingsDivider}" Margin="0,0,0,12" />
+      <DockPanel>
+        <Button DockPanel.Dock="Right" MinWidth="92" Style="{StaticResource SecondaryButton}"
+                Content="{l:T S.Learn.Close}" Click="Close_Click" />
+        <TextBlock x:Name="FeedbackText" VerticalAlignment="Center" Margin="0,0,12,0"
+                   FontSize="12" TextWrapping="Wrap" Opacity="0.78" />
+      </DockPanel>
+    </StackPanel>
 
     <!-- Mode tabs -->
     <TabControl x:Name="ModeTabs">
       <!-- Tab 1: Recognize & improve -->
       <TabItem Header="{l:T S.Learn.TabRecognize}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <StackPanel Margin="8">
+          <StackPanel Margin="8,12,8,8">
             <c:StrokeCanvas x:Name="RecognizeCanvas" Height="150" />
 
-            <DockPanel Margin="0,10,0,4">
+            <DockPanel Margin="0,12,0,6">
               <TextBlock FontWeight="SemiBold" Text="{l:T S.Learn.Matches}" />
-              <TextBlock x:Name="MatchSummary" DockPanel.Dock="Right" Opacity="0.8" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="MatchSummary" DockPanel.Dock="Right" FontSize="12" Opacity="0.72"
+                         TextTrimming="CharacterEllipsis" />
             </DockPanel>
 
-            <ListBox x:Name="CandidateList" Height="144" SelectionChanged="CandidateList_SelectionChanged">
+            <ListBox x:Name="CandidateList" Height="148" HorizontalContentAlignment="Stretch"
+                     SelectionChanged="CandidateList_SelectionChanged">
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <DockPanel Margin="2,3">
+                  <DockPanel Height="44" Margin="2,0">
                     <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,4,0"
                                FontWeight="SemiBold" Text="{Binding ScoreText}" />
-                    <c:GestureThumb DockPanel.Dock="Left" Width="36" Height="36" Sample="{Binding Sample}" />
+                    <Border DockPanel.Dock="Left" Style="{StaticResource ThumbSlot}">
+                      <c:GestureThumb Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Sample="{Binding Sample}" />
+                    </Border>
                     <TextBlock VerticalAlignment="Center" Margin="10,0,0,0"
                                FontWeight="{Binding LabelWeight}" Text="{Binding Name}" />
                   </DockPanel>
@@ -49,22 +57,24 @@
               </ListBox.ItemTemplate>
             </ListBox>
 
-            <TextBlock Margin="0,12,0,4" Text="{l:T S.Learn.ReinforceTarget}" />
-            <ComboBox x:Name="ReinforceTarget" SelectionChanged="ReinforceTarget_SelectionChanged">
+            <TextBlock Margin="0,12,0,6" Text="{l:T S.Learn.ReinforceTarget}" />
+            <ComboBox x:Name="ReinforceTarget" Height="32" SelectionChanged="ReinforceTarget_SelectionChanged">
               <ComboBox.ItemTemplate>
                 <DataTemplate>
-                  <StackPanel Orientation="Horizontal">
-                    <c:GestureThumb Width="24" Height="24" Sample="{Binding FirstSample}" />
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <c:GestureThumb Width="20" Height="20" Sample="{Binding FirstSample}" />
                     <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Name}" />
                   </StackPanel>
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
 
-            <WrapPanel Margin="0,10,0,4">
-              <Button x:Name="ReinforceButton" Margin="0,0,8,6" Padding="12,5" IsEnabled="False"
+            <WrapPanel Margin="0,12,0,4">
+              <Button x:Name="ReinforceButton" Margin="0,0,8,6" IsEnabled="False"
+                      Style="{StaticResource PrimaryButton}"
                       Content="{l:T S.Learn.ReinforceBtn}" Click="Reinforce_Click" />
-              <Button x:Name="CreateFromStrokeButton" Margin="0,0,0,6" Padding="12,5" IsEnabled="False"
+              <Button x:Name="CreateFromStrokeButton" Margin="0,0,0,6" IsEnabled="False"
+                      Style="{StaticResource SecondaryButton}"
                       Content="{l:T S.Learn.CreateFromStroke}" Click="CreateFromStroke_Click" />
             </WrapPanel>
           </StackPanel>
@@ -74,12 +84,12 @@
       <!-- Tab 2: New gesture -->
       <TabItem Header="{l:T S.Learn.TabCreate}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <StackPanel Margin="8">
+          <StackPanel Margin="8,12,8,8">
             <c:StrokeCanvas x:Name="CreateCanvas" Height="140" />
 
-            <TextBlock x:Name="NewHintText" Style="{StaticResource Hint}" Margin="0,8,0,4" />
+            <TextBlock x:Name="NewHintText" Style="{StaticResource Hint}" Margin="0,10,0,6" />
 
-            <ItemsControl x:Name="NewSamplesList" Margin="0,2,0,6">
+            <ItemsControl x:Name="NewSamplesList" Margin="0,2,0,8">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <WrapPanel />
@@ -87,27 +97,30 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Margin="0,0,6,6" BorderThickness="1" CornerRadius="4"
-                          BorderBrush="{DynamicResource GestrelBorderBrush}">
+                  <Border Margin="0,0,8,8" Style="{StaticResource SurfaceCard}">
                     <Grid>
-                      <c:GestureThumb Width="56" Height="56" Sample="{Binding}" />
-                      <Button HorizontalAlignment="Right" VerticalAlignment="Top" Padding="4,0" FontSize="10"
-                              Content="✕" Tag="{Binding}" Click="RemoveNewSample_Click" />
+                      <c:GestureThumb Width="56" Height="56" Margin="4" Sample="{Binding}" />
+                      <Button HorizontalAlignment="Right" VerticalAlignment="Top"
+                              Style="{StaticResource CardMenuIconButton}"
+                              FontSize="10" Content="✕" Tag="{Binding}" Click="RemoveNewSample_Click" />
                     </Grid>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <TextBlock x:Name="NewConflictText" TextWrapping="Wrap" Margin="0,2,0,8" />
+            <TextBlock x:Name="NewConflictText" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10" />
 
-            <TextBlock Margin="0,0,0,4" Text="{l:T S.Learn.NewName}" />
-            <TextBox x:Name="NewNameBox" TextChanged="NewNameBox_TextChanged" />
+            <TextBlock Margin="0,0,0,6" Text="{l:T S.Learn.NewName}" />
+            <TextBox x:Name="NewNameBox" Height="32" VerticalContentAlignment="Center"
+                     TextChanged="NewNameBox_TextChanged" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,10,0,4">
-              <Button x:Name="CreateButton" Margin="0,0,8,0" Padding="12,5" IsEnabled="False"
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,4">
+              <Button x:Name="CreateButton" Margin="0,0,8,0" IsEnabled="False"
+                      Style="{StaticResource PrimaryButton}"
                       Content="{l:T S.Learn.CreateBtn}" Click="CreateGesture_Click" />
-              <Button Padding="12,5" Content="{l:T S.Learn.ClearBtn}" Click="ClearNew_Click" />
+              <Button Style="{StaticResource SecondaryButton}"
+                      Content="{l:T S.Learn.ClearBtn}" Click="ClearNew_Click" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>

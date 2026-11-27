@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Threading;
 using Gestrel.Settings;
 
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace Gestrel.Settings.Tests;
 
 /// <summary>

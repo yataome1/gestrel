@@ -19,13 +19,13 @@ internal static unsafe class TrayIcons
 {
     private const double Design = 16;
 
-    // Four facets of the kestrel's head, in a 16×16 design grid.
+    // Four facets of the kestrel's head, in a 16×16 design grid (kept in sync with tools/scripts/make_icon.py).
     private static readonly (uint Argb, (double X, double Y)[] Points)[] Facets =
     [
-        (0xFFD85A30, [(2, 11), (8, 2), (9, 9)]),
-        (0xFF993C1D, [(8, 2), (14, 7), (9, 9)]),
-        (0xFFF0997B, [(2, 11), (9, 9), (7, 14)]),
-        (0xFF8F3517, [(9, 9), (14, 7), (12, 13)]), // lighter than the desktop facet so it shows on dark taskbars
+        (0xFF0078D4, [(2, 11), (8, 2), (9, 9)]),
+        (0xFF005A9E, [(8, 2), (14, 7), (9, 9)]),
+        (0xFF50B8F5, [(2, 11), (9, 9), (7, 14)]),
+        (0xFF004E8C, [(9, 9), (14, 7), (12, 13)]), // lighter than the desktop facet so it shows on dark taskbars
     ];
 
     public static nint Create(TrayState state)
