@@ -120,7 +120,9 @@ public partial class ActionsEditor : UserControl
         DetachKeyHook();
         _recordingBox = tb;
         _recordingRow = row;
-        tb.BorderBrush = SystemColors.AccentColorBrush;
+        row.IsRecordingKeys = true;
+        tb.SetResourceReference(Control.BorderBrushProperty, "GestrelAccentBrush");
+        tb.SetResourceReference(Control.BackgroundProperty, "GestrelAccentSoftBrush");
         tb.BorderThickness = new Thickness(1.5);
         tb.ToolTip = Loc.T("S.Rules.KeysRecording");
 
@@ -148,12 +150,17 @@ public partial class ActionsEditor : UserControl
         if (_recordingBox is not null)
         {
             _recordingBox.ClearValue(Control.BorderBrushProperty);
+            _recordingBox.ClearValue(Control.BackgroundProperty);
             _recordingBox.ClearValue(Control.BorderThicknessProperty);
             _recordingBox.ToolTip = Loc.T("S.Rules.KeysPlaceholder");
             _recordingBox = null;
         }
 
-        _recordingRow = null;
+        if (_recordingRow is not null)
+        {
+            _recordingRow.IsRecordingKeys = false;
+            _recordingRow = null;
+        }
     }
 
     /// <summary>

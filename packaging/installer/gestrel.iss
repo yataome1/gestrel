@@ -68,8 +68,7 @@ Filename: "{app}\Gestrel.exe"; Description: "{cm:LaunchProgram,Gestrel}"; Flags:
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM Gestrel.exe /F"; Flags: runhidden; RunOnceId: "KillDaemon"
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM Gestrel.Settings.exe /F"; Flags: runhidden; RunOnceId: "KillSettings"
 
-[UninstallDelete]
-Type: filesandordirs; Name: "{app}"
+; Do not blanket-delete {app} on uninstall so any user-placed portable config.json is preserved.
 
 [Code]
 function DesktopRuntimeInstalled(): Boolean;

@@ -383,4 +383,124 @@ public sealed class ConfigTests : IDisposable
         Assert.Contains("1. ", tooltip);
         Assert.Contains("2. ", tooltip);
     }
+
+    [Fact]
+    public void Default_config_includes_preset_common_app_groups()
+    {
+        var c = DefaultConfig.Create();
+        Assert.Contains(c.Apps, a => a.Name == "Browsers");
+        Assert.Contains(c.Apps, a => a.Name == "File Explorer");
+        var excel = c.Apps.Single(a => a.Name == "Microsoft Excel");
+        Assert.Contains(excel.Gestures, b => b.Gesture == "Right+WheelUp");
+        Assert.Contains(excel.Gestures, b => b.Gesture == "Right+WheelDown");
+        Assert.Contains(c.Apps, a => a.Name == "VS Code");
+    }
+
+    [Fact]
+    public void Hybrid_portable_directory_resolves_program_folder_when_marked()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "gestrel-portable-test-" + Guid.NewGuid().ToString("N"));
+        var baseDir = Path.Combine(root, "app");
+        var appData = Path.Combine(root, "appdata");
+        Directory.CreateDirectory(baseDir);
+        Directory.CreateDirectory(appData);
+        try
+        {
+            // No marker -> AppData
+            Assert.Equal(Path.Combine(appData, "Gestrel"), ConfigStore.ResolveDefaultDirectory(baseDir, appData));
+            // --dev always uses AppData\Gestrel-dev
+            File.WriteAllText(Path.Combine(baseDir, ConfigStore.PortableFlagName), "");
+            Assert.Equal(Path.Combine(appData, "Gestrel-dev"), ConfigStore.ResolveDefaultDirectory(baseDir, appData, dev: true));
+            // portable.flag present -> program folder
+            Assert.Equal(baseDir, ConfigStore.ResolveDefaultDirectory(baseDir, appData));
+            Assert.True(ConfigStore.IsPortableMode(baseDir, baseDir));
+
+            // config.json alone also triggers portable mode
+            File.Delete(Path.Combine(baseDir, ConfigStore.PortableFlagName));
+            File.WriteAllText(Path.Combine(baseDir, ConfigStore.FileName), "{}");
+            Assert.Equal(baseDir, ConfigStore.ResolveDefaultDirectory(baseDir, appData));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void StrokeIt_importer_parses_Default_cfg_and_resolves_conflicts()
+    {
+        const string sample = """
+            exclude=true
+            A1 {
+               gesture = LBUTTON_DOWN
+               A1 = keys, hotkey "[CTRL_DOWN][HOME][CTRL_UP]"
+            }
+            Always On Top {
+               gesture = Right-Up
+               Always On Top = utilities, AOT
+            }
+            Close Tab {
+               gesture = Down-Right
+               Ctrl+F4 = keys, hotkey "[CTRL_DOWN][F4][CTRL_UP]"
+            }
+            Close Window {
+               gesture = Right-Left-Right
+               Alt+F4 = msg, send "WM_CLOSE" "" "" "" "" ""
+            }
+            Down To The Window {
+               gesture = / Down
+               CTRL+END = keys, hotkey "[CTRL_DOWN][END][CTRL_UP]"
+            }
+            Enter IP {
+               gesture = P
+               Enter IP(STQFQ) = !keys, keys "172.22.0.64[TAB_DOWN][TAB_UP]255.255.255.0"
+               Enter IP(ZHGJ) = keys, keys "172.22.10.33[TAB_DOWN][TAB_UP]255.255.255.0[ENTER_DOWN][ENTER_UP]"
+            }
+            Open Download Folder {
+               gesture = / Up
+               Open Download Folder = !exec, run "C:\\WINDOWS\\explorer.exe" "" "E:\\Downloads" "max"
+            }
+            Run Maxthon2 {
+               gesture = M
+               Run Maxthon2 = exec, run "D:\\Program Files\\Maxthon2\\Maxthon.exe" "" "" ""
+            }
+            Window Minimize {
+               gesture = Right-Down
+               Window Minimize = win, min
+            }
+            """;
+
+        var current = DefaultConfig.Create();
+        var plan = StrokeItImporter.Preview(current, [new StrokeItSourceFile("Default.cfg", sample)]);
+
+        Assert.Equal(2, plan.DisabledStepsSkipped);
+        Assert.Contains(plan.UnmappedGestures, u => u.Contains("Right-Left-Right"));
+        Assert.Single(plan.ExternalCommands);
+        Assert.Contains("Maxthon.exe", plan.ExternalCommands[0]);
+
+        // Down-Right and Right-Down already exist in DefaultConfig.Global -> reported as conflicts
+        Assert.Contains(plan.Conflicts, c => c.GestureName == "Down-Right");
+        Assert.Contains(plan.Conflicts, c => c.GestureName == "Right-Down");
+
+        // LBUTTON_DOWN -> Right+Left, Right-Up -> ToggleTopmost, P -> Text+Keys sequence, / Down -> Ctrl+End
+        var a1 = plan.Additions.Single(a => a.GestureName == "Right+Left");
+        Assert.Equal("Ctrl+Home", Assert.IsType<KeysAction>(Assert.Single(a1.Actions)).Keys);
+
+        var aot = plan.Additions.Single(a => a.GestureName == "Right-Up");
+        Assert.Equal(WindowOperation.ToggleTopmost, Assert.IsType<WindowAction>(Assert.Single(aot.Actions)).Op);
+
+        var ip = plan.Additions.Single(a => a.GestureName == "P");
+        Assert.Equal(4, ip.Actions.Count);
+        Assert.Equal("172.22.10.33", Assert.IsType<TextAction>(ip.Actions[0]).Text);
+        Assert.Equal("Tab", Assert.IsType<KeysAction>(ip.Actions[1]).Keys);
+        Assert.Equal("255.255.255.0", Assert.IsType<TextAction>(ip.Actions[2]).Text);
+        Assert.Equal("Enter", Assert.IsType<KeysAction>(ip.Actions[3]).Keys);
+
+        // Apply selectively: overwrite Down-Right only, skip Right-Down
+        var merged = StrokeItImporter.Apply(current, plan, c => c.GestureName == "Down-Right");
+        var dr = merged.Global.Gestures.Single(b => b.Gesture == "Down-Right");
+        Assert.Equal("Ctrl+F4", Assert.IsType<KeysAction>(Assert.Single(dr.Actions)).Keys);
+        var rd = merged.Global.Gestures.Single(b => b.Gesture == "Right-Down");
+        Assert.Equal(WindowOperation.MoveToNextMonitor, Assert.IsType<WindowAction>(Assert.Single(rd.Actions)).Op);
+    }
 }

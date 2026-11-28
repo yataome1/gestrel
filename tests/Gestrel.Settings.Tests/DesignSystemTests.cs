@@ -182,4 +182,31 @@ public sealed class DesignSystemTests
 
         Assert.Empty(violations);
     }
+
+    [Fact]
+    public void Custom_button_and_checkbox_styles_without_BasedOn_declare_Foreground()
+    {
+        var appXaml = Path.Combine(SettingsSourceDir(), "App.xaml");
+        var doc = XDocument.Load(appXaml);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var violations = new List<string>();
+
+        foreach (var style in doc.Descendants().Where(e => e.Name.LocalName == "Style"))
+        {
+            var key = style.Attribute(x + "Key")?.Value;
+            var targetType = style.Attribute("TargetType")?.Value;
+            var basedOn = style.Attribute("BasedOn")?.Value;
+            if (string.IsNullOrEmpty(key) || !string.IsNullOrEmpty(basedOn))
+                continue;
+            if (targetType is not ("Button" or "CheckBox"))
+                continue;
+
+            var hasForeground = style.Elements()
+                .Any(e => e.Name.LocalName == "Setter" && e.Attribute("Property")?.Value == "Foreground");
+            if (!hasForeground)
+                violations.Add($"App.xaml Style '{key}' ({targetType}) lacks Foreground setter and will turn black in Dark Mode.");
+        }
+
+        Assert.Empty(violations);
+    }
 }

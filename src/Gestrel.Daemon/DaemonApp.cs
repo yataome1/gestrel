@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IO.Pipes;
+using System.Text;
 using Gestrel.Actions;
 using Gestrel.Core.Config;
 using Gestrel.Core.Diagnostics;
@@ -173,7 +175,27 @@ internal sealed class DaemonApp : IDisposable
             case CmdSettings: LaunchSettings(); break;
             case CmdLearning: LaunchSettings("--learning-mode"); break;
             case CmdFolder: Process.Start(new ProcessStartInfo(_store.Directory) { UseShellExecute = true })?.Dispose(); break;
-            case CmdExit: TrayHost.Quit(); break;
+            case CmdExit:
+                NotifySettingsExit();
+                TrayHost.Quit();
+                break;
+        }
+    }
+
+    private void NotifySettingsExit()
+    {
+        try
+        {
+            var pipeName = _options.Dev ? "Gestrel.Settings.Activate.Dev" : "Gestrel.Settings.Activate";
+            using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            client.Connect(150);
+            var data = Encoding.UTF8.GetBytes("exit\n");
+            client.Write(data, 0, data.Length);
+            client.Flush();
+        }
+        catch
+        {
+            // Settings window is not open or already exiting.
         }
     }
 

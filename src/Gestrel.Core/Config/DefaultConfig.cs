@@ -50,6 +50,32 @@ public static class DefaultConfig
                 Bind("Down-Right", new KeysAction { Keys = "Ctrl+W" }),
             ],
         });
+        c.Apps.Add(new AppRule
+        {
+            Name = "Microsoft Excel",
+            Match = new AppMatch { Process = "EXCEL.EXE" },
+            InheritGlobal = true,
+            Gestures =
+            [
+                Bind("Right+WheelUp", new KeysAction { Keys = "Shift+WheelUp*5" }),
+                Bind("Right+WheelDown", new KeysAction { Keys = "Shift+WheelDown*5" }),
+                Bind("Right+Left", new KeysAction { Keys = "Ctrl+Home" }),
+            ],
+        });
+        c.Apps.Add(new AppRule
+        {
+            Name = "VS Code",
+            Match = new AppMatch { Process = "Code.exe" },
+            InheritGlobal = true,
+            Gestures =
+            [
+                Bind("Down-Right", new KeysAction { Keys = "Ctrl+W" }),
+                Bind("Up-Right", new KeysAction { Keys = "Ctrl+PageDown" }),
+                Bind("Up-Left", new KeysAction { Keys = "Ctrl+PageUp" }),
+                Bind("Left", new KeysAction { Keys = "Alt+Left" }),
+                Bind("Right", new KeysAction { Keys = "Alt+Right" }),
+            ],
+        });
         return c;
     }
 

@@ -5,15 +5,19 @@
              ShutdownMode="OnMainWindowClose">
   <Application.Resources>
     <!-- Semantic brushes updated dynamically in App.UpdateSemanticBrushes for Light / Dark / System modes -->
+    <SolidColorBrush x:Key="GestrelTextBrush" Color="#FF1A1A1A" />
     <SolidColorBrush x:Key="GestrelBorderBrush" Color="#17000000" />
     <SolidColorBrush x:Key="GestrelCardBgBrush" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="GestrelSubtleBgBrush" Color="#0A000000" />
     <SolidColorBrush x:Key="GestrelSubtleHoverBrush" Color="#12000000" />
+    <SolidColorBrush x:Key="GestrelAccentBrush" Color="#FF0067C0" />
     <SolidColorBrush x:Key="GestrelAccentSoftBrush" Color="#1A0067C0" />
     <SolidColorBrush x:Key="GestrelPrimaryBgBrush" Color="#FF0067C0" />
     <SolidColorBrush x:Key="GestrelPrimaryHoverBrush" Color="#FF1975C5" />
     <SolidColorBrush x:Key="GestrelPrimaryPressedBrush" Color="#FF005A9E" />
     <SolidColorBrush x:Key="GestrelPrimaryFgBrush" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="GestrelToggleOffBorderBrush" Color="#8C000000" />
+    <SolidColorBrush x:Key="GestrelToggleOffKnobBrush" Color="#99000000" />
     <SolidColorBrush x:Key="GestrelDangerBrush" Color="#FFC42B1C" />
     <SolidColorBrush x:Key="GestrelWarningBrush" Color="#FF8A5100" />
     <SolidColorBrush x:Key="GestrelWarningBgBrush" Color="#179D5D00" />
@@ -138,6 +142,7 @@
       <Setter Property="Width" Value="30" />
       <Setter Property="Height" Value="28" />
       <Setter Property="Padding" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource GestrelTextBrush}" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Cursor" Value="Hand" />
@@ -175,6 +180,7 @@
     <Style x:Key="ToggleSwitch" TargetType="CheckBox">
       <Setter Property="Width" Value="40" />
       <Setter Property="Height" Value="20" />
+      <Setter Property="Foreground" Value="{DynamicResource GestrelTextBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">
@@ -182,12 +188,12 @@
           <ControlTemplate TargetType="CheckBox">
             <Border x:Name="Track" Width="40" Height="20" CornerRadius="10"
                     BorderThickness="1.5"
-                    BorderBrush="{DynamicResource GestrelBorderBrush}"
+                    BorderBrush="{DynamicResource GestrelToggleOffBorderBrush}"
                     Background="Transparent">
               <Ellipse x:Name="Knob" Width="12" Height="12"
                        HorizontalAlignment="Left" VerticalAlignment="Center"
                        Margin="2.5,0,0,0"
-                       Fill="{TemplateBinding Foreground}" Opacity="0.65" />
+                       Fill="{DynamicResource GestrelToggleOffKnobBrush}" />
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
@@ -196,7 +202,6 @@
                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
                 <Setter TargetName="Knob" Property="Margin" Value="0,0,2.5,0" />
                 <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource GestrelPrimaryFgBrush}" />
-                <Setter TargetName="Knob" Property="Opacity" Value="1" />
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Track" Property="Opacity" Value="0.90" />
@@ -229,6 +234,7 @@
     <Style x:Key="MonoIcon" TargetType="ContentControl">
       <Setter Property="Width" Value="14" />
       <Setter Property="Height" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource GestrelTextBrush}" />
       <Setter Property="Focusable" Value="False" />
       <Setter Property="IsTabStop" Value="False" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -259,6 +265,7 @@
     <Style x:Key="MonoFillIcon" TargetType="ContentControl">
       <Setter Property="Width" Value="14" />
       <Setter Property="Height" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource GestrelTextBrush}" />
       <Setter Property="Focusable" Value="False" />
       <Setter Property="IsTabStop" Value="False" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -284,6 +291,7 @@
 
     <!-- Clickable visual card for the 3-theme color scheme picker -->
     <Style x:Key="SchemeCardButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource GestrelTextBrush}" />
       <Setter Property="Background" Value="{DynamicResource GestrelCardBgBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource GestrelBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
@@ -316,6 +324,7 @@
 
     <!-- Full-width clickable settings/about link row -->
     <Style x:Key="AboutLinkRowButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource GestrelTextBrush}" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="16,12" />

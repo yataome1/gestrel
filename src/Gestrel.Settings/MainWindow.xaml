@@ -139,7 +139,7 @@
                         <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="8,0,0,0"
                                 Background="{DynamicResource GestrelAccentSoftBrush}"
                                 Visibility="{Binding FuzzyVisibility}">
-                          <TextBlock FontSize="11" Foreground="{DynamicResource GestrelPrimaryBgBrush}"
+                          <TextBlock FontSize="11" Foreground="{DynamicResource GestrelAccentBrush}"
                                      Text="{Binding FuzzyLabel}" />
                         </Border>
                         <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
@@ -325,7 +325,7 @@
                                     <DataTrigger Binding="{Binding IsCustom}" Value="True">
                                       <Setter Property="Opacity" Value="1" />
                                       <Setter Property="FontWeight" Value="SemiBold" />
-                                      <Setter Property="Foreground" Value="{DynamicResource GestrelPrimaryBgBrush}" />
+                                      <Setter Property="Foreground" Value="{DynamicResource GestrelAccentBrush}" />
                                     </DataTrigger>
                                   </Style.Triggers>
                                 </Style>
@@ -361,7 +361,7 @@
                                   ToolTip="{Binding UsageTooltip}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                               <Ellipse Width="6" Height="6" Margin="0,0,5,0"
-                                       Fill="{DynamicResource GestrelPrimaryBgBrush}" />
+                                       Fill="{DynamicResource GestrelAccentBrush}" />
                               <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding UsageText}" />
                             </StackPanel>
                           </Border>
@@ -390,7 +390,7 @@
 
       <!-- ============ Tab 3: General (Win11 Settings Card Rows) ============ -->
       <TabItem x:Name="GeneralTab" Header="{l:T S.Tab.General}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="GeneralScrollViewer" VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="12,16,12,20" MaxWidth="760" HorizontalAlignment="Left" Width="740">
             <!-- Section 1: Trigger & behavior -->
             <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T S.General.GroupTrigger}" />
@@ -674,6 +674,8 @@
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Style="{StaticResource SettingTitle}" Text="{l:T S.General.BackupTitle}" />
                   <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.General.BackupDesc}" />
+                  <TextBlock x:Name="ConfigPathCaption" Style="{StaticResource SettingDesc}"
+                             Opacity="0.56" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </StackPanel>
               </DockPanel>
             </Border>
@@ -703,7 +705,7 @@
                     <Border Style="{StaticResource PillBadge}" Margin="10,0,0,0"
                             Background="{DynamicResource GestrelAccentSoftBrush}">
                       <TextBlock x:Name="AboutVersionText" FontSize="11" FontWeight="SemiBold"
-                                 Foreground="{DynamicResource GestrelPrimaryBgBrush}" />
+                                 Foreground="{DynamicResource GestrelAccentBrush}" />
                     </Border>
                   </StackPanel>
                   <TextBlock Text="{l:T S.About.Tagline}" FontSize="13" Opacity="0.74"
@@ -763,7 +765,7 @@
                   <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="16,0,0,0"
                           Background="{DynamicResource GestrelAccentSoftBrush}">
                     <TextBlock FontSize="11" FontWeight="SemiBold"
-                               Foreground="{DynamicResource GestrelPrimaryBgBrush}"
+                               Foreground="{DynamicResource GestrelAccentBrush}"
                                Text="{l:T S.About.OfflineBadge}" />
                   </Border>
                   <StackPanel VerticalAlignment="Center">

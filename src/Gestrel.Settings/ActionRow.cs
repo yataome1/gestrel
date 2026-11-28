@@ -252,6 +252,7 @@ public sealed class ActionRow : INotifyPropertyChanged
     private bool _commandHidden = true;
     private bool _commandWait;
     private int _stepNumber = 1;
+    private bool _isRecordingKeys;
     private int _commandTimeoutMs = 10_000;
     private string? _commandWorkingDir;
 
@@ -270,6 +271,20 @@ public sealed class ActionRow : INotifyPropertyChanged
     }
 
     public string StepLabel => Loc.T("S.Rules.StepBadge", _stepNumber);
+
+    public bool IsRecordingKeys
+    {
+        get => _isRecordingKeys;
+        set
+        {
+            if (_isRecordingKeys == value) return;
+            _isRecordingKeys = value;
+            Notify(nameof(IsRecordingKeys));
+            Notify(nameof(KeysRecordStatusLabel));
+        }
+    }
+
+    public string KeysRecordStatusLabel => Loc.T(_isRecordingKeys ? "S.Rules.KeysRecordingBadge" : "S.Rules.KeysRecordHint");
 
     public string Type
     {

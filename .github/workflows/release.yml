@@ -57,7 +57,10 @@ jobs:
           Write-Host "signing step configured by repository secrets"
       - name: Portable zip
         shell: pwsh
-        run: Compress-Archive -Path out/app/* -DestinationPath "Gestrel-${{ steps.v.outputs.version }}-${{ matrix.rid }}-portable.zip"
+        run: |
+          Set-Content -Path "out/app/portable.flag" -Value "Gestrel portable mode marker: store config.json in this folder." -Encoding utf8
+          Compress-Archive -Path out/app/* -DestinationPath "Gestrel-${{ steps.v.outputs.version }}-${{ matrix.rid }}-portable.zip"
+          Remove-Item "out/app/portable.flag" -Force
       - name: Installer
         shell: pwsh
         run: |
