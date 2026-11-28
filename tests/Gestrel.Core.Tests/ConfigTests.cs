@@ -533,4 +533,22 @@ public sealed class ConfigTests : IDisposable
         Assert.Equal("F2", Assert.IsType<KeysAction>(rightBinding.Actions[0]).Keys);
         Assert.Equal("Enter", Assert.IsType<KeysAction>(rightBinding.Actions[1]).Keys);
     }
+
+    [Fact]
+    public void Long_action_sequences_cap_chain_and_tooltip_cleanly()
+    {
+        var many = Enumerable.Range(0, 75)
+            .Select(i => (ActionSpec)new KeysAction { Keys = i % 2 == 0 ? "F2" : "Enter" })
+            .ToList();
+
+        var chain = Core.Localization.ActionDescriber.DescribeChain(many);
+        Assert.Equal('…', chain[^1]);
+        Assert.True(chain.Length < 120, $"Chain preview too long ({chain.Length} chars): {chain}");
+
+        var tooltipLines = Core.Localization.ActionDescriber.DescribeStepsTooltip(many).Split('\n');
+        Assert.Equal(9, tooltipLines.Length); // 8 numbered steps + 1 remaining footer line
+        Assert.Contains("1. ", tooltipLines[0]);
+        Assert.Contains("8. ", tooltipLines[7]);
+        Assert.Contains("67", tooltipLines[8]);
+    }
 }

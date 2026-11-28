@@ -123,6 +123,7 @@
 
               <Grid>
                 <ListBox x:Name="DisabledList" HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          PreviewKeyDown="DisabledList_PreviewKeyDown">
                   <ListBox.ItemTemplate>
                     <DataTemplate>
@@ -193,6 +194,7 @@
               <!-- Full-height ordered bindings list (fixed 44px rows, 32px thumb in 36px slot) -->
               <Grid>
                 <ListBox x:Name="BindingList" HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          MouseDoubleClick="BindingList_MouseDoubleClick"
                          PreviewKeyDown="BindingList_PreviewKeyDown">
                   <ListBox.ItemTemplate>
@@ -215,11 +217,14 @@
                                    FontWeight="SemiBold" Text="{Binding GestureName}"
                                    TextTrimming="CharacterEllipsis" />
 
-                        <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
                           <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="8,0,0,0"
+                                  Background="{DynamicResource GestrelAccentSoftBrush}"
                                   Visibility="{Binding StepBadgeVisibility}"
                                   ToolTip="{Binding ActionTooltip}">
-                            <TextBlock FontSize="11" Opacity="0.82" Text="{Binding StepBadgeText}" />
+                            <TextBlock FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource GestrelAccentBrush}"
+                                       Text="{Binding StepBadgeText}" />
                           </Border>
                           <TextBlock VerticalAlignment="Center" Opacity="0.78"
                                      Text="{Binding ActionSummary}" TextTrimming="CharacterEllipsis"
@@ -227,7 +232,7 @@
                         </DockPanel>
 
                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                          <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,2,0"
+                          <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,4,0"
                                   Tag="{Binding Binding}" Click="EditBindingRow_Click"
                                   ToolTip="{l:T S.Rules.EditBindingBtn}">
                             <ContentControl Style="{StaticResource MonoIcon}" Content="{StaticResource IconEdit}" />

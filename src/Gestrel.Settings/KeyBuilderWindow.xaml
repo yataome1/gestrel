@@ -21,10 +21,10 @@
 
       <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Margin="0,6" Text="{l:T S.KeyDlg.Modifiers}" />
       <WrapPanel Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="0,6">
-        <CheckBox x:Name="ModCtrl" Content="Ctrl" Margin="0,0,16,0" Click="Composer_Changed" />
-        <CheckBox x:Name="ModAlt" Content="Alt" Margin="0,0,16,0" Click="Composer_Changed" />
-        <CheckBox x:Name="ModShift" Content="Shift" Margin="0,0,16,0" Click="Composer_Changed" />
-        <CheckBox x:Name="ModWin" Content="Win" Click="Composer_Changed" />
+        <CheckBox x:Name="ModCtrl" MinWidth="0" Content="Ctrl" Margin="0,0,16,0" Click="Composer_Changed" />
+        <CheckBox x:Name="ModAlt" MinWidth="0" Content="Alt" Margin="0,0,16,0" Click="Composer_Changed" />
+        <CheckBox x:Name="ModShift" MinWidth="0" Content="Shift" Margin="0,0,16,0" Click="Composer_Changed" />
+        <CheckBox x:Name="ModWin" MinWidth="0" Content="Win" Click="Composer_Changed" />
       </WrapPanel>
 
       <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Margin="0,6" Text="{l:T S.KeyDlg.MainKey}" />
