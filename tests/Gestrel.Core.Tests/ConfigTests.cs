@@ -503,4 +503,34 @@ public sealed class ConfigTests : IDisposable
         var rd = merged.Global.Gestures.Single(b => b.Gesture == "Right-Down");
         Assert.Equal(WindowOperation.MoveToNextMonitor, Assert.IsType<WindowAction>(Assert.Single(rd.Actions)).Op);
     }
+
+    [Fact]
+    public void StrokeIt_importer_handles_exec_directive_and_splits_keystream_into_discrete_steps()
+    {
+        const string excelCfg = """
+            exec=EXCEL.EXE
+            新建动作 {
+               gesture = Right
+               新建命令 = keys, keys "[F2_down][f2_up][Enter_down][enter_up]"
+            }
+            """;
+
+        var current = DefaultConfig.Create();
+        var plan = StrokeItImporter.Preview(current, [new StrokeItSourceFile("excel.cfg", excelCfg)]);
+
+        var added = Assert.Single(plan.Additions);
+        Assert.False(added.IsGlobal);
+        Assert.Equal("Microsoft Excel", added.ScopeDisplayName);
+        Assert.Equal("Right", added.GestureName);
+        Assert.Equal(2, added.Actions.Count);
+        Assert.Equal("F2", Assert.IsType<KeysAction>(added.Actions[0]).Keys);
+        Assert.Equal("Enter", Assert.IsType<KeysAction>(added.Actions[1]).Keys);
+
+        var merged = StrokeItImporter.Apply(current, plan, _ => true);
+        var excelApp = merged.Apps.Single(a => a.Name == "Microsoft Excel");
+        var rightBinding = excelApp.Gestures.Single(b => b.Gesture == "Right");
+        Assert.Equal(2, rightBinding.Actions.Count);
+        Assert.Equal("F2", Assert.IsType<KeysAction>(rightBinding.Actions[0]).Keys);
+        Assert.Equal("Enter", Assert.IsType<KeysAction>(rightBinding.Actions[1]).Keys);
+    }
 }

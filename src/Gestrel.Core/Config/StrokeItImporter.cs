@@ -170,6 +170,9 @@ public static class StrokeItImporter
         var baseName = Path.GetFileNameWithoutExtension(file.FileName);
         var isGlobal = string.Equals(baseName, "Default", StringComparison.OrdinalIgnoreCase);
         var scopeName = isGlobal ? "global" : baseName;
+        var execProcesses = new List<string>();
+        string? fileClass = null;
+        string? fileTitle = null;
         AppMatch? appMatch = null;
         var inheritGlobal = true;
 
@@ -182,14 +185,42 @@ public static class StrokeItImporter
             if (line.Length == 0 || line.StartsWith('#') || line.StartsWith("//", StringComparison.Ordinal) || line.StartsWith(';'))
                 continue;
 
-            // File-level or section-level "exclude=true"
-            if (line.StartsWith("exclude", StringComparison.OrdinalIgnoreCase) && line.Contains('='))
+            // File-level key=value directives (exclude=true, exec=EXCEL.EXE, class=XLMAIN, title=...)
+            if (!line.EndsWith('{') && line.Contains('='))
             {
                 var eq = line.IndexOf('=');
+                var key = line[..eq].Trim();
                 var val = line[(eq + 1)..].Trim();
-                if (!isGlobal && string.Equals(val, "true", StringComparison.OrdinalIgnoreCase))
-                    inheritGlobal = false;
-                continue;
+                if (string.Equals(key, "exclude", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!isGlobal && string.Equals(val, "true", StringComparison.OrdinalIgnoreCase))
+                        inheritGlobal = false;
+                    continue;
+                }
+
+                if (string.Equals(key, "exec", StringComparison.OrdinalIgnoreCase) && val.Length > 0)
+                {
+                    isGlobal = false;
+                    execProcesses.Add(val);
+                    appMatch = BuildDirectiveMatch(execProcesses, fileClass, fileTitle);
+                    continue;
+                }
+
+                if (string.Equals(key, "class", StringComparison.OrdinalIgnoreCase) && val.Length > 0)
+                {
+                    isGlobal = false;
+                    fileClass = val;
+                    appMatch = BuildDirectiveMatch(execProcesses, fileClass, fileTitle);
+                    continue;
+                }
+
+                if (string.Equals(key, "title", StringComparison.OrdinalIgnoreCase) && val.Length > 0)
+                {
+                    isGlobal = false;
+                    fileTitle = val;
+                    appMatch = BuildDirectiveMatch(execProcesses, fileClass, fileTitle);
+                    continue;
+                }
             }
 
             // Optional StrokeIt app header: AppName [ chrome.exe | Chrome_WidgetWin_1 ]
@@ -220,9 +251,18 @@ public static class StrokeItImporter
                     blockLines.Add(inner);
             }
 
+            // If this app .cfg matches an existing AppRule (by name or process executable), adopt its display name.
+            var resolvedScope = scopeName;
+            if (!isGlobal)
+            {
+                var existingApp = FindMatchingApp(current, scopeName, appMatch);
+                if (existingApp is not null)
+                    resolvedScope = existingApp.Name;
+            }
+
             ProcessActionBlock(
                 isGlobal,
-                scopeName,
+                resolvedScope,
                 appMatch,
                 inheritGlobal,
                 actionName,
@@ -232,6 +272,14 @@ public static class StrokeItImporter
                 seenScopeGesture);
         }
     }
+
+    private static AppMatch BuildDirectiveMatch(List<string> execProcesses, string? windowClass, string? title) =>
+        new()
+        {
+            Process = execProcesses.Count > 0 ? string.Join("|", execProcesses.Distinct(StringComparer.OrdinalIgnoreCase)) : null,
+            WindowClass = windowClass,
+            Title = title,
+        };
 
     private static void ProcessActionBlock(
         bool isGlobal,
@@ -424,13 +472,12 @@ public static class StrokeItImporter
         return [new KeysAction { Keys = string.Join(" ", chords) }];
     }
 
-    /// <summary>Splits mixed StrokeIt "keys, keys" strings into alternating TextAction and KeysAction steps.</summary>
+    /// <summary>Splits mixed StrokeIt "keys, keys" strings into discrete TextAction and KeysAction steps.</summary>
     internal static List<ActionSpec> ParseKeystream(string expr)
     {
         var steps = new List<ActionSpec>();
         var heldMods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pendingText = new StringBuilder();
-        var pendingChords = new List<string>();
 
         void FlushText()
         {
@@ -439,21 +486,11 @@ public static class StrokeItImporter
             pendingText.Clear();
         }
 
-        void FlushChords()
-        {
-            if (pendingChords.Count == 0) return;
-            steps.Add(new KeysAction { Keys = string.Join(" ", pendingChords) });
-            pendingChords.Clear();
-        }
-
         var pos = 0;
         foreach (Match m in s_keyTag.Matches(expr))
         {
             if (m.Index > pos)
-            {
-                FlushChords();
                 pendingText.Append(expr[pos..m.Index]);
-            }
 
             pos = m.Index + m.Length;
             var tag = m.Groups[1].Value.Trim().ToUpperInvariant();
@@ -479,19 +516,15 @@ public static class StrokeItImporter
                 if (KeySequence.TryParse(chord, out _, out _))
                 {
                     FlushText();
-                    pendingChords.Add(chord);
+                    steps.Add(new KeysAction { Keys = chord });
                 }
             }
         }
 
         if (pos < expr.Length)
-        {
-            FlushChords();
             pendingText.Append(expr[pos..]);
-        }
 
         FlushText();
-        FlushChords();
         return steps;
     }
 
@@ -613,11 +646,34 @@ public static class StrokeItImporter
         return list;
     }
 
+    private static AppRule? FindMatchingApp(GestrelConfig config, string scopeName, AppMatch? match)
+    {
+        var byName = config.Apps.FirstOrDefault(a => string.Equals(a.Name, scopeName, StringComparison.OrdinalIgnoreCase));
+        if (byName is not null) return byName;
+
+        if (!string.IsNullOrWhiteSpace(match?.Process))
+        {
+            var incomingProcs = match.Process
+                .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var app in config.Apps)
+            {
+                if (string.IsNullOrWhiteSpace(app.Match.Process)) continue;
+                var existingProcs = app.Match.Process
+                    .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (existingProcs.Any(p => incomingProcs.Contains(p)))
+                    return app;
+            }
+        }
+
+        return null;
+    }
+
     private static GestureBinding? FindExistingBinding(GestrelConfig current, StrokeItIncomingBinding incoming)
     {
         var list = incoming.IsGlobal
             ? current.Global.Gestures
-            : current.Apps.FirstOrDefault(a => string.Equals(a.Name, incoming.ScopeDisplayName, StringComparison.OrdinalIgnoreCase))?.Gestures;
+            : FindMatchingApp(current, incoming.ScopeDisplayName, incoming.AppMatch)?.Gestures;
         return list?.FirstOrDefault(b => string.Equals(b.Gesture, incoming.GestureName, StringComparison.OrdinalIgnoreCase));
     }
 
@@ -629,7 +685,7 @@ public static class StrokeItImporter
         bool inheritGlobal)
     {
         if (isGlobal) return config.Global.Gestures;
-        var existing = config.Apps.FirstOrDefault(a => string.Equals(a.Name, scopeName, StringComparison.OrdinalIgnoreCase));
+        var existing = FindMatchingApp(config, scopeName, match);
         if (existing is not null) return existing.Gestures;
 
         var created = new AppRule
