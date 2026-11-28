@@ -17,10 +17,12 @@ namespace Gestrel.Settings;
 public partial class ActionsEditor : UserControl
 {
     private const int WmKeyDown = 0x0100;
+    private const int WmChar = 0x0102;
     private const int WmSysKeyDown = 0x0104;
     private const int WmSysKeyUp = 0x0105;
     private const int WmSysChar = 0x0106;
     private const int WmSysCommand = 0x0112;
+    private const int ScClose = 0xF060;
     private const int ScKeyMenu = 0xF100;
 
     private readonly ObservableCollection<ActionRow> _rows = new();
@@ -28,6 +30,7 @@ public partial class ActionsEditor : UserControl
     private TextBox? _recordingBox;
     private ActionRow? _recordingRow;
     private HwndSource? _hookSource;
+    private bool _preprocessHooked;
 
     public ActionsEditor()
     {
@@ -126,6 +129,9 @@ public partial class ActionsEditor : UserControl
         tb.BorderThickness = new Thickness(1.5);
         tb.ToolTip = Loc.T("S.Rules.KeysRecording");
 
+        ComponentDispatcher.ThreadPreprocessMessage += OnThreadPreprocessMessage;
+        _preprocessHooked = true;
+
         if (PresentationSource.FromVisual(tb) is HwndSource src)
         {
             _hookSource = src;
@@ -141,6 +147,12 @@ public partial class ActionsEditor : UserControl
 
     private void DetachKeyHook()
     {
+        if (_preprocessHooked)
+        {
+            ComponentDispatcher.ThreadPreprocessMessage -= OnThreadPreprocessMessage;
+            _preprocessHooked = false;
+        }
+
         if (_hookSource is not null)
         {
             _hookSource.RemoveHook(OnRecorderWndProc);
@@ -164,41 +176,34 @@ public partial class ActionsEditor : UserControl
     }
 
     /// <summary>
-    /// Intercepts Win32 WM_KEYDOWN / WM_SYSKEYDOWN while a key-recorder TextBox has keyboard focus so
-    /// system chords like Alt+F4, Alt+Space, and F10 are recorded cleanly instead of closing the window
-    /// or opening the system menu.
+    /// Intercepts Win32 keyboard messages at ComponentDispatcher.ThreadPreprocessMessage BEFORE
+    /// WPF modal dialog dispatch, IsCancel/IsDefault, or DefWindowProc Alt+F4 can swallow or close the window.
     /// </summary>
-    private IntPtr OnRecorderWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private void OnThreadPreprocessMessage(ref MSG msg, ref bool handled)
     {
-        if (_recordingRow is null || _recordingBox is null || !_recordingBox.IsKeyboardFocusWithin)
-            return IntPtr.Zero;
+        if (handled || _recordingRow is null || _recordingBox is null || !_recordingBox.IsKeyboardFocusWithin)
+            return;
 
-        if (msg is WmSysKeyUp or WmSysChar)
+        if (msg.message is WmChar or WmSysKeyUp or WmSysChar)
         {
             handled = true;
-            return IntPtr.Zero;
+            return;
         }
 
-        if (msg == WmSysCommand && (wParam.ToInt64() & 0xFFF0) == ScKeyMenu)
-        {
-            handled = true;
-            return IntPtr.Zero;
-        }
+        if (msg.message is not (WmKeyDown or WmSysKeyDown))
+            return;
 
-        if (msg is not (WmKeyDown or WmSysKeyDown))
-            return IntPtr.Zero;
-
-        var vk = (int)(wParam.ToInt64() & 0xFFFF);
+        var vk = (int)(msg.wParam.ToInt64() & 0xFFFF);
         if (VirtualKeys.IsModifier(vk))
         {
-            if (msg == WmSysKeyDown) handled = true;
-            return IntPtr.Zero;
+            if (msg.message == WmSysKeyDown) handled = true;
+            return;
         }
 
         var mods = Modifiers.None;
         var m = Keyboard.Modifiers;
         if (m.HasFlag(ModifierKeys.Control)) mods |= Modifiers.Ctrl;
-        if (m.HasFlag(ModifierKeys.Alt) || ((lParam.ToInt64() >> 29) & 1) != 0) mods |= Modifiers.Alt;
+        if (m.HasFlag(ModifierKeys.Alt) || ((msg.lParam.ToInt64() >> 29) & 1) != 0) mods |= Modifiers.Alt;
         if (m.HasFlag(ModifierKeys.Shift)) mods |= Modifiers.Shift;
         if (m.HasFlag(ModifierKeys.Windows) || Keyboard.IsKeyDown(WpfKey.LWin) || Keyboard.IsKeyDown(WpfKey.RWin)) mods |= Modifiers.Win;
 
@@ -207,14 +212,31 @@ public partial class ActionsEditor : UserControl
             _recordingRow.Keys = text;
 
         handled = true;
+    }
+
+    /// <summary>Secondary WndProc guard to suppress SC_CLOSE / SC_KEYMENU while recording.</summary>
+    private IntPtr OnRecorderWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (_recordingRow is null || _recordingBox is null || !_recordingBox.IsKeyboardFocusWithin)
+            return IntPtr.Zero;
+
+        if (msg == WmSysCommand)
+        {
+            var cmd = wParam.ToInt64() & 0xFFF0;
+            if (cmd is ScKeyMenu or ScClose)
+            {
+                handled = true;
+                return IntPtr.Zero;
+            }
+        }
+
         return IntPtr.Zero;
     }
 
     private void KeyRecorder_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        // Primary capture runs at Win32 WndProc level (OnRecorderWndProc); keep fallback handling here.
+        // Fallback if any key event reaches WPF directly without ThreadPreprocessMessage.
         e.Handled = true;
-        if (_hookSource is not null) return;
         if ((sender as FrameworkElement)?.Tag is not ActionRow row) return;
 
         if (RecordKeyFallback(e) is { } combo)

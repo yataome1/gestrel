@@ -100,20 +100,18 @@ public sealed unsafe class SendInputInjector : IInputInjector
 
     public void Wheel(ScrollDirection direction, int notches, Modifiers modifiers = Modifiers.None)
     {
-        var input = WheelInput(direction, notches);
-
         if (modifiers == Modifiers.None)
         {
-            Send(&input, 1);
+            SendWheelNotches(direction, notches);
             return;
         }
 
-        // D9: split modifier down -> settle -> wheel -> settle -> modifier up so Excel and
-        // other apps reading async key state observe held modifiers reliably.
+        // D9: split modifier down -> settle -> discrete wheel notches -> settle -> modifier up so
+        // Excel and other apps reading async key state observe held modifiers reliably.
         ReleaseHeldModifiers(modifiers);
         SendModifiers(modifiers, up: false);
         Thread.Sleep(MouseChordSettleMs);
-        Send(&input, 1);
+        SendWheelNotches(direction, notches);
         Thread.Sleep(MouseChordSettleMs);
         SendModifiers(modifiers, up: true);
     }
@@ -127,15 +125,23 @@ public sealed unsafe class SendInputInjector : IInputInjector
         Send(inputs, 2);
     }
 
-    private static INPUT WheelInput(ScrollDirection direction, int notches)
+    private static void SendWheelNotches(ScrollDirection direction, int notches)
     {
-        var amount = 120 * Math.Clamp(notches, 1, 100);
+        var count = Math.Clamp(notches, 1, 100);
+        var step = WheelStepInput(direction);
+        for (var i = 0; i < count; i++)
+            Send(&step, 1);
+    }
+
+    private static INPUT WheelStepInput(ScrollDirection direction)
+    {
+        const int delta = 120;
         return direction switch
         {
-            ScrollDirection.Up => Mouse(Win32.MOUSEEVENTF_WHEEL, (uint)amount),
-            ScrollDirection.Down => Mouse(Win32.MOUSEEVENTF_WHEEL, unchecked((uint)-amount)),
-            ScrollDirection.Right => Mouse(Win32.MOUSEEVENTF_HWHEEL, (uint)amount),
-            _ => Mouse(Win32.MOUSEEVENTF_HWHEEL, unchecked((uint)-amount)),
+            ScrollDirection.Up => Mouse(Win32.MOUSEEVENTF_WHEEL, (uint)delta),
+            ScrollDirection.Down => Mouse(Win32.MOUSEEVENTF_WHEEL, unchecked((uint)-delta)),
+            ScrollDirection.Right => Mouse(Win32.MOUSEEVENTF_HWHEEL, (uint)delta),
+            _ => Mouse(Win32.MOUSEEVENTF_HWHEEL, unchecked((uint)-delta)),
         };
     }
 
@@ -156,8 +162,7 @@ public sealed unsafe class SendInputInjector : IInputInjector
         }
         else if (VirtualKeys.TryGetWheelDirection(vk, out var direction))
         {
-            var input = WheelInput(direction, repeat);
-            Send(&input, 1);
+            SendWheelNotches(direction, repeat);
         }
 
         if (modifiers != Modifiers.None)

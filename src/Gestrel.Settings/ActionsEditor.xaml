@@ -105,9 +105,9 @@
                   <TextBox Width="56" Height="32" VerticalContentAlignment="Center" Margin="8,0,6,0"
                            Text="{Binding ScrollAmount, UpdateSourceTrigger=PropertyChanged}" />
                   <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" Text="{l:T S.Rules.Notches}" />
-                  <TextBlock VerticalAlignment="Center" Opacity="0.68" Margin="0,0,6,0" Text="{l:T S.Rules.ScrollHold}" />
-                  <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="Ctrl" IsChecked="{Binding ScrollCtrl, Mode=TwoWay}" />
-                  <CheckBox VerticalAlignment="Center" Margin="0,0,10,0" Content="Alt" IsChecked="{Binding ScrollAlt, Mode=TwoWay}" />
+                  <TextBlock VerticalAlignment="Center" Opacity="0.68" Margin="0,0,8,0" Text="{l:T S.Rules.ScrollHold}" />
+                  <CheckBox VerticalAlignment="Center" Margin="0,0,12,0" Content="Ctrl" IsChecked="{Binding ScrollCtrl, Mode=TwoWay}" />
+                  <CheckBox VerticalAlignment="Center" Margin="0,0,12,0" Content="Alt" IsChecked="{Binding ScrollAlt, Mode=TwoWay}" />
                   <CheckBox VerticalAlignment="Center" Content="Shift" IsChecked="{Binding ScrollShift, Mode=TwoWay}" />
                 </WrapPanel>
 

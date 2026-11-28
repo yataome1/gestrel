@@ -176,6 +176,11 @@
       <Setter Property="Height" Value="24" />
     </Style>
 
+    <!-- Override WinUI/Fluent default CheckBox MinWidth=120 so inline modifier checkboxes stay compact -->
+    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+
     <!-- Windows 11 Fluent ToggleSwitch built on native CheckBox semantics -->
     <Style x:Key="ToggleSwitch" TargetType="CheckBox">
       <Setter Property="Width" Value="40" />

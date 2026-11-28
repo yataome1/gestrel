@@ -57,8 +57,8 @@ public static class DefaultConfig
             InheritGlobal = true,
             Gestures =
             [
-                Bind("Right+WheelUp", new KeysAction { Keys = "Shift+WheelUp*5" }),
-                Bind("Right+WheelDown", new KeysAction { Keys = "Shift+WheelDown*5" }),
+                Bind("Right+WheelUp", new KeysAction { Keys = "WheelLeft*5" }),
+                Bind("Right+WheelDown", new KeysAction { Keys = "WheelRight*5" }),
                 Bind("Right+Left", new KeysAction { Keys = "Ctrl+Home" }),
             ],
         });
