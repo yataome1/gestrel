@@ -27,23 +27,31 @@ public static class ActionDescriber
         return actions.Count == 1 ? Describe(first) : Loc.T("Action.sequence", Describe(first), actions.Count - 1);
     }
 
-    /// <summary>Chained multi-step preview for the Settings binding list (D5).</summary>
-    public static string DescribeChain(IReadOnlyList<ActionSpec> actions) =>
-        actions.Count switch
-        {
-            0 => "",
-            1 => Describe(actions[0]),
-            _ => string.Join("  →  ", actions.Select(Describe)),
-        };
+    private const int MaxChainPreviewSteps = 4;
+    private const int MaxTooltipPreviewSteps = 8;
 
-    /// <summary>Full numbered step breakdown shown on hover in the Settings binding list (D5).</summary>
-    public static string DescribeStepsTooltip(IReadOnlyList<ActionSpec> actions) =>
-        actions.Count switch
-        {
-            0 => "",
-            1 => Describe(actions[0]),
-            _ => string.Join("\n", actions.Select((a, i) => $"{i + 1}. {Describe(a)}")),
-        };
+    /// <summary>Chained multi-step preview for the Settings binding list (D5), capped at 4 steps.</summary>
+    public static string DescribeChain(IReadOnlyList<ActionSpec> actions)
+    {
+        if (actions.Count == 0) return "";
+        if (actions.Count == 1) return Describe(actions[0]);
+        if (actions.Count <= MaxChainPreviewSteps)
+            return string.Join("  →  ", actions.Select(Describe));
+        return string.Join("  →  ", actions.Take(MaxChainPreviewSteps).Select(Describe)) + "  →  …";
+    }
+
+    /// <summary>Bounded numbered step breakdown shown on hover (capped at 8 steps + footer).</summary>
+    public static string DescribeStepsTooltip(IReadOnlyList<ActionSpec> actions)
+    {
+        if (actions.Count == 0) return "";
+        if (actions.Count == 1) return Describe(actions[0]);
+        if (actions.Count <= MaxTooltipPreviewSteps)
+            return string.Join("\n", actions.Select((a, i) => $"{i + 1}. {Describe(a)}"));
+
+        var shown = actions.Take(MaxTooltipPreviewSteps).Select((a, i) => $"{i + 1}. {Describe(a)}");
+        var remaining = actions.Count - MaxTooltipPreviewSteps;
+        return string.Join("\n", shown) + "\n" + Loc.T("S.Rules.StepsMore", remaining);
+    }
 
     private static string DescribeScroll(ScrollAction s)
     {

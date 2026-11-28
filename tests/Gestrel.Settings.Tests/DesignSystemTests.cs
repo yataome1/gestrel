@@ -209,4 +209,12 @@ public sealed class DesignSystemTests
 
         Assert.Empty(violations);
     }
+
+    [Fact]
+    public void App_xaml_must_not_override_CheckBox_or_RadioButton_with_StaticResource_BasedOn()
+    {
+        var appXaml = File.ReadAllText(Path.Combine(SettingsSourceDir(), "App.xaml"));
+        Assert.DoesNotContain("{StaticResource {x:Type CheckBox}}", appXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("{StaticResource {x:Type RadioButton}}", appXaml, StringComparison.Ordinal);
+    }
 }

@@ -11,11 +11,11 @@
               <!-- Fixed 32px step card header: Step pill + Action Type + SubtleIcon vector actions -->
               <DockPanel Height="32">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                  <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,2,0"
+                  <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,4,0"
                           Click="MoveUp_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveUp}">
                     <ContentControl Style="{StaticResource MonoIcon12}" Content="{StaticResource IconChevronUp}" />
                   </Button>
-                  <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,2,0"
+                  <Button Style="{StaticResource SubtleIconButton}" Margin="0,0,4,0"
                           Click="MoveDown_Click" Tag="{Binding}" ToolTip="{l:T S.Rules.MoveDown}">
                     <ContentControl Style="{StaticResource MonoIcon12}" Content="{StaticResource IconChevronDown}" />
                   </Button>
@@ -40,11 +40,11 @@
               <Grid Margin="0,8,0,0">
                 <!-- Keys: interactive shortcut recorder with inline recording status cue + presets + custom builder + clear -->
                 <DockPanel Visibility="{Binding KeysVisibility}">
-                  <Button DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource SecondaryButton}"
+                  <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
                           Content="{l:T S.Rules.KeysClear}" Click="ClearKeys_Click" Tag="{Binding}" />
-                  <Button DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource SecondaryButton}"
+                  <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
                           Content="{l:T S.Rules.KeysCustom}" Click="CustomKeys_Click" Tag="{Binding}" />
-                  <Button DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource SecondaryButton}"
+                  <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource SecondaryButton}"
                           Content="{l:T S.Rules.Presets}" Click="Presets_Click" Tag="{Binding}" />
                   <Grid Height="32">
                     <TextBox Height="32" Padding="8,0,104,0" VerticalContentAlignment="Center" IsReadOnly="True"
@@ -102,13 +102,13 @@
                             ItemsSource="{Binding ScrollDirections, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding ScrollDir, Mode=TwoWay}" />
-                  <TextBox Width="56" Height="32" VerticalContentAlignment="Center" Margin="8,0,6,0"
+                  <TextBox Width="56" Height="32" VerticalContentAlignment="Center" Margin="8,0,8,0"
                            Text="{Binding ScrollAmount, UpdateSourceTrigger=PropertyChanged}" />
-                  <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" Text="{l:T S.Rules.Notches}" />
+                  <TextBlock VerticalAlignment="Center" Margin="0,0,16,0" Text="{l:T S.Rules.Notches}" />
                   <TextBlock VerticalAlignment="Center" Opacity="0.68" Margin="0,0,8,0" Text="{l:T S.Rules.ScrollHold}" />
-                  <CheckBox VerticalAlignment="Center" Margin="0,0,12,0" Content="Ctrl" IsChecked="{Binding ScrollCtrl, Mode=TwoWay}" />
-                  <CheckBox VerticalAlignment="Center" Margin="0,0,12,0" Content="Alt" IsChecked="{Binding ScrollAlt, Mode=TwoWay}" />
-                  <CheckBox VerticalAlignment="Center" Content="Shift" IsChecked="{Binding ScrollShift, Mode=TwoWay}" />
+                  <CheckBox VerticalAlignment="Center" MinWidth="0" Margin="0,0,16,0" Content="Ctrl" IsChecked="{Binding ScrollCtrl, Mode=TwoWay}" />
+                  <CheckBox VerticalAlignment="Center" MinWidth="0" Margin="0,0,16,0" Content="Alt" IsChecked="{Binding ScrollAlt, Mode=TwoWay}" />
+                  <CheckBox VerticalAlignment="Center" MinWidth="0" Content="Shift" IsChecked="{Binding ScrollShift, Mode=TwoWay}" />
                 </WrapPanel>
 
                 <!-- Mouse click: button + position + double-click checkbox -->
@@ -117,11 +117,11 @@
                             ItemsSource="{Binding ClickButtons, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding ClickButton, Mode=TwoWay}" />
-                  <ComboBox Width="124" Height="32" Margin="0,0,10,0"
+                  <ComboBox Width="124" Height="32" Margin="0,0,16,0"
                             ItemsSource="{Binding ClickPositions, Source={x:Static l:ActionOptions.Instance}}"
                             DisplayMemberPath="Label" SelectedValuePath="Value"
                             SelectedValue="{Binding ClickAt, Mode=TwoWay}" />
-                  <CheckBox VerticalAlignment="Center" Content="{l:T S.Rules.DoubleClick}"
+                  <CheckBox VerticalAlignment="Center" MinWidth="0" Content="{l:T S.Rules.DoubleClick}"
                             IsChecked="{Binding ClickDouble, Mode=TwoWay}" />
                 </WrapPanel>
 
@@ -161,9 +161,9 @@
                              ToolTip="{l:T S.Rules.CommandPlaceholder}" />
                   </DockPanel>
                   <DockPanel Margin="0,8,0,0">
-                    <CheckBox DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                    <CheckBox DockPanel.Dock="Right" MinWidth="0" Margin="16,0,0,0" VerticalAlignment="Center"
                               Content="{l:T S.Rules.Wait}" IsChecked="{Binding CommandWait, Mode=TwoWay}" />
-                    <CheckBox DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                    <CheckBox DockPanel.Dock="Right" MinWidth="0" Margin="16,0,0,0" VerticalAlignment="Center"
                               Content="{l:T S.Rules.Hidden}" IsChecked="{Binding CommandHidden, Mode=TwoWay}" />
                     <TextBox Height="32" VerticalContentAlignment="Center"
                              Text="{Binding CommandArgs, UpdateSourceTrigger=PropertyChanged}"
