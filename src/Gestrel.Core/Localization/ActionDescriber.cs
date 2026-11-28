@@ -5,6 +5,9 @@ namespace Gestrel.Core.Localization;
 /// <summary>Short human-readable labels for actions, used by the live hint (FR-16) and the settings UI.</summary>
 public static class ActionDescriber
 {
+    private const int MaxChainPreviewSteps = 4;
+    private const int MaxTooltipPreviewSteps = 8;
+
     public static string Describe(ActionSpec a) => a switch
     {
         KeysAction k => Loc.T("Action.keys", k.Keys),
@@ -26,9 +29,6 @@ public static class ActionDescriber
         var first = actions.Where(a => a is not DelayAction).DefaultIfEmpty(actions[0]).First()!;
         return actions.Count == 1 ? Describe(first) : Loc.T("Action.sequence", Describe(first), actions.Count - 1);
     }
-
-    private const int MaxChainPreviewSteps = 4;
-    private const int MaxTooltipPreviewSteps = 8;
 
     /// <summary>Chained multi-step preview for the Settings binding list (D5), capped at 4 steps.</summary>
     public static string DescribeChain(IReadOnlyList<ActionSpec> actions)
