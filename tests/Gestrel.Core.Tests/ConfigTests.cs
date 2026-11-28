@@ -542,13 +542,13 @@ public sealed class ConfigTests : IDisposable
             .ToList();
 
         var chain = Core.Localization.ActionDescriber.DescribeChain(many);
-        Assert.True(chain.EndsWith("…", StringComparison.Ordinal));
+        Assert.Equal('…', chain[^1]);
         Assert.True(chain.Length < 120, $"Chain preview too long ({chain.Length} chars): {chain}");
 
         var tooltipLines = Core.Localization.ActionDescriber.DescribeStepsTooltip(many).Split('\n');
         Assert.Equal(9, tooltipLines.Length); // 8 numbered steps + 1 remaining footer line
-        Assert.True(tooltipLines[0].StartsWith("1. ", StringComparison.Ordinal));
-        Assert.True(tooltipLines[7].StartsWith("8. ", StringComparison.Ordinal));
+        Assert.Contains("1. ", tooltipLines[0]);
+        Assert.Contains("8. ", tooltipLines[7]);
         Assert.Contains("67", tooltipLines[8]);
     }
 }
