@@ -338,4 +338,34 @@ public sealed class SettingsSmokeTests
             w.Close();
         });
     }
+
+    [Fact]
+    public void StrokeItImportWindow_opens_with_conflicts_and_switches_modes()
+    {
+        Cycle(() =>
+        {
+            const string cfgText = """
+                Close Tab {
+                   gesture = Down-Right
+                   Ctrl+F4 = keys, hotkey "[CTRL_DOWN][F4][CTRL_UP]"
+                }
+                Run App {
+                   gesture = M
+                   Run App = exec, run "C:\\Windows\\notepad.exe" "" "" ""
+                }
+                """;
+            var current = DefaultConfig.Create();
+            var plan = StrokeItImporter.Preview(current, [new StrokeItSourceFile("Default.cfg", cfgText)]);
+            var dlg = new StrokeItImportWindow(plan);
+            WpfHost.Layout(dlg, 720, 560);
+
+            ((RadioButton)dlg.FindName("ModeOverwriteAll")).IsChecked = true;
+            WpfHost.Layout(dlg, 720, 560);
+            ((RadioButton)dlg.FindName("ModeSkipAll")).IsChecked = true;
+            WpfHost.Layout(dlg, 720, 560);
+            ((RadioButton)dlg.FindName("ModeChooseEach")).IsChecked = true;
+            WpfHost.Layout(dlg, 720, 560);
+            dlg.Close();
+        });
+    }
 }

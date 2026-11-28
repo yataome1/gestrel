@@ -171,6 +171,19 @@ public partial class MainWindow : Window
     /// <summary>Handles single-instance activation commands forwarded over the local pipe.</summary>
     public void HandleActivation(string command)
     {
+        if (command == "exit")
+        {
+            if (_pendingSave)
+            {
+                _saveTimer.Stop();
+                SaveNow();
+            }
+
+            _learningWindow?.Close();
+            Application.Current?.Shutdown();
+            return;
+        }
+
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
         Topmost = true;
@@ -313,6 +326,7 @@ public partial class MainWindow : Window
             RefreshDisabledRules();
             RefreshGestures();
             UpdateAboutInfo();
+            UpdateConfigPathCaption();
             DisabledFinderReadout.Text = Loc.T("S.Finder.Tip");
             SetStatus(Loc.T("S.AutoSaved"));
         }
@@ -1116,9 +1130,19 @@ public partial class MainWindow : Window
         Autostart.IsChecked = s.StartWithWindows;
         Elevated.IsChecked = s.StartElevated;
         UpdateColorSchemeCards();
+        UpdateConfigPathCaption();
         UpdateSwatch();
         UpdateTrailSubRowsState();
         UpdateAdminRestartBanner();
+    }
+
+    private void UpdateConfigPathCaption()
+    {
+        var key = ConfigStore.IsPortableMode(_store.Directory)
+            ? "S.Backup.PortableMode"
+            : "S.Backup.AppDataMode";
+        ConfigPathCaption.Text = Loc.T(key, _store.Directory);
+        ConfigPathCaption.ToolTip = _store.ConfigPath;
     }
 
     private void UpdateColorSchemeCards()
@@ -1132,7 +1156,7 @@ public partial class MainWindow : Window
     private static void ApplySchemeCardStyle(Button card, bool selected)
     {
         card.BorderThickness = new Thickness(selected ? 2 : 1);
-        card.SetResourceReference(Control.BorderBrushProperty, selected ? "GestrelPrimaryBgBrush" : "GestrelBorderBrush");
+        card.SetResourceReference(Control.BorderBrushProperty, selected ? "GestrelAccentBrush" : "GestrelBorderBrush");
         card.SetResourceReference(Control.BackgroundProperty, selected ? "GestrelAccentSoftBrush" : "GestrelCardBgBrush");
     }
 
@@ -1319,12 +1343,25 @@ public partial class MainWindow : Window
 
     private void Import_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Filter = "Gestrel JSON (*.json)|*.json|*.*|*.*" };
-        if (dlg.ShowDialog(this) != true) return;
+        var dlg = new OpenFileDialog
+        {
+            Filter = "Gestrel / StrokeIt (*.json;*.cfg)|*.json;*.cfg|Gestrel JSON (*.json)|*.json|StrokeIt (*.cfg)|*.cfg|*.*|*.*",
+            Multiselect = true,
+        };
+        if (dlg.ShowDialog(this) != true || dlg.FileNames.Length == 0) return;
+
+        var savedOffset = GeneralScrollViewer.VerticalOffset;
+        var allCfg = dlg.FileNames.All(f => f.EndsWith(".cfg", StringComparison.OrdinalIgnoreCase));
+        if (allCfg)
+        {
+            ImportStrokeItFiles(dlg.FileNames, savedOffset);
+            return;
+        }
+
         ImportPreview preview;
         try
         {
-            preview = ConfigTransfer.PreviewImport(_config, File.ReadAllText(dlg.FileName));
+            preview = ConfigTransfer.PreviewImport(_config, File.ReadAllText(dlg.FileNames[0]));
         }
         catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or IOException)
         {
@@ -1344,8 +1381,48 @@ public partial class MainWindow : Window
         ApplyLanguage();
         App.ApplyTheme(_config.Settings.Theme, _config.Settings.ColorScheme);
         LoadAll();
+        RestoreGeneralScroll(savedOffset);
         ScheduleAutoSave(immediate: true);
         SetStatus(Loc.T("S.Import.Done"));
+    }
+
+    private void ImportStrokeItFiles(string[] paths, double savedOffset)
+    {
+        var sources = new List<StrokeItSourceFile>(paths.Length);
+        try
+        {
+            foreach (var p in paths)
+                sources.Add(new StrokeItSourceFile(Path.GetFileName(p), File.ReadAllText(p)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, ex.Message, Loc.T("S.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        var plan = StrokeItImporter.Preview(_config, sources);
+        if (plan.TotalConverted == 0)
+        {
+            MessageBox.Show(this, Loc.T("S.StrokeIt.NoBindings"), Loc.T("S.StrokeIt.Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dlg = new StrokeItImportWindow(plan) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
+
+        _config = StrokeItImporter.Apply(_config, plan, dlg.ShouldOverwrite);
+        LoadAll();
+        RestoreGeneralScroll(savedOffset);
+        ScheduleAutoSave(immediate: true);
+        SetStatus(Loc.T("S.StrokeIt.Done", plan.Additions.Count, dlg.OverwrittenCount, dlg.SkippedConflictCount));
+    }
+
+    private void RestoreGeneralScroll(double offset)
+    {
+        if (offset <= 0.5) return;
+        _ = Dispatcher.BeginInvoke(
+            DispatcherPriority.Loaded,
+            () => GeneralScrollViewer.ScrollToVerticalOffset(offset));
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e) =>

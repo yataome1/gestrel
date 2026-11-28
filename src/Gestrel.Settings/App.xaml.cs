@@ -233,12 +233,16 @@ public partial class App : Application
         _currentTheme = normalizedTheme;
         _currentColorScheme = normalizedScheme;
 
-        ThemeMode = normalizedTheme switch
+        var targetMode = normalizedTheme switch
         {
             "light" => ThemeMode.Light,
             "dark" => ThemeMode.Dark,
             _ => ThemeMode.System,
         };
+
+        var savedScrolls = ThemeMode != targetMode ? SnapshotScrollOffsets() : null;
+        if (ThemeMode != targetMode)
+            ThemeMode = targetMode;
 
         var isDark = normalizedTheme switch
         {
@@ -249,52 +253,94 @@ public partial class App : Application
         UpdateSemanticBrushes(isDark, normalizedScheme);
         SyncOpenWindows(normalizedScheme);
         ThemeVisualChanged?.Invoke();
+
+        if (savedScrolls is { Count: > 0 })
+        {
+            _ = Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Loaded,
+                () =>
+                {
+                    foreach (var (sv, offset) in savedScrolls)
+                        sv.ScrollToVerticalOffset(offset);
+                });
+        }
+    }
+
+    private List<(System.Windows.Controls.ScrollViewer Viewer, double Offset)> SnapshotScrollOffsets()
+    {
+        var list = new List<(System.Windows.Controls.ScrollViewer, double)>();
+        foreach (Window win in Windows)
+            CollectScrollViewers(win, list);
+        return list;
+    }
+
+    private static void CollectScrollViewers(DependencyObject root, List<(System.Windows.Controls.ScrollViewer, double)> result)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is System.Windows.Controls.ScrollViewer sv && sv.VerticalOffset > 0.5)
+                result.Add((sv, sv.VerticalOffset));
+            CollectScrollViewers(child, result);
+        }
     }
 
     private void UpdateSemanticBrushes(bool isDark, string colorScheme)
     {
         if (isDark)
         {
+            Resources["GestrelTextBrush"] = Frozen(0xFF, 0xF3, 0xF3, 0xF3);
             Resources["GestrelBorderBrush"] = Frozen(0x18, 0xFF, 0xFF, 0xFF);
             Resources["GestrelCardBgBrush"] = Frozen(0xFF, 0x2B, 0x2B, 0x2B);
             Resources["GestrelSubtleBgBrush"] = Frozen(0x12, 0xFF, 0xFF, 0xFF);
             Resources["GestrelSubtleHoverBrush"] = Frozen(0x1C, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelToggleOffBorderBrush"] = Frozen(0x8C, 0xFF, 0xFF, 0xFF);
+            Resources["GestrelToggleOffKnobBrush"] = Frozen(0xCC, 0xFF, 0xFF, 0xFF);
             Resources["GestrelDangerBrush"] = Frozen(0xFF, 0xFF, 0x99, 0xA4);
             Resources["GestrelWarningBrush"] = Frozen(0xFF, 0xFC, 0xE1, 0x00);
             Resources["GestrelWarningBgBrush"] = Frozen(0x1A, 0xFC, 0xE1, 0x00);
             Resources["GestrelSuccessBrush"] = Frozen(0xFF, 0x6C, 0xCB, 0x5F);
 
+            // Option 1 (WCAG AA >= 4.5:1): crisp white text on saturated mid-tone PrimaryButton fills,
+            // while keeping vivid luminous accents for strokes, badges, and selected card borders.
             switch (colorScheme)
             {
                 case "teal":
+                    Resources["GestrelAccentBrush"] = Frozen(0xFF, 0x5C, 0xCA, 0xD6);
                     Resources["GestrelAccentSoftBrush"] = Frozen(0x24, 0x5C, 0xCA, 0xD6);
-                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x5C, 0xCA, 0xD6);
-                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x72, 0xD3, 0xDE);
-                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x48, 0xB9, 0xC6);
-                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0x03, 0x22, 0x27);
+                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x0D, 0x7E, 0x8F);
+                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x17, 0x90, 0xA2);
+                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x09, 0x68, 0x76);
+                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
                     break;
                 case "terra":
+                    Resources["GestrelAccentBrush"] = Frozen(0xFF, 0xF0, 0x99, 0x7B);
                     Resources["GestrelAccentSoftBrush"] = Frozen(0x26, 0xF0, 0x99, 0x7B);
-                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0xF0, 0x99, 0x7B);
-                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0xF5, 0xAA, 0x90);
-                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0xE3, 0x84, 0x64);
-                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0x2B, 0x0F, 0x05);
+                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0xC4, 0x4D, 0x26);
+                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0xD3, 0x5D, 0x36);
+                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0xA7, 0x3F, 0x1D);
+                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
                     break;
                 default:
+                    Resources["GestrelAccentBrush"] = Frozen(0xFF, 0x60, 0xCD, 0xFF);
                     Resources["GestrelAccentSoftBrush"] = Frozen(0x24, 0x60, 0xCD, 0xFF);
-                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x60, 0xCD, 0xFF);
-                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x73, 0xD3, 0xFF);
-                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x4C, 0xC2, 0xFF);
-                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0x00, 0x1B, 0x29);
+                    Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x00, 0x78, 0xD4);
+                    Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x1A, 0x86, 0xDC);
+                    Resources["GestrelPrimaryPressedBrush"] = Frozen(0xFF, 0x00, 0x63, 0xB1);
+                    Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
                     break;
             }
         }
         else
         {
+            Resources["GestrelTextBrush"] = Frozen(0xFF, 0x1A, 0x1A, 0x1A);
             Resources["GestrelBorderBrush"] = Frozen(0x17, 0x00, 0x00, 0x00);
             Resources["GestrelCardBgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
             Resources["GestrelSubtleBgBrush"] = Frozen(0x0A, 0x00, 0x00, 0x00);
             Resources["GestrelSubtleHoverBrush"] = Frozen(0x12, 0x00, 0x00, 0x00);
+            Resources["GestrelToggleOffBorderBrush"] = Frozen(0x8C, 0x00, 0x00, 0x00);
+            Resources["GestrelToggleOffKnobBrush"] = Frozen(0x99, 0x00, 0x00, 0x00);
             Resources["GestrelDangerBrush"] = Frozen(0xFF, 0xC4, 0x2B, 0x1C);
             Resources["GestrelWarningBrush"] = Frozen(0xFF, 0x8A, 0x51, 0x00);
             Resources["GestrelWarningBgBrush"] = Frozen(0x17, 0x9D, 0x5D, 0x00);
@@ -303,6 +349,7 @@ public partial class App : Application
             switch (colorScheme)
             {
                 case "teal":
+                    Resources["GestrelAccentBrush"] = Frozen(0xFF, 0x0B, 0x7A, 0x8A);
                     Resources["GestrelAccentSoftBrush"] = Frozen(0x1A, 0x0B, 0x7A, 0x8A);
                     Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x0B, 0x7A, 0x8A);
                     Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x14, 0x8A, 0x9B);
@@ -310,6 +357,7 @@ public partial class App : Application
                     Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
                     break;
                 case "terra":
+                    Resources["GestrelAccentBrush"] = Frozen(0xFF, 0xC0, 0x4B, 0x25);
                     Resources["GestrelAccentSoftBrush"] = Frozen(0x1A, 0xC0, 0x4B, 0x25);
                     Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0xC0, 0x4B, 0x25);
                     Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0xCE, 0x58, 0x32);
@@ -317,6 +365,7 @@ public partial class App : Application
                     Resources["GestrelPrimaryFgBrush"] = Frozen(0xFF, 0xFF, 0xFF, 0xFF);
                     break;
                 default:
+                    Resources["GestrelAccentBrush"] = Frozen(0xFF, 0x00, 0x67, 0xC0);
                     Resources["GestrelAccentSoftBrush"] = Frozen(0x1A, 0x00, 0x67, 0xC0);
                     Resources["GestrelPrimaryBgBrush"] = Frozen(0xFF, 0x00, 0x67, 0xC0);
                     Resources["GestrelPrimaryHoverBrush"] = Frozen(0xFF, 0x19, 0x75, 0xC5);

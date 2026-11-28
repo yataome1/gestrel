@@ -220,6 +220,7 @@ public class EngineTests
     public void Per_app_wheel_and_button_rockers_compute_scoped_masks_and_dispatch()
     {
         var cfg = DefaultConfig.Create();
+        cfg.Apps.Clear();
         cfg.Apps.Add(new AppRule
         {
             Name = "Excel",

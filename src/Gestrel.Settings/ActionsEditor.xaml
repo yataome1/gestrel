@@ -38,7 +38,7 @@
 
               <!-- Parameter row (all inputs & SecondaryButtons unified to 32px height) -->
               <Grid Margin="0,8,0,0">
-                <!-- Keys: interactive shortcut recorder + common presets + custom builder + clear -->
+                <!-- Keys: interactive shortcut recorder with inline recording status cue + presets + custom builder + clear -->
                 <DockPanel Visibility="{Binding KeysVisibility}">
                   <Button DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource SecondaryButton}"
                           Content="{l:T S.Rules.KeysClear}" Click="ClearKeys_Click" Tag="{Binding}" />
@@ -46,12 +46,42 @@
                           Content="{l:T S.Rules.KeysCustom}" Click="CustomKeys_Click" Tag="{Binding}" />
                   <Button DockPanel.Dock="Right" Margin="6,0,0,0" Style="{StaticResource SecondaryButton}"
                           Content="{l:T S.Rules.Presets}" Click="Presets_Click" Tag="{Binding}" />
-                  <TextBox Height="32" VerticalContentAlignment="Center" IsReadOnly="True"
-                           Text="{Binding Keys, Mode=OneWay}"
-                           GotKeyboardFocus="KeyRecorder_GotFocus"
-                           LostKeyboardFocus="KeyRecorder_LostFocus"
-                           PreviewKeyDown="KeyRecorder_PreviewKeyDown" Tag="{Binding}"
-                           ToolTip="{l:T S.Rules.KeysPlaceholder}" />
+                  <Grid Height="32">
+                    <TextBox Height="32" Padding="8,0,104,0" VerticalContentAlignment="Center" IsReadOnly="True"
+                             Cursor="Hand"
+                             Text="{Binding Keys, Mode=OneWay}"
+                             GotKeyboardFocus="KeyRecorder_GotFocus"
+                             LostKeyboardFocus="KeyRecorder_LostFocus"
+                             PreviewKeyDown="KeyRecorder_PreviewKeyDown" Tag="{Binding}"
+                             ToolTip="{l:T S.Rules.KeysPlaceholder}" />
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"
+                            CornerRadius="9" Padding="7,2" IsHitTestVisible="False">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Setter Property="Background" Value="{DynamicResource GestrelSubtleBgBrush}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsRecordingKeys}" Value="True">
+                              <Setter Property="Background" Value="{DynamicResource GestrelAccentSoftBrush}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <TextBlock FontSize="11" Text="{Binding KeysRecordStatusLabel}">
+                        <TextBlock.Style>
+                          <Style TargetType="TextBlock">
+                            <Setter Property="Opacity" Value="0.62" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding IsRecordingKeys}" Value="True">
+                                <Setter Property="Opacity" Value="1" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="Foreground" Value="{DynamicResource GestrelAccentBrush}" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </TextBlock.Style>
+                      </TextBlock>
+                    </Border>
+                  </Grid>
                 </DockPanel>
 
                 <!-- Window operation dropdown -->

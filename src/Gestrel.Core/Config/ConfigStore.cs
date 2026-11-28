@@ -10,6 +10,7 @@ namespace Gestrel.Core.Config;
 public sealed class ConfigStore
 {
     public const string FileName = "config.json";
+    public const string PortableFlagName = "portable.flag";
 
     public ConfigStore(string directory)
     {
@@ -21,9 +22,58 @@ public sealed class ConfigStore
 
     public string ConfigPath => Path.Combine(Directory, FileName);
 
-    /// <summary>Default location: %AppData%\Gestrel, or %AppData%\Gestrel-dev for --dev.</summary>
+    /// <summary>
+    /// Hybrid default config location:
+    /// 1) Portable mode: if portable.flag or config.json exists next to the executable (and is writable),
+    ///    store config.json in the program folder so the whole folder moves cleanly.
+    /// 2) Standard install mode: %AppData%\Gestrel (or %AppData%\Gestrel-dev for --dev).
+    /// </summary>
     public static string DefaultDirectory(bool dev = false) =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), dev ? "Gestrel-dev" : "Gestrel");
+        ResolveDefaultDirectory(
+            AppContext.BaseDirectory,
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            dev);
+
+    public static string ResolveDefaultDirectory(string baseDir, string appDataDir, bool dev = false)
+    {
+        if (!dev && !string.IsNullOrWhiteSpace(baseDir))
+        {
+            var normalizedBase = Path.TrimEndingDirectorySeparator(Path.GetFullPath(baseDir));
+            if ((File.Exists(Path.Combine(normalizedBase, PortableFlagName))
+                 || File.Exists(Path.Combine(normalizedBase, FileName)))
+                && IsDirectoryWritable(normalizedBase))
+            {
+                return normalizedBase;
+            }
+        }
+
+        return Path.Combine(appDataDir, dev ? "Gestrel-dev" : "Gestrel");
+    }
+
+    public static bool IsPortableMode(string configDirectory, string? baseDir = null)
+    {
+        var b = baseDir ?? AppContext.BaseDirectory;
+        if (string.IsNullOrWhiteSpace(configDirectory) || string.IsNullOrWhiteSpace(b))
+            return false;
+        var normConfig = Path.TrimEndingDirectorySeparator(Path.GetFullPath(configDirectory));
+        var normBase = Path.TrimEndingDirectorySeparator(Path.GetFullPath(b));
+        return string.Equals(normConfig, normBase, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsDirectoryWritable(string dir)
+    {
+        try
+        {
+            if (!System.IO.Directory.Exists(dir)) return false;
+            var probe = Path.Combine(dir, ".gestrel-write-test-" + Guid.NewGuid().ToString("N"));
+            using (File.Create(probe, 1, FileOptions.DeleteOnClose)) { }
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     /// <summary>Loads the config, creating the default one when the file does not exist.</summary>
     public ConfigLoadResult LoadOrCreate()
