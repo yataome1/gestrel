@@ -66,9 +66,34 @@ public static class ConfigSerializer
 
     internal static JsonTypeInfo<T> Info<T>() => (JsonTypeInfo<T>)Options.GetTypeInfo(typeof(T));
 
-    public static string Serialize(GestrelConfig config) => JsonSerializer.Serialize(config, ConfigInfo);
+    /// <summary>
+    /// Serializes the configuration to JSON. Built-in system gestures are omitted from disk/export
+    /// because <see cref="DefaultConfig.EnsureBuiltInGestures"/> re-hydrates them on load/import,
+    /// keeping config.json and exported files compact and human-readable.
+    /// </summary>
+    public static string Serialize(GestrelConfig config)
+    {
+        var dto = new GestrelConfig
+        {
+            Schema = config.Schema,
+            Version = config.Version,
+            Settings = config.Settings,
+            Gestures = config.Gestures
+                .Where(g => !g.BuiltIn && !Recognition.BuiltInGestures.IsBuiltIn(g.Name))
+                .ToList(),
+            Global = config.Global,
+            Apps = config.Apps,
+            DisabledApps = config.DisabledApps,
+        };
+        return JsonSerializer.Serialize(dto, ConfigInfo);
+    }
 
-    public static GestrelConfig Clone(GestrelConfig config) => JsonSerializer.Deserialize(Serialize(config), ConfigInfo)!;
+    public static GestrelConfig Clone(GestrelConfig config)
+    {
+        var clone = JsonSerializer.Deserialize(Serialize(config), ConfigInfo)!;
+        DefaultConfig.EnsureBuiltInGestures(clone);
+        return clone;
+    }
 
     public static string SerializeLearnMessage(Recognition.LearnStrokeMessage msg) => JsonSerializer.Serialize(msg, LearnInfo);
 

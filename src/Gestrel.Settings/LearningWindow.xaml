@@ -4,7 +4,7 @@
         xmlns:l="clr-namespace:Gestrel.Settings"
         xmlns:c="clr-namespace:Gestrel.Settings.Controls"
         Title="{l:T S.Learn.Title}"
-        Width="500" Height="660" MinWidth="440" MinHeight="540"
+        Width="720" Height="580" MinWidth="620" MinHeight="500"
         Topmost="True" WindowStartupLocation="CenterOwner"
         Icon="gestrel-256.png">
   <DockPanel Margin="16">
@@ -27,65 +27,139 @@
 
     <!-- Mode tabs -->
     <TabControl x:Name="ModeTabs">
-      <!-- Tab 1: Recognize & improve -->
-      <TabItem Header="{l:T S.Learn.TabRecognize}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <StackPanel Margin="8,12,8,8">
-            <c:StrokeCanvas x:Name="RecognizeCanvas" Height="150" />
+      <!-- Tab 1: Practice built-in & custom gestures -->
+      <TabItem Header="{l:T S.Learn.TabPractice}">
+        <Grid Margin="8,12,8,4">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
 
-            <DockPanel Margin="0,12,0,6">
-              <TextBlock FontWeight="SemiBold" Text="{l:T S.Learn.Matches}" />
-              <TextBlock x:Name="MatchSummary" DockPanel.Dock="Right" FontSize="12" Opacity="0.72"
-                         TextTrimming="CharacterEllipsis" />
+          <!-- Left column: searchable, filterable gesture list with play button -->
+          <Border Grid.Column="0" Style="{StaticResource SurfaceCard}" Padding="8">
+            <DockPanel>
+              <TextBox x:Name="PracticeSearchBox" DockPanel.Dock="Top" Height="30"
+                       VerticalContentAlignment="Center" Margin="0,0,0,8"
+                       ToolTip="{l:T S.Learn.SearchPlaceholder}"
+                       TextChanged="PracticeSearchBox_TextChanged" />
+
+              <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button x:Name="FilterAllBtn" Margin="0,0,4,4" Padding="8,3" MinWidth="0" FontSize="11"
+                        Tag="All" Click="FilterChip_Click" Content="{l:T S.Learn.FilterAll}" />
+                <Button x:Name="FilterDirBtn" Margin="0,0,4,4" Padding="8,3" MinWidth="0" FontSize="11"
+                        Tag="Direction" Click="FilterChip_Click" Content="{l:T S.Learn.FilterDirection}" />
+                <Button x:Name="FilterBendBtn" Margin="0,0,4,4" Padding="8,3" MinWidth="0" FontSize="11"
+                        Tag="Bend" Click="FilterChip_Click" Content="{l:T S.Learn.FilterBend}" />
+                <Button x:Name="FilterSymbolBtn" Margin="0,0,4,4" Padding="8,3" MinWidth="0" FontSize="11"
+                        Tag="Symbol" Click="FilterChip_Click" Content="{l:T S.Learn.FilterSymbol}" />
+                <Button x:Name="FilterCustomBtn" Margin="0,0,0,4" Padding="8,3" MinWidth="0" FontSize="11"
+                        Tag="Custom" Click="FilterChip_Click" Content="{l:T S.Learn.FilterCustom}" />
+              </WrapPanel>
+
+              <ListBox x:Name="PracticeGestureList"
+                       HorizontalContentAlignment="Stretch"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                       SelectionChanged="PracticeGestureList_SelectionChanged">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <DockPanel Height="38" Margin="2,0">
+                      <Button DockPanel.Dock="Right" Width="28" Height="28" Margin="4,0,0,0"
+                              Style="{StaticResource SubtleIconButton}"
+                              ToolTip="{l:T S.Learn.PlayTooltip}"
+                              Tag="{Binding}" Click="PlayGesture_Click">
+                        <ContentControl Style="{StaticResource MonoIcon12}"
+                                        Foreground="{DynamicResource GestrelAccentBrush}"
+                                        Content="{StaticResource IconPlay}" />
+                      </Button>
+                      <Border DockPanel.Dock="Left" Width="30" Height="30" Style="{StaticResource ThumbSlot}">
+                        <c:GestureThumb Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        Sample="{Binding FirstSample}" />
+                      </Border>
+                      <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12"
+                                 TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                    </DockPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+
+          <!-- Right column: interactive canvas + match feedback + Top-3 candidates -->
+          <DockPanel Grid.Column="2">
+            <!-- Target bar -->
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="ReplayButton" Margin="0,0,8,0" Padding="10,4" MinWidth="0"
+                        Style="{StaticResource SecondaryButton}" Click="Replay_Click">
+                  <StackPanel Orientation="Horizontal">
+                    <ContentControl Margin="0,0,4,0" Style="{StaticResource MonoIcon12}"
+                                    Foreground="{DynamicResource GestrelAccentBrush}"
+                                    Content="{StaticResource IconPlay}" />
+                    <TextBlock VerticalAlignment="Center" Text="{l:T S.Learn.Replay}" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="FreeDrawButton" Padding="10,4" MinWidth="0"
+                        Style="{StaticResource SecondaryButton}"
+                        Content="{l:T S.Learn.FreeDraw}" Click="FreeDraw_Click" />
+              </StackPanel>
+
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock FontSize="12" Opacity="0.72" VerticalAlignment="Center" Text="{l:T S.Learn.TargetPrefix}" />
+                <TextBlock x:Name="TargetNameText" Margin="4,0,0,0" FontSize="13" FontWeight="SemiBold"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
             </DockPanel>
 
-            <ListBox x:Name="CandidateList" Height="148" HorizontalContentAlignment="Stretch"
-                     SelectionChanged="CandidateList_SelectionChanged">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <DockPanel Height="44" Margin="2,0">
-                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,4,0"
-                               FontWeight="SemiBold" Text="{Binding ScoreText}" />
-                    <Border DockPanel.Dock="Left" Style="{StaticResource ThumbSlot}">
-                      <c:GestureThumb Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                      Sample="{Binding Sample}" />
-                    </Border>
-                    <TextBlock VerticalAlignment="Center" Margin="10,0,0,0"
-                               FontWeight="{Binding LabelWeight}" Text="{Binding Name}" />
-                  </DockPanel>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
+            <!-- Drawing & animation canvas -->
+            <c:StrokeCanvas x:Name="RecognizeCanvas" DockPanel.Dock="Top" Height="168" />
 
-            <TextBlock Margin="0,12,0,6" Text="{l:T S.Learn.ReinforceTarget}" />
-            <ComboBox x:Name="ReinforceTarget" Height="32" SelectionChanged="ReinforceTarget_SelectionChanged">
-              <ComboBox.ItemTemplate>
-                <DataTemplate>
-                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <c:GestureThumb Width="20" Height="20" Sample="{Binding FirstSample}" />
-                    <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Name}" />
-                  </StackPanel>
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
+            <!-- Practice status / match feedback card -->
+            <Border x:Name="PracticeFeedbackBorder" DockPanel.Dock="Top" Margin="0,8,0,8" Padding="10,8"
+                    Style="{StaticResource SurfaceCard}">
+              <TextBlock x:Name="PracticeFeedbackText" FontSize="12" TextWrapping="Wrap" />
+            </Border>
 
-            <WrapPanel Margin="0,12,0,4">
-              <Button x:Name="ReinforceButton" Margin="0,0,8,6" IsEnabled="False"
-                      Style="{StaticResource PrimaryButton}"
-                      Content="{l:T S.Learn.ReinforceBtn}" Click="Reinforce_Click" />
-              <Button x:Name="CreateFromStrokeButton" Margin="0,0,0,6" IsEnabled="False"
+            <!-- Bottom action button -->
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+              <Button x:Name="CreateFromStrokeButton" DockPanel.Dock="Left" IsEnabled="False"
                       Style="{StaticResource SecondaryButton}"
                       Content="{l:T S.Learn.CreateFromStroke}" Click="CreateFromStroke_Click" />
-            </WrapPanel>
-          </StackPanel>
-        </ScrollViewer>
+            </DockPanel>
+
+            <!-- Top-3 match candidates -->
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" FontSize="12" FontWeight="SemiBold"
+                         Text="{l:T S.Learn.Matches}" />
+              <ListBox x:Name="CandidateList"
+                       HorizontalContentAlignment="Stretch"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <DockPanel Height="36" Margin="2,0">
+                      <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,4,0"
+                                 FontWeight="SemiBold" Text="{Binding ScoreText}" />
+                      <Border DockPanel.Dock="Left" Width="28" Height="28" Style="{StaticResource ThumbSlot}">
+                        <c:GestureThumb Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        Sample="{Binding Sample}" />
+                      </Border>
+                      <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12"
+                                 TextTrimming="CharacterEllipsis"
+                                 FontWeight="{Binding LabelWeight}" Text="{Binding Name}" />
+                    </DockPanel>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </DockPanel>
+        </Grid>
       </TabItem>
 
       <!-- Tab 2: New gesture -->
       <TabItem Header="{l:T S.Learn.TabCreate}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="8,12,8,8">
-            <c:StrokeCanvas x:Name="CreateCanvas" Height="140" />
+            <c:StrokeCanvas x:Name="CreateCanvas" Height="156" />
 
             <TextBlock x:Name="NewHintText" Style="{StaticResource Hint}" Margin="0,10,0,6" />
 
