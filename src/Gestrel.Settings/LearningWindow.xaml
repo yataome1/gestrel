@@ -49,15 +49,15 @@
               </Grid>
 
               <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="0,0,0,8">
-                <Button x:Name="FilterAllBtn" Margin="0,0,4,0" Padding="2,4" MinWidth="0" MinHeight="0" FontSize="11"
+                <Button x:Name="FilterAllBtn" HorizontalAlignment="Stretch" Height="28" Margin="0,0,4,0" Padding="2,0" MinWidth="0" MinHeight="0" FontSize="11"
                         Tag="All" Click="FilterChip_Click" Content="{l:T S.Learn.FilterAll}" />
-                <Button x:Name="FilterDirBtn" Margin="0,0,4,0" Padding="2,4" MinWidth="0" MinHeight="0" FontSize="11"
+                <Button x:Name="FilterDirBtn" HorizontalAlignment="Stretch" Height="28" Margin="0,0,4,0" Padding="2,0" MinWidth="0" MinHeight="0" FontSize="11"
                         Tag="Direction" Click="FilterChip_Click" Content="{l:T S.Learn.FilterDirection}" />
-                <Button x:Name="FilterBendBtn" Margin="0,0,4,0" Padding="2,4" MinWidth="0" MinHeight="0" FontSize="11"
+                <Button x:Name="FilterBendBtn" HorizontalAlignment="Stretch" Height="28" Margin="0,0,4,0" Padding="2,0" MinWidth="0" MinHeight="0" FontSize="11"
                         Tag="Bend" Click="FilterChip_Click" Content="{l:T S.Learn.FilterBend}" />
-                <Button x:Name="FilterSymbolBtn" Margin="0,0,4,0" Padding="2,4" MinWidth="0" MinHeight="0" FontSize="11"
+                <Button x:Name="FilterSymbolBtn" HorizontalAlignment="Stretch" Height="28" Margin="0,0,4,0" Padding="2,0" MinWidth="0" MinHeight="0" FontSize="11"
                         Tag="Symbol" Click="FilterChip_Click" Content="{l:T S.Learn.FilterSymbol}" />
-                <Button x:Name="FilterCustomBtn" Margin="0" Padding="2,4" MinWidth="0" MinHeight="0" FontSize="11"
+                <Button x:Name="FilterCustomBtn" HorizontalAlignment="Stretch" Height="28" Margin="0" Padding="2,0" MinWidth="0" MinHeight="0" FontSize="11"
                         Tag="Custom" Click="FilterChip_Click" Content="{l:T S.Learn.FilterCustom}" />
               </UniformGrid>
 
