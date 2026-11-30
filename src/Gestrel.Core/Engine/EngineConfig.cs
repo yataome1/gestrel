@@ -17,7 +17,7 @@ public sealed class EngineConfig
 
     public bool TrailEnabled { get; init; } = true;
 
-    public bool HintsEnabled { get; init; } = true;
+    public bool HintsEnabled { get; init; }
 
     public bool NotifyUnrecognized { get; init; }
 

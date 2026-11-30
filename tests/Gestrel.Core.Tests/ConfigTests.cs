@@ -597,4 +597,20 @@ public sealed class ConfigTests : IDisposable
         Assert.Contains(cloned.Gestures, g => g.Name == "Circle-CW" && g.BuiltIn);
         Assert.Contains(cloned.Gestures, g => g.Name == "My-Custom" && !g.BuiltIn);
     }
+
+    [Fact]
+    public void Binding_description_and_hints_default_off_work_cleanly()
+    {
+        var c = DefaultConfig.Create();
+        Assert.False(c.Settings.Hints.Enabled);
+
+        c.Global.Gestures[0].Description = "Go back in browser";
+        var json = ConfigSerializer.Serialize(c);
+        Assert.Contains("\"description\": \"Go back in browser\"", json);
+
+        var parsed = ConfigSerializer.Parse(json);
+        Assert.True(parsed.Success, string.Join("; ", parsed.Issues));
+        Assert.Equal("Go back in browser", parsed.Config!.Global.Gestures[0].Description);
+        Assert.Null(parsed.Config.Global.Gestures[1].Description);
+    }
 }

@@ -227,7 +227,7 @@
                                        Text="{Binding StepBadgeText}" />
                           </Border>
                           <TextBlock VerticalAlignment="Center" Opacity="0.78"
-                                     Text="{Binding ActionSummary}" TextTrimming="CharacterEllipsis"
+                                     Text="{Binding Description}" TextTrimming="CharacterEllipsis"
                                      ToolTip="{Binding ActionTooltip}" />
                         </DockPanel>
 

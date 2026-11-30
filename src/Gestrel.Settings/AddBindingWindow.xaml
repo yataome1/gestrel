@@ -99,8 +99,26 @@
         </Grid>
       </DockPanel>
 
-      <!-- Right Column: Step 2 — Pinned SecondaryButton Add Action + full-height scrollable ActionsEditor -->
+      <!-- Right Column: Optional description + Step 2 action cards -->
       <DockPanel Grid.Column="2">
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="8" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"
+                     Text="{l:T S.BindDlg.Description}" />
+          <Grid Grid.Column="2" Height="32">
+            <TextBox x:Name="DescriptionBox" Height="32" VerticalContentAlignment="Center"
+                     ToolTip="{l:T S.BindDlg.DescriptionPlaceholder}"
+                     TextChanged="DescriptionBox_TextChanged" />
+            <TextBlock x:Name="DescriptionPlaceholder" Margin="10,0,8,0" VerticalAlignment="Center"
+                       Opacity="0.48" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
+                       Text="{l:T S.BindDlg.DescriptionPlaceholder}" />
+          </Grid>
+        </Grid>
+
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
           <Button x:Name="AddActionBtn" DockPanel.Dock="Right"
                   Style="{StaticResource SecondaryButton}"

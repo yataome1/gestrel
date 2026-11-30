@@ -82,7 +82,7 @@ public sealed class TrailSettings
 
 public sealed class HintSettings
 {
-    public bool Enabled { get; set; } = true;
+    public bool Enabled { get; set; }
 }
 
 public sealed class RecognitionSettings
@@ -124,6 +124,10 @@ public sealed class BindingGroup
 public sealed class GestureBinding
 {
     public string Gesture { get; set; } = "";
+
+    /// <summary>Optional user-defined description shown in the Program &amp; Actions binding list.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; set; }
 
     public List<ActionSpec> Actions { get; set; } = new();
 }
