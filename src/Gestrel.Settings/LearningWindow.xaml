@@ -11,7 +11,7 @@
     <!-- Top status banner -->
     <Border x:Name="StatusBanner" DockPanel.Dock="Top" Margin="0,0,0,12" Padding="12,10"
             Style="{StaticResource SurfaceCard}">
-      <TextBlock x:Name="BannerText" FontSize="12" TextWrapping="Wrap" FontWeight="SemiBold" />
+      <TextBlock x:Name="BannerText" FontSize="12" TextWrapping="Wrap" />
     </Border>
 
     <!-- Unified bottom footer -->
@@ -110,7 +110,7 @@
 
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock FontSize="12" Opacity="0.72" VerticalAlignment="Center" Text="{l:T S.Learn.TargetPrefix}" />
-                <TextBlock x:Name="TargetNameText" Margin="4,0,0,0" FontSize="13" FontWeight="SemiBold"
+                <TextBlock x:Name="TargetNameText" Margin="4,0,0,0" FontSize="14"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </DockPanel>
@@ -124,19 +124,19 @@
 
               <Border Style="{StaticResource SurfaceCard}" Padding="10,8" Margin="0,0,0,8">
                 <StackPanel>
-                  <TextBlock Margin="0,0,0,6" FontSize="12" FontWeight="SemiBold"
+                  <TextBlock Margin="0,0,0,6" FontSize="13"
                              Text="{l:T S.Learn.Matches}" />
                   <ItemsControl x:Name="CandidateList" MinHeight="102">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
                         <DockPanel Height="34" Margin="0,0,0,2">
                           <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,2,0"
-                                     FontSize="12" FontWeight="SemiBold" Text="{Binding ScoreText}" />
+                                     FontSize="12" Opacity="0.78" Text="{Binding ScoreText}" />
                           <Border DockPanel.Dock="Left" Width="28" Height="28" Style="{StaticResource ThumbSlot}">
                             <c:GestureThumb Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"
                                             Sample="{Binding Sample}" />
                           </Border>
-                          <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12"
+                          <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" FontSize="13"
                                      TextTrimming="CharacterEllipsis"
                                      FontWeight="{Binding LabelWeight}" Text="{Binding Name}" />
                         </DockPanel>
@@ -202,7 +202,7 @@
           <!-- Right column: gesture name + conflict status + Save/Clear buttons -->
           <Border Grid.Column="2" Style="{StaticResource SurfaceCard}" Padding="12" VerticalAlignment="Top">
             <StackPanel>
-              <TextBlock Margin="0,0,0,6" FontSize="12" FontWeight="SemiBold" Text="{l:T S.Learn.NewName}" />
+              <TextBlock Margin="0,0,0,6" FontSize="13" Text="{l:T S.Learn.NewName}" />
               <TextBox x:Name="NewNameBox" Height="32" VerticalContentAlignment="Center"
                        TextChanged="NewNameBox_TextChanged" />
 

@@ -80,7 +80,7 @@
                   </Border>
 
                   <StackPanel Grid.Column="1" Margin="4,0,6,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding SubLabel}" FontSize="11" Opacity="0.68" Margin="0,1,0,0"
                                TextTrimming="CharacterEllipsis" Visibility="{Binding SubLabelVisibility}" />
                   </StackPanel>
@@ -107,7 +107,7 @@
             <ColumnDefinition Width="8" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"
+          <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="13"
                      Text="{l:T S.BindDlg.Description}" />
           <Grid Grid.Column="2" Height="32">
             <TextBox x:Name="DescriptionBox" Height="32" VerticalContentAlignment="Center"
@@ -124,7 +124,7 @@
                   Style="{StaticResource SecondaryButton}"
                   Content="{l:T S.BindDlg.AddAction}" Click="AddAction_Click" />
           <TextBlock x:Name="Step2HeaderText" VerticalAlignment="Center"
-                     FontSize="14" FontWeight="SemiBold"
+                     FontSize="15"
                      Text="{l:T S.BindDlg.Step2}" />
         </DockPanel>
 

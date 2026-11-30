@@ -217,4 +217,42 @@ public sealed class DesignSystemTests
         Assert.DoesNotContain("{StaticResource {x:Type CheckBox}}", appXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("{StaticResource {x:Type RadioButton}}", appXaml, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Restrained_font_weight_forbids_bold_below_hero_size()
+    {
+        var root = SettingsSourceDir();
+        var violations = new List<string>();
+
+        foreach (var file in Directory.GetFiles(root, "*.xaml"))
+        {
+            var doc = XDocument.Load(file);
+            foreach (var el in doc.Descendants())
+            {
+                var fw = el.Attribute("FontWeight")?.Value;
+                if (fw is "SemiBold" or "Bold")
+                {
+                    var hasHeroSize = double.TryParse(el.Attribute("FontSize")?.Value, out var size) && size >= 20;
+                    if (!hasHeroSize)
+                        violations.Add($"{Path.GetFileName(file)}: <{el.Name.LocalName}> uses FontWeight={fw} below hero size (20px).");
+                }
+
+                if (el.Name.LocalName == "Setter"
+                    && el.Attribute("Property")?.Value == "FontWeight"
+                    && el.Attribute("Value")?.Value is "SemiBold" or "Bold")
+                {
+                    violations.Add($"{Path.GetFileName(file)}: Style/Trigger Setter uses FontWeight={el.Attribute("Value")?.Value}.");
+                }
+            }
+        }
+
+        foreach (var file in Directory.GetFiles(root, "*.xaml.cs"))
+        {
+            var codeOnly = Regex.Replace(File.ReadAllText(file), @"//[^\r\n]*", "");
+            if (Regex.IsMatch(codeOnly, @"\bFontWeights\.(SemiBold|Bold)\b"))
+                violations.Add($"{Path.GetFileName(file)}: code-behind assigns FontWeights.SemiBold/Bold.");
+        }
+
+        Assert.Empty(violations);
+    }
 }

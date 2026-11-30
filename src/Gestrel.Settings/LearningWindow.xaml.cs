@@ -14,7 +14,7 @@ public sealed record LearnCandidateItem(string Name, double Score, double[]? Sam
 {
     public string ScoreText => $"{Score:P0}";
 
-    public FontWeight LabelWeight => IsTopAccepted ? FontWeights.SemiBold : FontWeights.Normal;
+    public FontWeight LabelWeight => FontWeights.Normal;
 }
 
 public sealed record GestureOption(GestureDefinition Def)

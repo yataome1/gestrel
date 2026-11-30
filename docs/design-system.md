@@ -48,10 +48,12 @@ Gestrel 是一个常驻后台的 Windows 11 效率工具。设置界面的定位
 
 | 维度 | 规范值 | 对应样式 / 用途 |
 |---|---|---|
-| **字号（4 级）** | `18px SemiBold` | `PageTitle`：右侧作用域主标题 |
-| | `14px SemiBold` | `SectionTitle`：分区标题、弹窗步骤标题 |
-| | `13px Regular`（主项 `SemiBold`） | 正文、表单标签、列表主名称 |
-| | `12px Regular` (`Opacity=0.68`) | `Caption` / `Hint`：副标题、说明、统计计数 |
+| **字号与字重（Fluent 2 克制规范）** | `22px SemiBold` | **全应用唯一允许加粗处**：关于页 Hero 品牌名 `Gestrel`（对应 Win11 主页电脑名） |
+| | `20px Regular` | `PageTitle`：右侧作用域主标题 |
+| | `15px Regular` | `SectionTitle`：分区标题、弹窗步骤标题 |
+| | `14px Regular` | `SettingTitle` / 列表主名称（手势名、程序组名、规则名） |
+| | `13px Regular` | 按钮文字（含 `PrimaryButton` / `SecondaryButton`）、表单输入与标签 |
+| | `11–12px Regular` (`Opacity=0.68`) | `SettingDesc` / `Hint` / 徽章 / 状态横幅（**严禁加粗**，避免微软雅黑跳 700 字重发糊） |
 | **普通按钮 ↔ 普通按钮** | `8px` | 取消/确定、设为组合键/追加、常用/自定义/清除、导出/导入/打开目录 |
 | **图标按钮 ↔ 图标按钮** | `4px` | 绑定行编辑/删除、步骤卡片上移/下移/关闭 |
 | **行内文本标签 ↔ 控件** | `8px` | `附带:` ↔ `Ctrl`、输入框 ↔ 单位（`格` / `毫秒`）、`查找工具:` ↔ 靶心 |
@@ -71,7 +73,7 @@ Gestrel 是一个常驻后台的 Windows 11 效率工具。设置界面的定位
 
 | 样式 Key | 视觉形态 | 尺寸 | 约束 |
 |---|---|---|---|
-| `PrimaryButton` | 实心强调色填充 + 高对比前景、`SemiBold` | 高 `32px`，`Padding="16,0"` | **每页 / 每弹窗最多 1 个** |
+| `PrimaryButton` | 实心强调色填充 + 高对比前景、`Regular` | 高 `32px`，`Padding="16,0"` | **每页 / 每弹窗最多 1 个** |
 | `SecondaryButton` | 原生 Fluent 次级按钮、`Regular` | 高 `32px`，`Padding="12,0"` | 常规操作统一外观 |
 | `CompactSecondaryButton` | 紧凑次级按钮、`FontSize="12"` | 高 `26px`，`Padding="10,0"` | 仅状态栏撤销、内联提示条 |
 | `SubtleIconButton` | 默认透明无框，悬停浮现 `GestrelSubtleHoverBrush` | `30×28`（卡片顶栏 `24×24`） | 行内编辑/删除/上移/下移/更多 |
