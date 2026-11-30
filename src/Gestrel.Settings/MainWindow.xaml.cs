@@ -30,7 +30,7 @@ public sealed record ScopeItem(ScopeKind Kind, AppRule? App, string IconKey, str
 {
     public Geometry? IconGeometry => Application.Current?.TryFindResource(IconKey) as Geometry;
 
-    public FontWeight LabelWeight => Kind == ScopeKind.App ? FontWeights.Normal : FontWeights.SemiBold;
+    public FontWeight LabelWeight => FontWeights.Normal;
 
     public Visibility GripVisibility => Kind == ScopeKind.App ? Visibility.Visible : Visibility.Collapsed;
 }

@@ -84,7 +84,7 @@
                     <!-- Finder Tool row -->
                     <DockPanel Margin="0,0,0,10">
                       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"
+                        <TextBlock VerticalAlignment="Center" Margin="0,0,8,0"
                                    Text="{l:T S.Finder.Label}" />
                         <c:WindowFinderControl x:Name="DisabledFinder" />
                       </StackPanel>
@@ -143,7 +143,7 @@
                           <TextBlock FontSize="11" Foreground="{DynamicResource GestrelAccentBrush}"
                                      Text="{Binding FuzzyLabel}" />
                         </Border>
-                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
+                        <TextBlock VerticalAlignment="Center" FontSize="14"
                                    Text="{Binding Pattern}" TextTrimming="CharacterEllipsis" />
                       </DockPanel>
                     </DataTemplate>
@@ -214,7 +214,7 @@
                         </Border>
 
                         <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="4,0,10,0"
-                                   FontWeight="SemiBold" Text="{Binding GestureName}"
+                                   FontSize="14" Text="{Binding GestureName}"
                                    TextTrimming="CharacterEllipsis" />
 
                         <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -222,7 +222,7 @@
                                   Background="{DynamicResource GestrelAccentSoftBrush}"
                                   Visibility="{Binding StepBadgeVisibility}"
                                   ToolTip="{Binding ActionTooltip}">
-                            <TextBlock FontSize="11" FontWeight="SemiBold"
+                            <TextBlock FontSize="11"
                                        Foreground="{DynamicResource GestrelAccentBrush}"
                                        Text="{Binding StepBadgeText}" />
                           </Border>
@@ -329,7 +329,6 @@
                                   <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsCustom}" Value="True">
                                       <Setter Property="Opacity" Value="1" />
-                                      <Setter Property="FontWeight" Value="SemiBold" />
                                       <Setter Property="Foreground" Value="{DynamicResource GestrelAccentBrush}" />
                                     </DataTrigger>
                                   </Style.Triggers>
@@ -354,7 +353,7 @@
 
                         <!-- Slot 3 (22px): Centered single-line gesture name -->
                         <TextBlock Grid.Row="4" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   FontWeight="SemiBold" FontSize="13"
+                                   FontSize="13"
                                    Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
 
                         <!-- Slot 4 (22px): Left usage pill / muted 'Unused', right system lock ONLY -->
@@ -367,7 +366,7 @@
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                               <Ellipse Width="6" Height="6" Margin="0,0,5,0"
                                        Fill="{DynamicResource GestrelAccentBrush}" />
-                              <TextBlock FontSize="11" FontWeight="SemiBold" Text="{Binding UsageText}" />
+                              <TextBlock FontSize="11" Text="{Binding UsageText}" />
                             </StackPanel>
                           </Border>
                           <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
@@ -570,7 +569,7 @@
                       <StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                           <Image x:Name="SchemeBlueIcon" Width="28" Height="28" Margin="0,0,10,0" />
-                          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                          <TextBlock VerticalAlignment="Center" FontSize="13"
                                      Text="{l:T Scheme.blue}" />
                         </StackPanel>
                         <Border Height="4" CornerRadius="2" Margin="0,8,0,0" ClipToBounds="True">
@@ -589,7 +588,7 @@
                       <StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                           <Image x:Name="SchemeTealIcon" Width="28" Height="28" Margin="0,0,10,0" />
-                          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                          <TextBlock VerticalAlignment="Center" FontSize="13"
                                      Text="{l:T Scheme.teal}" />
                         </StackPanel>
                         <Border Height="4" CornerRadius="2" Margin="0,8,0,0" ClipToBounds="True">
@@ -608,7 +607,7 @@
                       <StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                           <Image x:Name="SchemeTerraIcon" Width="28" Height="28" Margin="0,0,10,0" />
-                          <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                          <TextBlock VerticalAlignment="Center" FontSize="13"
                                      Text="{l:T Scheme.terra}" />
                         </StackPanel>
                         <Border Height="4" CornerRadius="2" Margin="0,8,0,0" ClipToBounds="True">
@@ -706,10 +705,10 @@
                 </Button>
                 <StackPanel VerticalAlignment="Center">
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Gestrel" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="Gestrel" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <Border Style="{StaticResource PillBadge}" Margin="10,0,0,0"
                             Background="{DynamicResource GestrelAccentSoftBrush}">
-                      <TextBlock x:Name="AboutVersionText" FontSize="11" FontWeight="SemiBold"
+                      <TextBlock x:Name="AboutVersionText" FontSize="11"
                                  Foreground="{DynamicResource GestrelAccentBrush}" />
                     </Border>
                   </StackPanel>
@@ -769,7 +768,7 @@
                 <DockPanel Margin="16,12">
                   <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="16,0,0,0"
                           Background="{DynamicResource GestrelAccentSoftBrush}">
-                    <TextBlock FontSize="11" FontWeight="SemiBold"
+                    <TextBlock FontSize="11"
                                Foreground="{DynamicResource GestrelAccentBrush}"
                                Text="{l:T S.About.OfflineBadge}" />
                   </Border>

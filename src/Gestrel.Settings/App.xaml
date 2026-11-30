@@ -23,21 +23,21 @@
     <SolidColorBrush x:Key="GestrelWarningBgBrush" Color="#179D5D00" />
     <SolidColorBrush x:Key="GestrelSuccessBrush" Color="#FF0F7B0F" />
 
-    <!-- Typography hierarchy (4 levels: PageTitle 18 / SectionTitle 14 / Body 13 / Caption 12) -->
+    <!-- Typography hierarchy (Fluent 2 restrained Normal weight: Hero 22 SemiBold / PageTitle 20 / Section 15 / SettingTitle 14 / Body 13 / Caption 12) -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="18" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="Normal" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style x:Key="Section" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="Normal" />
       <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
     <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource Section}" />
     <Style x:Key="SettingTitle" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Normal" />
     </Style>
     <Style x:Key="SettingDesc" TargetType="TextBlock">
       <Setter Property="FontSize" Value="12" />
@@ -91,7 +91,7 @@
       <Setter Property="Height" Value="32" />
       <Setter Property="Padding" Value="16,0" />
       <Setter Property="FontSize" Value="13" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="Normal" />
       <Setter Property="Foreground" Value="{DynamicResource GestrelPrimaryFgBrush}" />
       <Setter Property="Background" Value="{DynamicResource GestrelPrimaryBgBrush}" />
       <Setter Property="BorderThickness" Value="0" />

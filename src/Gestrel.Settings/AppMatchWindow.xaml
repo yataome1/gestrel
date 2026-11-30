@@ -11,7 +11,7 @@
     <Border Padding="12,10" Margin="0,0,0,14" Style="{StaticResource SurfaceCard}">
       <DockPanel>
         <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0"
-                   FontWeight="SemiBold" Text="{l:T S.Finder.Label}" />
+                   Text="{l:T S.Finder.Label}" />
         <c:WindowFinderControl x:Name="AppFinder" DockPanel.Dock="Left"
                                Margin="0,0,10,0" ToolTip="{l:T S.Finder.Tip}" />
         <TextBlock x:Name="AppFinderReadout" VerticalAlignment="Center"
