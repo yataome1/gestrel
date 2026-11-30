@@ -95,6 +95,15 @@ internal sealed unsafe class LayeredSurface : NativeWindow
         }
     }
 
+    /// <summary>Moves an already-presented layered window without re-uploading its bitmap.</summary>
+    public void MoveTo(int x, int y)
+    {
+        if (!Visible || (X == x && Y == y)) return;
+        X = x;
+        Y = y;
+        User32.SetWindowPos(Handle, 0, x, y, 0, 0, Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
+    }
+
     public void Hide()
     {
         if (Visible) User32.ShowWindow(Handle, Win32.SW_HIDE);

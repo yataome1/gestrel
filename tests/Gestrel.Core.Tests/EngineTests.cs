@@ -68,7 +68,9 @@ public class EngineTests
     [Trait("Req", "FR-16")]
     public void Live_hint_matches_the_action_executed_on_release()
     {
-        var (engine, sm, sink) = Create();
+        var c = DefaultConfig.Create();
+        c.Settings.Hints.Enabled = true;
+        var (engine, sm, sink) = Create(c);
         Play(engine, sm, sink, DownRight(500, 300));
         Assert.NotEmpty(_overlay.Hints);
         Assert.Equal(engine.LastEvaluation!.HintText, _overlay.Hints[^1]);
@@ -107,6 +109,7 @@ public class EngineTests
     public void Unrecognized_stroke_runs_nothing_and_notifies_when_enabled()
     {
         var c = DefaultConfig.Create();
+        c.Settings.Hints.Enabled = true;
         c.Settings.NotifyUnrecognized = true;
         var (engine, sm, sink) = Create(c);
         var s = new Script().Down(MouseButton.Right, 100, 100)

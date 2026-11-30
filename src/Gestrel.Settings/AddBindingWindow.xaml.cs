@@ -78,8 +78,10 @@ public partial class AddBindingWindow : Window
         {
             Title = Loc.T("S.BindDlg.EditTitle");
             ConfirmButton.Content = Loc.T("S.BindDlg.Save");
+            DescriptionBox.Text = editing.Description ?? "";
         }
 
+        UpdateDescriptionPlaceholder();
         ActionEditor.Changed += UpdateState;
         ActionEditor.Load(_draftActions);
         _ready = true;
@@ -105,6 +107,13 @@ public partial class AddBindingWindow : Window
     {
         if (!_ready) return;
         ApplyFilter(null);
+    }
+
+    private void DescriptionBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateDescriptionPlaceholder();
+
+    private void UpdateDescriptionPlaceholder()
+    {
+        DescriptionPlaceholder.Visibility = DescriptionBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ApplyFilter(string? initialSelect)
@@ -188,7 +197,13 @@ public partial class AddBindingWindow : Window
     {
         if (SelectedGesture is not { IsAvailable: true } g || !ActionEditor.IsValid || _draftActions.Count == 0)
             return;
-        ResultBinding = new GestureBinding { Gesture = g.Name, Actions = _draftActions.ToList() };
+        var desc = DescriptionBox.Text.Trim();
+        ResultBinding = new GestureBinding
+        {
+            Gesture = g.Name,
+            Description = desc.Length > 0 ? desc : null,
+            Actions = _draftActions.ToList(),
+        };
         DialogResult = true;
     }
 

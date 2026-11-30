@@ -74,13 +74,16 @@ public sealed record BindingItem(
     double[]? Sample,
     GestureKind Kind,
     string GestureName,
+    string Description,
     string ActionSummary,
     string ActionTooltip,
     int StepCount)
 {
-    public Visibility StepBadgeVisibility => StepCount > 1 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility StepBadgeVisibility => StepCount > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    public string StepBadgeText => Loc.T("S.Rules.StepCount", StepCount);
+    public string StepBadgeText => StepCount == 1
+        ? Loc.T("S.Rules.StepCountSingle", StepCount)
+        : Loc.T("S.Rules.StepCount", StepCount);
 }
 
 public sealed record DisabledRuleItem(DisabledAppRule Rule, string TargetLabel, string Pattern, bool Fuzzy)
@@ -646,6 +649,7 @@ public partial class MainWindow : Window
                 def?.Samples.FirstOrDefault(),
                 def?.Kind ?? GestureKind.Stroke,
                 b.Gesture,
+                b.Description ?? "",
                 ActionDescriber.DescribeChain(b.Actions),
                 ActionDescriber.DescribeStepsTooltip(b.Actions),
                 b.Actions.Count);
@@ -655,6 +659,7 @@ public partial class MainWindow : Window
             ? allItems
             : allItems.Where(i =>
                 i.GestureName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || i.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
                 || i.ActionSummary.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
         BindingsCountText.Text = Loc.T("S.Rules.BindingCount", allItems.Count);
@@ -722,6 +727,7 @@ public partial class MainWindow : Window
             return;
 
         existing.Gesture = updated.Gesture;
+        existing.Description = updated.Description;
         existing.Actions = updated.Actions;
         RefreshBindingList(existing);
         RefreshGestures();

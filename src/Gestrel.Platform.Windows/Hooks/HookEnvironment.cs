@@ -88,7 +88,6 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         ref var e = ref Lookup(root);
         if (e.Elevated && !_selfElevated) return TargetVerdict.Elevated;
         if (learning) return TargetVerdict.Allowed;
-        if (e.Own) return TargetVerdict.Disabled; // normal gestures ignore Settings window
         if (e.Disabled) return TargetVerdict.Disabled;
         targetRockers = e.Rockers;
         return TargetVerdict.Allowed;
@@ -112,9 +111,8 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         slot.Time = now;
         slot.Generation = rules.Generation;
         slot.Elevated = info?.IsElevated == true;
-        slot.Own = string.Equals(info?.Identity.ProcessName, "Gestrel.Settings.exe", StringComparison.OrdinalIgnoreCase);
         slot.Disabled = info is not null && rules.IsDisabled(info.Identity);
-        slot.Rockers = slot.Own || slot.Disabled
+        slot.Rockers = slot.Disabled
             ? RockerMask.None
             : info is null ? rules.GlobalRockers : rules.ActiveRockers(info.Identity);
         return ref slot;
@@ -126,7 +124,6 @@ public sealed unsafe class HookEnvironment : IInputEnvironment
         public long Time;
         public int Generation;
         public bool Elevated;
-        public bool Own;
         public bool Disabled;
         public RockerMask Rockers;
     }

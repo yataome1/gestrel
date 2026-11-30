@@ -27,7 +27,7 @@ public sealed record StrokeEvaluation(RecognitionResult Recognition, GestureReso
 /// </summary>
 public sealed class GestureEngine
 {
-    private const int HintIntervalMs = 40;
+    private const int HintIntervalMs = 20;
 
     private readonly IWindowService _windows;
     private readonly IInputInjector _injector;

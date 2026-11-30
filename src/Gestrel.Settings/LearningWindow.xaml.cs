@@ -198,8 +198,11 @@ public partial class LearningWindow : Window
         RefreshGestureList(_practiceTarget?.Name);
     }
 
-    private void PracticeSearchBox_TextChanged(object sender, TextChangedEventArgs e) =>
+    private void PracticeSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        PracticeSearchPlaceholder.Visibility = PracticeSearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         RefreshGestureList(_practiceTarget?.Name);
+    }
 
     private void PracticeGestureList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -384,8 +387,6 @@ public partial class LearningWindow : Window
             new LearnCandidateItem(c.Name, c.Score, byName.GetValueOrDefault(c.Name), i == 0 && match.Accepted)).ToList();
 
         CandidateList.ItemsSource = list;
-        if (list.Count > 0)
-            CandidateList.SelectedIndex = 0;
 
         if (_practiceTarget is not null)
         {

@@ -139,6 +139,7 @@ public static class StrokeItImporter
             list.Add(new GestureBinding
             {
                 Gesture = add.GestureName,
+                Description = string.IsNullOrWhiteSpace(add.ActionName) ? null : add.ActionName.Trim(),
                 Actions = add.Actions.Select(CloneAction).ToList(),
             });
         }
