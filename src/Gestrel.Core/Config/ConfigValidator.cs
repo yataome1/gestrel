@@ -86,7 +86,7 @@ public static class ConfigValidator
         {
             var b = g.Gestures[i];
             var p = $"{path}.gestures[{i}]";
-            if (!gestureNames.Contains(b.Gesture))
+            if (!gestureNames.Contains(b.Gesture) && !Recognition.BuiltInGestures.IsBuiltIn(b.Gesture))
                 issues.Add(new ConfigIssue($"Unknown gesture '{b.Gesture}'.", false, Path: p));
             if (!seen.Add(b.Gesture))
                 issues.Add(new ConfigIssue($"Gesture '{b.Gesture}' is bound twice in this group; the first binding wins.", false, Path: p));

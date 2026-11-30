@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using Gestrel.Core.Config;
 using Gestrel.Core.Geometry;
 using Gestrel.Core.Recognition;
@@ -12,11 +14,15 @@ namespace Gestrel.Settings.Controls;
 
 /// <summary>
 /// Drawing and preview surface for Learning Mode. Accepts local mouse strokes (fallback when the
-/// daemon is not running) and displays completed or streamed strokes with directional arrows.
+/// daemon is not running), displays completed or streamed strokes with directional arrows, and
+/// supports animated trajectory playback over a translucent reference guide.
 /// </summary>
 public sealed class StrokeCanvas : Border
 {
+    private const double AnimationDurationMs = 900.0;
+
     private readonly Canvas _canvas = new() { Background = Brushes.Transparent, ClipToBounds = true };
+    private readonly GestureThumb _referencePreview = new() { IsHitTestVisible = false, Margin = new Thickness(4), Opacity = 0.24 };
     private readonly GestureThumb _preview = new() { IsHitTestVisible = false, Margin = new Thickness(4) };
     private readonly TextBlock _placeholder = new()
     {
@@ -29,6 +35,9 @@ public sealed class StrokeCanvas : Border
         IsHitTestVisible = false,
     };
 
+    private readonly DispatcherTimer _animTimer;
+    private readonly Stopwatch _animWatch = new();
+    private Action? _animCompleted;
     private Polyline? _line;
     private List<Point2>? _points;
 
@@ -41,6 +50,7 @@ public sealed class StrokeCanvas : Border
         MinHeight = 120;
         var grid = new Grid();
         grid.Children.Add(_placeholder);
+        grid.Children.Add(_referencePreview);
         grid.Children.Add(_preview);
         grid.Children.Add(_canvas);
         Child = grid;
@@ -48,6 +58,12 @@ public sealed class StrokeCanvas : Border
         _canvas.MouseMove += OnMove;
         _canvas.MouseUp += OnUp;
         _canvas.LostMouseCapture += (_, _) => Finish();
+
+        _animTimer = new DispatcherTimer(DispatcherPriority.Render)
+        {
+            Interval = TimeSpan.FromMilliseconds(16),
+        };
+        _animTimer.Tick += OnAnimTick;
     }
 
     public event Action<IReadOnlyList<Point2>>? StrokeCompleted;
@@ -58,11 +74,47 @@ public sealed class StrokeCanvas : Border
         set => _placeholder.Text = value;
     }
 
+    public void SetReference(double[]? flatSample)
+    {
+        _referencePreview.Sample = flatSample;
+        UpdatePlaceholderVisibility();
+    }
+
+    public void PlayAnimation(double[]? flatSample, Action? onCompleted = null)
+    {
+        StopAnimation();
+        if (flatSample is not { Length: >= 4 })
+        {
+            Clear();
+            return;
+        }
+
+        _canvas.Children.Clear();
+        _referencePreview.Sample = flatSample;
+        _preview.Sample = flatSample;
+        _preview.Progress = 0.0;
+        _animCompleted = onCompleted;
+        UpdatePlaceholderVisibility();
+
+        _animWatch.Restart();
+        _animTimer.Start();
+    }
+
+    public void StopAnimation()
+    {
+        if (_animTimer.IsEnabled) _animTimer.Stop();
+        _animWatch.Reset();
+        _animCompleted = null;
+        _preview.Progress = 1.0;
+    }
+
     public void Show(double[]? flatSample)
     {
+        StopAnimation();
         _canvas.Children.Clear();
         _preview.Sample = flatSample;
-        _placeholder.Visibility = flatSample is { Length: >= 4 } ? Visibility.Collapsed : Visibility.Visible;
+        _preview.Progress = 1.0;
+        UpdatePlaceholderVisibility();
     }
 
     public void Show(IReadOnlyList<Point2> points)
@@ -78,9 +130,29 @@ public sealed class StrokeCanvas : Border
 
     public void Clear()
     {
+        StopAnimation();
         _canvas.Children.Clear();
         _preview.Sample = null;
-        _placeholder.Visibility = Visibility.Visible;
+        UpdatePlaceholderVisibility();
+    }
+
+    private void OnAnimTick(object? sender, EventArgs e)
+    {
+        var p = Math.Clamp(_animWatch.Elapsed.TotalMilliseconds / AnimationDurationMs, 0.0, 1.0);
+        _preview.Progress = p;
+        if (p >= 1.0)
+        {
+            var cb = _animCompleted;
+            StopAnimation();
+            cb?.Invoke();
+        }
+    }
+
+    private void UpdatePlaceholderVisibility()
+    {
+        var hasPreview = _preview.Sample is double[] s1 && s1.Length >= 4;
+        var hasRef = _referencePreview.Sample is double[] s2 && s2.Length >= 4;
+        _placeholder.Visibility = (hasPreview || hasRef) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private Polyline NewLine() => new()
@@ -95,6 +167,7 @@ public sealed class StrokeCanvas : Border
     private void OnDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton is not (MouseButton.Left or MouseButton.Right)) return;
+        StopAnimation();
         _canvas.Children.Clear();
         _preview.Sample = null;
         _placeholder.Visibility = Visibility.Collapsed;
@@ -165,6 +238,9 @@ public sealed class GestureThumb : FrameworkElement
     public static readonly DependencyProperty GestureNameProperty = DependencyProperty.Register(
         nameof(GestureName), typeof(string), typeof(GestureThumb), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty ProgressProperty = DependencyProperty.Register(
+        nameof(Progress), typeof(double), typeof(GestureThumb), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
     private static readonly SolidColorBrush s_startBrush = CreateFrozenBrush(Color.FromRgb(0xE8, 0x5D, 0x2A));
     private static readonly Pen s_startStemPen = CreateFrozenPen(Color.FromRgb(0xE8, 0x5D, 0x2A), 2.0);
     private static readonly Pen s_startHaloPen = CreateFrozenPen(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF), 1.0);
@@ -190,6 +266,13 @@ public sealed class GestureThumb : FrameworkElement
     {
         get => GetValue(GestureNameProperty) as string;
         set => SetValue(GestureNameProperty, value);
+    }
+
+    /// <summary>0..1 playback progress along the stroke path (default 1.0 renders the complete gesture).</summary>
+    public double Progress
+    {
+        get => GetValue(ProgressProperty) is double p ? p : 1.0;
+        set => SetValue(ProgressProperty, value);
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -248,6 +331,35 @@ public sealed class GestureThumb : FrameworkElement
         var accentBrush = GetAccentBrush();
         var accentPen = GetAccentPen(strokeThickness);
         var arrowLen = Math.Clamp(minDim * 0.21, 5.5, 11.5);
+        var dotR = Math.Clamp(minDim * 0.07, 2.3, 4.4);
+
+        var cum = CumulativeLengths(pts);
+        var totalLen = cum[^1];
+        var progress = Math.Clamp(Progress, 0.0, 1.0);
+
+        if (progress < 0.999 && totalLen > 1e-3)
+        {
+            var sliced = SliceByLength(pts, cum, totalLen * progress);
+            if (sliced.Length >= 2)
+            {
+                var animGeo = new StreamGeometry();
+                using (var ctx = animGeo.Open())
+                {
+                    ctx.BeginFigure(sliced[0], false, false);
+                    for (var i = 1; i < sliced.Length; i++) ctx.LineTo(sliced[i], true, true);
+                }
+
+                animGeo.Freeze();
+                drawingContext.DrawGeometry(null, accentPen, animGeo);
+            }
+
+            // Moving tip dot + start dot
+            var tip = sliced[^1];
+            var tipR = Math.Clamp(minDim * 0.06, 2.5, 5.0);
+            drawingContext.DrawEllipse(accentBrush, s_startHaloPen, tip, tipR, tipR);
+            drawingContext.DrawEllipse(s_startBrush, s_startHaloPen, pts[0], dotR, dotR);
+            return;
+        }
 
         // Draw main path
         var pathGeo = new StreamGeometry();
@@ -261,8 +373,6 @@ public sealed class GestureThumb : FrameworkElement
         drawingContext.DrawGeometry(null, accentPen, pathGeo);
 
         // Draw mid-path directional chevrons
-        var cum = CumulativeLengths(pts);
-        var totalLen = cum[^1];
         if (minDim >= 34 && totalLen > 1e-3)
         {
             var chevLen = arrowLen * 0.62;
@@ -307,8 +417,31 @@ public sealed class GestureThumb : FrameworkElement
         }
 
         // Draw start dot on top
-        var dotR = Math.Clamp(minDim * 0.07, 2.3, 4.4);
         drawingContext.DrawEllipse(s_startBrush, s_startHaloPen, pts[0], dotR, dotR);
+    }
+
+    private static Point[] SliceByLength(Point[] pts, double[] cum, double targetLen)
+    {
+        if (targetLen <= 0 || pts.Length < 2) return [pts[0]];
+        var list = new List<Point> { pts[0] };
+        for (var i = 1; i < pts.Length; i++)
+        {
+            if (cum[i] < targetLen)
+            {
+                list.Add(pts[i]);
+            }
+            else
+            {
+                var seg = cum[i] - cum[i - 1];
+                var t = seg > 1e-6 ? Math.Clamp((targetLen - cum[i - 1]) / seg, 0.0, 1.0) : 1.0;
+                list.Add(new Point(
+                    pts[i - 1].X + ((pts[i].X - pts[i - 1].X) * t),
+                    pts[i - 1].Y + ((pts[i].Y - pts[i - 1].Y) * t)));
+                break;
+            }
+        }
+
+        return list.ToArray();
     }
 
     private static Point[] SeparateHairpin(Point[] pts, double offset, out int turnIndex)

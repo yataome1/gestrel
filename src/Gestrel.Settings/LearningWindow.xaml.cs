@@ -22,12 +22,15 @@ public sealed record GestureOption(GestureDefinition Def)
     public string Name => Def.Name;
 
     public double[]? FirstSample => Def.Samples.FirstOrDefault();
+
+    public GestureCategory Category => BuiltInGestures.CategoryOf(Def);
 }
 
 /// <summary>
 /// FR-14: compact topmost floating window for global Learning Mode.
 /// Connects to the daemon's local named pipe so the user can draw anywhere on screen without
-/// executing actions, inspect Top-3 matched gestures, reinforce existing gestures, or create new ones.
+/// executing actions, watch animated stroke demos and practice built-in/custom gestures, or
+/// record new custom gestures.
 /// </summary>
 public partial class LearningWindow : Window
 {
@@ -39,6 +42,9 @@ public partial class LearningWindow : Window
     private readonly object _pipeLock = new();
     private NamedPipeClientStream? _pipe;
     private double[]? _lastStroke;
+    private GestureOption? _practiceTarget;
+    private string _activeFilter = "All";
+    private bool _suppressSelectionPlay;
     private bool _pipeConnected;
 
     public LearningWindow(
@@ -58,12 +64,17 @@ public partial class LearningWindow : Window
         CreateCanvas.StrokeCompleted += OnLocalCreateStroke;
         Loc.Changed += OnLanguageChanged;
 
+        UpdateFilterChipStyles();
         RefreshLocalizedText();
         RefreshGestureList(targetGesture);
         UpdateNewGestureState();
 
         if (initialStroke is not null)
             LoadInitialStroke(initialStroke);
+        else if (!string.IsNullOrWhiteSpace(targetGesture))
+            SelectTargetGesture(targetGesture);
+        else
+            EnterFreeDrawMode();
 
         _ = Task.Run(PipeLoopAsync);
     }
@@ -71,18 +82,36 @@ public partial class LearningWindow : Window
     public void LoadInitialStroke(double[] stroke)
     {
         ModeTabs.SelectedIndex = 0;
+        EnterFreeDrawMode();
         HandleRecognizeStroke(stroke);
     }
 
     public void SelectTargetGesture(string gestureName)
     {
         ModeTabs.SelectedIndex = 0;
+        _activeFilter = "All";
+        PracticeSearchBox.Text = "";
+        UpdateFilterChipStyles();
         RefreshGestureList(gestureName);
-        UpdateReinforceButtons();
+
+        if (PracticeGestureList.ItemsSource is IEnumerable<GestureOption> items)
+        {
+            var found = items.FirstOrDefault(i => string.Equals(i.Name, gestureName, StringComparison.Ordinal));
+            if (found is not null)
+            {
+                _suppressSelectionPlay = true;
+                PracticeGestureList.SelectedItem = found;
+                PracticeGestureList.ScrollIntoView(found);
+                _suppressSelectionPlay = false;
+                StartPracticeTarget(found, autoPlay: true);
+            }
+        }
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        RecognizeCanvas.StopAnimation();
+        CreateCanvas.StopAnimation();
         Loc.Changed -= OnLanguageChanged;
         _cts.Cancel();
         lock (_pipeLock)
@@ -105,7 +134,8 @@ public partial class LearningWindow : Window
     private void OnLanguageChanged() => Dispatcher.BeginInvoke(() =>
     {
         RefreshLocalizedText();
-        RefreshGestureList((ReinforceTarget.SelectedItem as GestureOption)?.Name);
+        RefreshGestureList(_practiceTarget?.Name);
+        UpdateTargetHeader();
         UpdateNewGestureState();
     });
 
@@ -121,16 +151,139 @@ public partial class LearningWindow : Window
             StatusBanner.SetResourceReference(Border.BorderBrushProperty, "GestrelWarningBrush");
         RecognizeCanvas.Placeholder = Loc.T("S.Learn.CanvasHint");
         CreateCanvas.Placeholder = Loc.T("S.Learn.CanvasHint");
-        if (_lastStroke is null) MatchSummary.Text = Loc.T("S.Learn.NoStrokeYet");
+        UpdateTargetHeader();
+        if (_lastStroke is null && _practiceTarget is null)
+            SetPracticeFeedback("neutral", Loc.T("S.Learn.NoStrokeYet"));
     }
 
-    private void RefreshGestureList(string? selectName)
+    private void RefreshGestureList(string? preserveName)
     {
+        var query = (PracticeSearchBox.Text ?? "").Trim();
         var items = BuiltInGestures.OrderForDisplay(_config.Gestures.Where(g => g.Kind == GestureKind.Stroke))
             .Select(g => new GestureOption(g))
+            .Where(o => MatchesFilter(o) && (query.Length == 0 || o.Name.Contains(query, StringComparison.OrdinalIgnoreCase)))
             .ToList();
-        ReinforceTarget.ItemsSource = items;
-        ReinforceTarget.SelectedItem = items.FirstOrDefault(i => i.Name == selectName) ?? items.FirstOrDefault();
+
+        _suppressSelectionPlay = true;
+        PracticeGestureList.ItemsSource = items;
+        if (!string.IsNullOrWhiteSpace(preserveName))
+            PracticeGestureList.SelectedItem = items.FirstOrDefault(i => i.Name == preserveName);
+        _suppressSelectionPlay = false;
+    }
+
+    private bool MatchesFilter(GestureOption option) => _activeFilter switch
+    {
+        "Direction" => option.Category == GestureCategory.Direction,
+        "Bend" => option.Category == GestureCategory.Bend,
+        "Symbol" => option.Category == GestureCategory.Symbol,
+        "Custom" => option.Category == GestureCategory.Custom,
+        _ => true,
+    };
+
+    private void UpdateFilterChipStyles()
+    {
+        var buttons = new[] { FilterAllBtn, FilterDirBtn, FilterBendBtn, FilterSymbolBtn, FilterCustomBtn };
+        foreach (var btn in buttons)
+        {
+            var isSelected = string.Equals(btn.Tag as string, _activeFilter, StringComparison.Ordinal);
+            btn.SetResourceReference(StyleProperty, isSelected ? "PrimaryButton" : "SecondaryButton");
+        }
+    }
+
+    private void FilterChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string filter }) return;
+        _activeFilter = filter;
+        UpdateFilterChipStyles();
+        RefreshGestureList(_practiceTarget?.Name);
+    }
+
+    private void PracticeSearchBox_TextChanged(object sender, TextChangedEventArgs e) =>
+        RefreshGestureList(_practiceTarget?.Name);
+
+    private void PracticeGestureList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressSelectionPlay) return;
+        if (PracticeGestureList.SelectedItem is GestureOption option)
+            StartPracticeTarget(option, autoPlay: true);
+    }
+
+    private void PlayGesture_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not GestureOption option) return;
+        _suppressSelectionPlay = true;
+        PracticeGestureList.SelectedItem = option;
+        _suppressSelectionPlay = false;
+        StartPracticeTarget(option, autoPlay: true);
+        e.Handled = true;
+    }
+
+    private void Replay_Click(object sender, RoutedEventArgs e)
+    {
+        if (_practiceTarget is not null)
+            StartPracticeTarget(_practiceTarget, autoPlay: true);
+    }
+
+    private void FreeDraw_Click(object sender, RoutedEventArgs e) => EnterFreeDrawMode();
+
+    private void EnterFreeDrawMode()
+    {
+        _practiceTarget = null;
+        _lastStroke = null;
+        _suppressSelectionPlay = true;
+        PracticeGestureList.SelectedItem = null;
+        _suppressSelectionPlay = false;
+        RecognizeCanvas.SetReference(null);
+        RecognizeCanvas.Clear();
+        CandidateList.ItemsSource = null;
+        CreateFromStrokeButton.IsEnabled = false;
+        UpdateTargetHeader();
+        SetPracticeFeedback("neutral", Loc.T("S.Learn.NoStrokeYet"));
+    }
+
+    private void StartPracticeTarget(GestureOption target, bool autoPlay)
+    {
+        _practiceTarget = target;
+        UpdateTargetHeader();
+        RecognizeCanvas.SetReference(target.FirstSample);
+        if (autoPlay && target.FirstSample is not null)
+        {
+            SetPracticeFeedback("neutral", Loc.T("S.Learn.PlayingStatus", target.Name));
+            var targetName = target.Name;
+            RecognizeCanvas.PlayAnimation(target.FirstSample, () =>
+            {
+                if (_practiceTarget?.Name == targetName)
+                    SetPracticeFeedback("neutral", Loc.T("S.Learn.PlayedStatus", targetName));
+            });
+        }
+    }
+
+    private void UpdateTargetHeader()
+    {
+        TargetNameText.Text = _practiceTarget is not null
+            ? _practiceTarget.Name
+            : Loc.T("S.Learn.TargetFree");
+        ReplayButton.IsEnabled = _practiceTarget?.FirstSample is not null;
+    }
+
+    private void SetPracticeFeedback(string kind, string text)
+    {
+        PracticeFeedbackText.Text = text;
+        switch (kind)
+        {
+            case "hit":
+                PracticeFeedbackBorder.SetResourceReference(Border.BorderBrushProperty, "GestrelSuccessBrush");
+                PracticeFeedbackText.SetResourceReference(TextBlock.ForegroundProperty, "GestrelSuccessBrush");
+                break;
+            case "warn":
+                PracticeFeedbackBorder.SetResourceReference(Border.BorderBrushProperty, "GestrelWarningBrush");
+                PracticeFeedbackText.SetResourceReference(TextBlock.ForegroundProperty, "GestrelWarningBrush");
+                break;
+            default:
+                PracticeFeedbackBorder.SetResourceReference(Border.BorderBrushProperty, "GestrelBorderBrush");
+                PracticeFeedbackText.SetResourceReference(TextBlock.ForegroundProperty, "GestrelTextBrush");
+                break;
+        }
     }
 
     private async Task PipeLoopAsync()
@@ -231,47 +384,31 @@ public partial class LearningWindow : Window
             new LearnCandidateItem(c.Name, c.Score, byName.GetValueOrDefault(c.Name), i == 0 && match.Accepted)).ToList();
 
         CandidateList.ItemsSource = list;
-        MatchSummary.Text = match.Accepted
-            ? $"{match.Name} ({match.Score:P0})"
-            : Loc.T("S.Learn.NotRecognized");
-
         if (list.Count > 0)
-        {
             CandidateList.SelectedIndex = 0;
-            SelectReinforceTarget(list[0].Name);
+
+        if (_practiceTarget is not null)
+        {
+            if (match.Accepted && string.Equals(match.Name, _practiceTarget.Name, StringComparison.Ordinal))
+                SetPracticeFeedback("hit", Loc.T("S.Learn.PracticeHit", match.Name!, match.Score));
+            else if (match.Accepted)
+                SetPracticeFeedback("warn", Loc.T("S.Learn.PracticeMiss", match.Name!, match.Score, _practiceTarget.Name));
+            else if (list.Count > 0)
+                SetPracticeFeedback("warn", Loc.T("S.Learn.PracticeUnrecognized", list[0].Name, list[0].Score));
+            else
+                SetPracticeFeedback("warn", Loc.T("S.Learn.NotRecognized"));
+        }
+        else
+        {
+            if (match.Accepted)
+                SetPracticeFeedback("hit", Loc.T("S.Learn.FreeMatch", match.Name!, match.Score));
+            else if (list.Count > 0)
+                SetPracticeFeedback("warn", Loc.T("S.Learn.PracticeUnrecognized", list[0].Name, list[0].Score));
+            else
+                SetPracticeFeedback("warn", Loc.T("S.Learn.NotRecognized"));
         }
 
-        UpdateReinforceButtons();
-    }
-
-    private void SelectReinforceTarget(string name)
-    {
-        if (ReinforceTarget.ItemsSource is IEnumerable<GestureOption> items)
-            ReinforceTarget.SelectedItem = items.FirstOrDefault(i => i.Name == name);
-    }
-
-    private void CandidateList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (CandidateList.SelectedItem is LearnCandidateItem item)
-            SelectReinforceTarget(item.Name);
-    }
-
-    private void ReinforceTarget_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateReinforceButtons();
-
-    private void UpdateReinforceButtons()
-    {
-        ReinforceButton.IsEnabled = _lastStroke is not null && ReinforceTarget.SelectedItem is GestureOption;
-        CreateFromStrokeButton.IsEnabled = _lastStroke is not null;
-    }
-
-    private void Reinforce_Click(object sender, RoutedEventArgs e)
-    {
-        if (_lastStroke is null || ReinforceTarget.SelectedItem is not GestureOption target) return;
-        target.Def.Samples.Add((double[])_lastStroke.Clone());
-        _onConfigMutated(target.Name);
-        RefreshGestureList(target.Name);
-        FeedbackText.Text = Loc.T("S.Learn.Reinforced", target.Name, target.Def.Samples.Count);
-        HandleRecognizeStroke(_lastStroke);
+        CreateFromStrokeButton.IsEnabled = true;
     }
 
     private void CreateFromStroke_Click(object sender, RoutedEventArgs e)
@@ -358,7 +495,7 @@ public partial class LearningWindow : Window
         NewNameBox.Text = "";
         CreateCanvas.Clear();
         _onConfigMutated(name);
-        RefreshGestureList(name);
+        RefreshGestureList(_practiceTarget?.Name);
         UpdateNewGestureState();
         FeedbackText.Text = Loc.T("S.Learn.Created", name);
     }

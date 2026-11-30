@@ -978,19 +978,15 @@ public partial class MainWindow : Window
         }
         else if (g.BuiltIn)
         {
-            var reinforce = new MenuItem { Header = Loc.T("S.Gestures.Reinforce") };
-            reinforce.Click += (_, _) => OpenLearningWindow(null, g.Name);
-            menu.Items.Add(reinforce);
-
-            var restore = new MenuItem { Header = Loc.T("S.Gestures.RestoreDefault") };
-            restore.Click += (_, _) => RestoreDefaultSamples(g);
-            menu.Items.Add(restore);
+            var practice = new MenuItem { Header = Loc.T("S.Gestures.Practice") };
+            practice.Click += (_, _) => OpenLearningWindow(null, g.Name);
+            menu.Items.Add(practice);
         }
         else
         {
-            var reinforce = new MenuItem { Header = Loc.T("S.Gestures.Reinforce") };
-            reinforce.Click += (_, _) => OpenLearningWindow(null, g.Name);
-            menu.Items.Add(reinforce);
+            var practice = new MenuItem { Header = Loc.T("S.Gestures.Practice") };
+            practice.Click += (_, _) => OpenLearningWindow(null, g.Name);
+            menu.Items.Add(practice);
 
             var rename = new MenuItem { Header = Loc.T("S.Gestures.RenameMenu") };
             rename.Click += (_, _) => RenameGesture(g);
@@ -1004,18 +1000,6 @@ public partial class MainWindow : Window
         }
 
         menu.IsOpen = true;
-    }
-
-    private void RestoreDefaultSamples(GestureDefinition g)
-    {
-        if (!g.BuiltIn || g.Kind != GestureKind.Stroke) return;
-        var defaults = BuiltInGestures.DefaultNormalizedSamples(g.Name);
-        if (defaults is null) return;
-        g.Samples = defaults.Select(s => (double[])s.Clone()).ToList();
-        RefreshGestures();
-        RefreshBindingList(SelectedBinding);
-        if (SaveNow())
-            SetStatus(Loc.T("S.Gestures.DefaultRestored", g.Name));
     }
 
     private void RenameGesture(GestureDefinition g)

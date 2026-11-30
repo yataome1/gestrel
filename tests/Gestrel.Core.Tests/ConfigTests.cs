@@ -551,4 +551,50 @@ public sealed class ConfigTests : IDisposable
         Assert.Contains("8. ", tooltipLines[7]);
         Assert.Contains("67", tooltipLines[8]);
     }
+
+    [Fact]
+    public void Slim_serialization_omits_built_in_gestures_and_preserves_custom_gestures()
+    {
+        var c = DefaultConfig.Create();
+        Assert.True(c.Gestures.Count >= 40);
+
+        // Default config serializes with zero built-in gesture coordinates.
+        var defaultJson = ConfigSerializer.Serialize(c);
+        Assert.Contains("\"gestures\": []", defaultJson);
+        Assert.DoesNotContain("\"builtIn\": true", defaultJson);
+
+        // Adding a custom gesture writes ONLY that custom gesture to disk & export.
+        c.Gestures.Add(new GestureDefinition
+        {
+            Name = "My-Custom",
+            BuiltIn = false,
+            Samples = [[0, 0, 50, 100, 100, 0]],
+        });
+
+        var store = new ConfigStore(_dir);
+        store.Save(c);
+        var onDisk = File.ReadAllText(store.ConfigPath);
+        Assert.Contains("My-Custom", onDisk);
+        Assert.DoesNotContain("\"builtIn\": true", onDisk);
+
+        // Reloading from disk re-hydrates all built-in gestures while keeping custom ones.
+        var loaded = store.Load();
+        Assert.True(loaded.Success, string.Join("; ", loaded.Issues));
+        Assert.Empty(loaded.Issues);
+        Assert.Contains(loaded.Config!.Gestures, g => g.Name == "My-Custom" && !g.BuiltIn);
+        Assert.Contains(loaded.Config.Gestures, g => g.Name == "Circle-CW" && g.BuiltIn);
+        Assert.Contains(loaded.Config.Gestures, g => g.Name == "Right+WheelUp" && g.BuiltIn);
+
+        // Export + Import round-trip preserves custom gestures and re-hydrates built-ins.
+        var exported = ConfigTransfer.ExportAll(loaded.Config);
+        Assert.DoesNotContain("\"builtIn\": true", exported);
+        var preview = ConfigTransfer.PreviewImport(DefaultConfig.Create(), exported);
+        Assert.Contains(preview.Result.Gestures, g => g.Name == "My-Custom" && !g.BuiltIn);
+        Assert.Contains(preview.Result.Gestures, g => g.Name == "Down-Right" && g.BuiltIn);
+
+        // Clone preserves in-memory built-in gestures.
+        var cloned = ConfigSerializer.Clone(loaded.Config);
+        Assert.Contains(cloned.Gestures, g => g.Name == "Circle-CW" && g.BuiltIn);
+        Assert.Contains(cloned.Gestures, g => g.Name == "My-Custom" && !g.BuiltIn);
+    }
 }
