@@ -248,6 +248,10 @@ internal static unsafe partial class Kernel32
 
     [LibraryImport(Dll)]
     public static partial nint GetCurrentProcess();
+
+    [LibraryImport(Dll, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetProcessWorkingSetSize(nint hProcess, nint dwMinimumWorkingSetSize, nint dwMaximumWorkingSetSize);
 }
 
 internal static unsafe partial class Advapi32

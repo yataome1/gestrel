@@ -37,4 +37,8 @@ public static unsafe class SystemInput
             User32.DispatchMessageW(&msg);
         }
     }
+
+    /// <summary>Asks Windows to trim unused pages from this process's working set during extended idle.</summary>
+    public static void TrimWorkingSet() =>
+        Kernel32.SetProcessWorkingSetSize(Kernel32.GetCurrentProcess(), -1, -1);
 }

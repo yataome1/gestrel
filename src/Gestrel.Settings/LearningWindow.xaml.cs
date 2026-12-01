@@ -291,13 +291,17 @@ public partial class LearningWindow : Window
 
     private async Task PipeLoopAsync()
     {
+        var retryDelayMs = 1200;
         while (!_cts.IsCancellationRequested)
         {
             NamedPipeClientStream? client = null;
+            var wasConnected = false;
             try
             {
                 client = new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 await client.ConnectAsync(1500, _cts.Token).ConfigureAwait(false);
+                wasConnected = true;
+                retryDelayMs = 1200;
                 lock (_pipeLock) _pipe = client;
                 await Dispatcher.InvokeAsync(() =>
                 {
@@ -321,7 +325,7 @@ public partial class LearningWindow : Window
             }
             catch
             {
-                // Daemon not running or pipe disconnected; fall back to local canvas and retry.
+                // Daemon not running or pipe disconnected; fall back to local canvas and retry with backoff.
             }
             finally
             {
@@ -331,7 +335,7 @@ public partial class LearningWindow : Window
                 }
 
                 client?.Dispose();
-                if (!_cts.IsCancellationRequested)
+                if (wasConnected && !_cts.IsCancellationRequested)
                 {
                     _ = Dispatcher.BeginInvoke(() =>
                     {
@@ -343,7 +347,8 @@ public partial class LearningWindow : Window
 
             try
             {
-                await Task.Delay(1200, _cts.Token).ConfigureAwait(false);
+                await Task.Delay(retryDelayMs, _cts.Token).ConfigureAwait(false);
+                retryDelayMs = Math.Min(retryDelayMs * 2, 10_000);
             }
             catch (OperationCanceledException)
             {
