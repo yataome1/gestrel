@@ -22,6 +22,8 @@ public sealed unsafe class WindowService : IWindowService
         return Describe(root != 0 ? root : hwnd);
     }
 
+    public nint GetForegroundWindowHandle() => User32.GetForegroundWindow();
+
     public WindowInfo? GetForegroundWindow()
     {
         var h = User32.GetForegroundWindow();

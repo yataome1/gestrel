@@ -24,6 +24,9 @@
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Gestrel.Core\Gestrel.Core.csproj" />
     <ProjectReference Include="..\Gestrel.Platform.Windows\Gestrel.Platform.Windows.csproj" />
     <ProjectReference Include="..\Gestrel.Actions\Gestrel.Actions.csproj" />

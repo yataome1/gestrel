@@ -48,6 +48,11 @@ internal sealed class DaemonApp : IDisposable
     private bool _learningActive;
     private bool _lastConfigFailed;
     private (int X, int Y) _lastWatchdogPoint;
+    private nint _lastFgHwnd;
+    private int _lastFgRulesGen = -1;
+    private bool _lastFgDisabled;
+    private string? _lastFgProcessName;
+    private bool _idleTrimmed;
 
     public DaemonApp(DaemonOptions options, RollingFileLog log)
     {
@@ -210,12 +215,36 @@ internal sealed class DaemonApp : IDisposable
 
     private void OnTimer(int id)
     {
-        if (id == TimerWatchdog) Watchdog();
-        else if (id == TimerStatus)
+        if (id == TimerWatchdog)
         {
-            if (_config.Settings.DisableInFullscreen) _env.FullscreenActive = FullscreenDetector.IsActive();
-            UpdateTrayState();
+            Watchdog();
+            return;
         }
+
+        if (id != TimerStatus) return;
+
+        var now = Environment.TickCount64;
+        var lastInput = SystemInput.LastInputTick();
+        var idleMs = lastInput > 0 ? Math.Max(0, now - lastInput) : 0;
+        if (idleMs < 30_000)
+        {
+            _idleTrimmed = false;
+        }
+        else if (idleMs >= 300_000 && !_idleTrimmed && !_engine.Engine.IsDrawing)
+        {
+            _idleTrimmed = true;
+            GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
+            SystemInput.TrimWorkingSet();
+        }
+
+        // During extended idle with unchanged foreground window and rules, skip redundant polling.
+        var fgHwnd = _windows.GetForegroundWindowHandle();
+        var rulesGen = _engine.Engine.Config.Rules.Generation;
+        if (idleMs >= 30_000 && fgHwnd == _lastFgHwnd && rulesGen == _lastFgRulesGen && !_learningActive && !_paused)
+            return;
+
+        if (_config.Settings.DisableInFullscreen) _env.FullscreenActive = FullscreenDetector.IsActive();
+        UpdateTrayState(fgHwnd, idleMs);
     }
 
     /// <summary>
@@ -242,7 +271,9 @@ internal sealed class DaemonApp : IDisposable
             _machine.RequestReset();
     }
 
-    private void UpdateTrayState()
+    private void UpdateTrayState() => UpdateTrayState(_windows.GetForegroundWindowHandle(), idleMs: 0);
+
+    private void UpdateTrayState(nint fgHwnd, long idleMs)
     {
         if (_learningActive)
         {
@@ -256,10 +287,22 @@ internal sealed class DaemonApp : IDisposable
             return;
         }
 
-        var fg = _windows.GetForegroundWindow();
-        var disabled = fg is not null && _engine.Engine.Config.Rules.IsDisabled(fg.Identity);
-        if (disabled || (_env.FullscreenActive && _config.Settings.DisableInFullscreen))
-            _tray.SetState(TrayState.DisabledHere, Loc.T("Tray.DisabledHere", fg?.Identity.ProcessName ?? "?"));
+        var rules = _engine.Engine.Config.Rules;
+        var needDescribe = fgHwnd != _lastFgHwnd
+            || rules.Generation != _lastFgRulesGen
+            || (rules.HasTitleDisableRules && idleMs < 5_000);
+
+        if (needDescribe)
+        {
+            _lastFgHwnd = fgHwnd;
+            _lastFgRulesGen = rules.Generation;
+            var fg = fgHwnd == 0 ? null : WindowService.Describe(fgHwnd);
+            _lastFgDisabled = fg is not null && rules.IsDisabled(fg.Identity);
+            _lastFgProcessName = fg?.Identity.ProcessName;
+        }
+
+        if (_lastFgDisabled || (_env.FullscreenActive && _config.Settings.DisableInFullscreen))
+            _tray.SetState(TrayState.DisabledHere, Loc.T("Tray.DisabledHere", _lastFgProcessName ?? "?"));
         else
             _tray.SetState(TrayState.Running, Loc.T("Tray.Running"));
     }

@@ -141,8 +141,15 @@ public static unsafe class FullscreenDetector
 
         var fg = User32.GetForegroundWindow();
         if (fg == 0) return false;
-        var cls = WindowService.GetClassName(fg);
-        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd") return false;
+        var clsBuf = stackalloc char[64];
+        var clsLen = User32.GetClassNameW(fg, clsBuf, 64);
+        if (clsLen > 0)
+        {
+            var cls = new ReadOnlySpan<char>(clsBuf, clsLen);
+            if (cls.SequenceEqual("Progman") || cls.SequenceEqual("WorkerW") || cls.SequenceEqual("Shell_TrayWnd"))
+                return false;
+        }
+
         RECT r;
         if (!User32.GetWindowRect(fg, &r)) return false;
         var mon = User32.MonitorFromWindow(fg, Win32.MONITOR_DEFAULTTONEAREST);

@@ -138,6 +138,7 @@ public sealed class RuleSet
             .Where(d => !string.IsNullOrWhiteSpace(d.Pattern))
             .Select(d => new CompiledDisabledRule(d))
             .ToArray();
+        HasTitleDisableRules = _disabledApps.Any(d => d.Rule.Target == MatchTarget.WindowTitle);
     }
 
     public int Generation { get; }
@@ -145,6 +146,8 @@ public sealed class RuleSet
     public RockerMask GlobalRockers { get; }
 
     public RockerMask AnyRockers { get; }
+
+    public bool HasTitleDisableRules { get; }
 
     public IReadOnlyList<CompiledApp> Apps => _apps;
 
