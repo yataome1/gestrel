@@ -4,7 +4,15 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-02
+
 ### Added
+
+- **Curated v1.0.0 default configuration** with localized descriptions (`PageUp`/`PageDown` scrolling, `Right+Left` scroll-to-top, `/ Up` maximize/restore, `/ Down` scroll-to-bottom, `Down-Right` close window globally / close tab in Browsers & File Explorer, `Right-Down` minimize, `Right-Up` toggle always-on-top, and preset groups for `File Explorer`, `Microsoft Excel`, and `Browsers`).
+- **Custom gesture descriptions** (`description` field on bindings) shown in *Programs & actions* alongside the always-visible step count badge (`x 步` / `x steps`), with StrokeIt import preserving original action names.
+- **Zero-allocation idle daemon memory optimization** (`FullscreenDetector`, foreground window caching, one-shot 5-minute idle working-set trim, `System.GC.ConserveMemory=9`, and Learning Mode offline backoff) — resident idle memory settles around ~0.5–1 MB.
+- **Fluent 2 restrained typography & design system** (`docs/design-system.md` + `DesignSystemTests`): 3 live themes (`blue`/`teal`/`terra`), zero-Emoji 15-icon vector library, Normal-weight CJK typography hierarchy, and slim config serialization omitting unmodified built-in gestures.
+- **Multi-file StrokeIt `.cfg` importer** with conflict resolution (*Overwrite all / Skip all / Choose per conflict*) and hybrid portable mode (`portable.flag`).
 
 - **49 curated built-in system gestures** inspired by StrokeIt (43 single-stroke gestures: cardinals, 45° diagonals, multi-segment bends, back-and-forth hairpins, circles, letters `A`–`Z`, `3`, and `?`, plus **6 built-in Right + mouse button / wheel chord gestures**: `Right+Left`, `Right+Middle`, `Right+X1`, `Right+X2`, `Right+WheelUp`, `Right+WheelDown`), marked as non-deletable/non-renameable system gestures (`config.json` v2 with automatic migration from v1) and displayed in a predictable grouped order with custom gestures pinned first.
 - **Global Learning Mode**: floating topmost window (`LearningWindow`) connected to the daemon over a local-only named pipe so you can draw anywhere on screen without running actions, inspect Top-3 matched gestures with similarity scores, reinforce existing gestures, or teach new custom gestures.
