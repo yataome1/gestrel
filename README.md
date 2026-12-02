@@ -117,6 +117,8 @@ Select-String (Get-FileHash .\Gestrel-x.y.z-win-x64-setup.exe).Hash .\SHA256SUMS
 
 ## 致谢
 
+- [leoshone](https://github.com/leoshone)（我最好的初代同事）
+- 金宝（我的小太阳，首席士气官）
 - 灵感来自 [StrokeIt](https://www.tcbmi.com/strokeit/)。Gestrel 是独立设计、实现的开源项目，与 StrokeIt 及其作者无关。
 - 基于 [.NET](https://dotnet.microsoft.com/) 开发，安装包由 [Inno Setup](https://jrsoftware.org/isinfo.php) 制作。
 

@@ -119,6 +119,8 @@ Bug reports and suggestions are welcome in [Issues](https://github.com/yataome1/
 
 ## Acknowledgements
 
+- [leoshone](https://github.com/leoshone) (my best colleague from the very beginning)
+- Jinbao (my sun conure and Chief Morale Officer)
 - Inspired by [StrokeIt](https://www.tcbmi.com/strokeit/). Gestrel is an independently designed and built open-source project, not affiliated with StrokeIt or its author.
 - Built with [.NET](https://dotnet.microsoft.com/); the installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php).
 
