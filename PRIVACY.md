@@ -1,21 +1,20 @@
-# Privacy
+# 隐私说明
 
-Gestrel works entirely offline.
+Gestrel 完全离线运行。
 
-- **No network.** Gestrel makes no network connections: no telemetry, no update checks, no accounts.
-- **Keyboard hook.** It's installed only when hotkeys are enabled and at least one is configured. Each key press is compared with your configured chords in memory and then forgotten. Key contents are never stored, logged, or transmitted.
-- **Mouse strokes.** They're kept in memory while you draw. A stroke is written to disk only when you save it as a gesture sample, and then only as a normalized shape (32 points in a 100×100 box, with no screen position). The last unrecognized stroke stays in memory, so you can learn it from the notification.
-- **Window information.** Process names and window classes are used to match your program rules. Window titles are read only for `titleRegex` rules and never written to logs.
+- **不联网**：不发起任何网络连接，没有遥测、更新检查和账号。
+- **不读取键盘**：只安装鼠标低级钩子，不安装全局键盘钩子。按住临时绕过键、按 `Esc` 取消手势，都是在绘制时查询这几个键的当前状态，不记录任何按键。
+- **鼠标轨迹**：只在绘制期间保存在内存中。只有在学习模式中把轨迹保存为手势样本时才写入磁盘，而且只保存归一化后的形状（固定点数、缩放到 100×100 的框内，不含屏幕位置）。
+- **窗口信息**：程序名、程序路径、窗口类名用于匹配你配置的程序组和禁用规则；窗口标题只在规则中使用了标题条件时读取。这些信息都不写入日志。
 
-## Files Gestrel writes
+## Gestrel 写入的位置
 
-| Path | Content |
-| --- | --- |
-| `%AppData%\Gestrel\config.json` | Your configuration |
-| `%AppData%\Gestrel\backups\config-*.json` | The last 10 configurations |
-| `%LocalAppData%\Gestrel\logs\gestrel-*.log` | Rolling log (7 files, 5 MB each): gesture names, process names, errors, and hook statistics |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Gestrel` | Autostart entry (if enabled) |
-| Task Scheduler `Gestrel (elevated)` | Only if you enable "Start as administrator at logon" |
-| `Desktop\gestrel-diagnostics-*.zip` | Only when you export diagnostics: logs, a config with gesture shapes and typed text removed, and system info |
+| 位置 | 内容 |
+|---|---|
+| `%AppData%\Gestrel\config.json`（免安装版为程序目录下的 `config.json`） | 你的全部配置 |
+| `%LocalAppData%\Gestrel\logs\gestrel-*.log` | 滚动日志（最多 7 个文件，每个 5 MB）：手势名、程序名、错误与钩子统计 |
+| `%LocalAppData%\Gestrel\logs\settings-crash.log` | 设置界面出现未处理错误时的错误信息 |
+| 注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 中的 `Gestrel` 值 | 开机自动启动（仅在开启时） |
+| 任务计划程序中的 `Gestrel (elevated)` | 以管理员身份运行（仅在开启时） |
 
-`--dev` mode uses `Gestrel-dev` folders instead.
+`--dev` 开发模式使用 `Gestrel-dev` 目录。卸载安装版会删除程序文件、开机自启项和管理员计划任务，`config.json` 会保留，以便重新安装后继续使用；不需要时可以手动删除 `%AppData%\Gestrel` 文件夹。

@@ -1,22 +1,26 @@
-# Security policy
+# 安全策略
 
-Gestrel installs global keyboard and mouse hooks, so we treat security reports with priority.
+Gestrel 安装全局鼠标钩子并向其他程序注入输入，我们优先处理安全报告。
 
-## Supported versions
+## 支持的版本
 
-| Version | Supported |
-| --- | --- |
-| Latest 0.9.x / 1.x | Yes |
-| Older | No |
+仅最新发布版本接收安全修复。
 
-## Reporting a vulnerability
+## 报告漏洞
 
-Use GitHub **private vulnerability reporting** (Security → Report a vulnerability). Don't open a public issue.
+请**不要**通过公开 Issue 报告安全漏洞。请使用 GitHub 的 [私密漏洞报告](https://github.com/yataome1/gestrel/security/advisories/new)，并附上：
 
-- We acknowledge within 3 working days and give an initial assessment within 10.
-- Fixes for confirmed issues ship in a patch release; credit is given unless you prefer otherwise.
+- 受影响的版本与架构
+- 复现步骤（如能触发问题的 `config.json`，请先删除其中的个人信息）
+- 可能造成的影响
 
-## Scope notes
+我们会在 7 天内回复。确认的问题会在补丁版本中修复，并在发布说明中致谢（除非你希望匿名）。
 
-- External commands (`command` actions) run whatever the configuration says, by design. Importing a configuration always lists every command line for confirmation first (FR-33), and commands never run elevated.
-- Gestrel has no network code. Any network activity attributable to Gestrel is a vulnerability.
+## 安全设计
+
+- 只安装鼠标低级钩子，不安装全局键盘钩子；钩子回调不做 I/O、不分配内存，出现异常时先卸载钩子再退出，不会让鼠标或键盘卡住。
+- 本程序注入的输入带专用标记，不会被自己再次处理；触控、手写笔和其他程序注入的事件不触发手势。
+- 外部命令（`command` 动作）按配置运行，这是设计行为；命令从不以管理员权限运行。导入含外部命令的配置（包括 StrokeIt 配置）时，会先逐条列出命令行请你确认，取消则不写入。
+- 未提权运行时，Windows 阻止 Gestrel 向管理员窗口发送输入。只有你在设置中开启“以管理员身份运行”后，才会通过计划任务以管理员权限启动；关闭该选项会删除计划任务。
+- 设置界面与常驻进程之间只通过本机的 `config.json` 和本地命名管道通信，不监听任何网络端口。
+- 不收集任何遥测数据，不进行网络请求。任何可以归因于 Gestrel 的网络活动都视为漏洞。
