@@ -388,12 +388,12 @@ public sealed class ConfigTests : IDisposable
     public void Default_config_includes_preset_common_app_groups()
     {
         var c = DefaultConfig.Create();
-        Assert.Contains(c.Apps, a => a.Name == "Browsers");
+        Assert.Equal(3, c.Apps.Count);
         Assert.Contains(c.Apps, a => a.Name == "File Explorer");
         var excel = c.Apps.Single(a => a.Name == "Microsoft Excel");
         Assert.Contains(excel.Gestures, b => b.Gesture == "Right+WheelUp");
         Assert.Contains(excel.Gestures, b => b.Gesture == "Right+WheelDown");
-        Assert.Contains(c.Apps, a => a.Name == "VS Code");
+        Assert.Contains(c.Apps, a => a.Name == "Browsers");
     }
 
     [Fact]
@@ -478,16 +478,15 @@ public sealed class ConfigTests : IDisposable
         Assert.Single(plan.ExternalCommands);
         Assert.Contains("Maxthon.exe", plan.ExternalCommands[0]);
 
-        // Down-Right and Right-Down already exist in DefaultConfig.Global -> reported as conflicts
+        // Down-Right, Right-Down, Right+Left and Right-Up already exist in DefaultConfig.Global -> reported as conflicts
         Assert.Contains(plan.Conflicts, c => c.GestureName == "Down-Right");
         Assert.Contains(plan.Conflicts, c => c.GestureName == "Right-Down");
 
-        // LBUTTON_DOWN -> Right+Left, Right-Up -> ToggleTopmost, P -> Text+Keys sequence, / Down -> Ctrl+End
-        var a1 = plan.Additions.Single(a => a.GestureName == "Right+Left");
-        Assert.Equal("Ctrl+Home", Assert.IsType<KeysAction>(Assert.Single(a1.Actions)).Keys);
+        var c1 = plan.Conflicts.Single(c => c.GestureName == "Right+Left");
+        Assert.Equal("Ctrl+Home", Assert.IsType<KeysAction>(Assert.Single(c1.IncomingActions)).Keys);
 
-        var aot = plan.Additions.Single(a => a.GestureName == "Right-Up");
-        Assert.Equal(WindowOperation.ToggleTopmost, Assert.IsType<WindowAction>(Assert.Single(aot.Actions)).Op);
+        var aot = plan.Conflicts.Single(c => c.GestureName == "Right-Up");
+        Assert.Equal(WindowOperation.ToggleTopmost, Assert.IsType<WindowAction>(Assert.Single(aot.IncomingActions)).Op);
 
         var ip = plan.Additions.Single(a => a.GestureName == "P");
         Assert.Equal(4, ip.Actions.Count);
@@ -501,7 +500,7 @@ public sealed class ConfigTests : IDisposable
         var dr = merged.Global.Gestures.Single(b => b.Gesture == "Down-Right");
         Assert.Equal("Ctrl+F4", Assert.IsType<KeysAction>(Assert.Single(dr.Actions)).Keys);
         var rd = merged.Global.Gestures.Single(b => b.Gesture == "Right-Down");
-        Assert.Equal(WindowOperation.MoveToNextMonitor, Assert.IsType<WindowAction>(Assert.Single(rd.Actions)).Op);
+        Assert.Equal(WindowOperation.Minimize, Assert.IsType<WindowAction>(Assert.Single(rd.Actions)).Op);
     }
 
     [Fact]
@@ -603,10 +602,13 @@ public sealed class ConfigTests : IDisposable
     {
         var c = DefaultConfig.Create();
         Assert.False(c.Settings.Hints.Enabled);
+        Assert.All(c.Global.Gestures, b => Assert.False(string.IsNullOrWhiteSpace(b.Description)));
 
         c.Global.Gestures[0].Description = "Go back in browser";
+        c.Global.Gestures[1].Description = null;
         var json = ConfigSerializer.Serialize(c);
         Assert.Contains("\"description\": \"Go back in browser\"", json);
+        Assert.DoesNotContain("\"typeName\"", json);
 
         var parsed = ConfigSerializer.Parse(json);
         Assert.True(parsed.Success, string.Join("; ", parsed.Issues));

@@ -1,3 +1,4 @@
+using Gestrel.Core.Localization;
 using Gestrel.Core.Recognition;
 
 namespace Gestrel.Core.Config;
@@ -12,33 +13,21 @@ public static class DefaultConfig
 
         c.Global.Gestures.AddRange(
         [
-            Bind("Left", new KeysAction { Keys = "Alt+Left" }),
-            Bind("Right", new KeysAction { Keys = "Alt+Right" }),
-            Bind("Up", new WindowAction { Op = WindowOperation.ToggleMaximize }),
-            Bind("Down", new WindowAction { Op = WindowOperation.Minimize }),
-            Bind("Down-Right", new WindowAction { Op = WindowOperation.Close }),
-            Bind("Up-Down", new KeysAction { Keys = "F5" }),
-            Bind("Right-Down", new WindowAction { Op = WindowOperation.MoveToNextMonitor }),
-            Bind("Circle-CW", new MediaAction { Key = MediaKey.VolumeUp }, new MediaAction { Key = MediaKey.VolumeUp }),
-            Bind("Circle-CCW", new MediaAction { Key = MediaKey.VolumeDown }, new MediaAction { Key = MediaKey.VolumeDown }),
-            Bind("Up-Left", new KeysAction { Keys = "Home" }),
-            Bind("Down-Left", new KeysAction { Keys = "End" }),
+            Bind("Right+Left", Loc.T("DefDesc.ScrollTop"), new KeysAction { Keys = "Ctrl+Home" }),
+            Bind("Up", Loc.T("DefDesc.PageUp"), new KeysAction { Keys = "PageUp" }),
+            Bind("Down", Loc.T("DefDesc.PageDown"), new KeysAction { Keys = "PageDown" }),
+            Bind("Left", Loc.T("DefDesc.Back"), new KeysAction { Keys = "Alt+Left" }),
+            Bind("Right", Loc.T("DefDesc.Forward"), new KeysAction { Keys = "Alt+Right" }),
+            Bind("/ Up", Loc.T("DefDesc.ToggleMaximize"), new WindowAction { Op = WindowOperation.ToggleMaximize }),
+            Bind("/ Down", Loc.T("DefDesc.ScrollBottom"), new KeysAction { Keys = "Ctrl+End" }),
+            Bind("Up-Down", Loc.T("DefDesc.Refresh"), new KeysAction { Keys = "F5" }),
+            Bind("Down-Right", Loc.T("DefDesc.CloseWindow"), new WindowAction { Op = WindowOperation.Close }),
+            Bind("Right-Down", Loc.T("DefDesc.Minimize"), new WindowAction { Op = WindowOperation.Minimize }),
+            Bind("Right-Up", Loc.T("DefDesc.ToggleTopmost"), new WindowAction { Op = WindowOperation.ToggleTopmost }),
+            Bind("Circle-CW", Loc.T("DefDesc.VolumeUp"), new MediaAction { Key = MediaKey.VolumeUp }, new MediaAction { Key = MediaKey.VolumeUp }),
+            Bind("Circle-CCW", Loc.T("DefDesc.VolumeDown"), new MediaAction { Key = MediaKey.VolumeDown }, new MediaAction { Key = MediaKey.VolumeDown }),
         ]);
 
-        c.Apps.Add(new AppRule
-        {
-            Name = "Browsers",
-            Match = new AppMatch { Process = "chrome.exe|msedge.exe|firefox.exe|brave.exe|vivaldi.exe|opera.exe" },
-            InheritGlobal = true,
-            Gestures =
-            [
-                Bind("Down-Right", new KeysAction { Keys = "Ctrl+W" }),
-                Bind("Left-Up", new KeysAction { Keys = "Ctrl+Shift+T" }),
-                Bind("Right-Up", new KeysAction { Keys = "Ctrl+T" }),
-                Bind("Up-Right", new KeysAction { Keys = "Ctrl+Tab" }),
-                Bind("Up-Left", new KeysAction { Keys = "Ctrl+Shift+Tab" }),
-            ],
-        });
         c.Apps.Add(new AppRule
         {
             Name = "File Explorer",
@@ -46,8 +35,8 @@ public static class DefaultConfig
             InheritGlobal = true,
             Gestures =
             [
-                Bind("Up-Right", new KeysAction { Keys = "Alt+Up" }),
-                Bind("Down-Right", new KeysAction { Keys = "Ctrl+W" }),
+                Bind("Left-Up", Loc.T("DefDesc.UpFolder"), new KeysAction { Keys = "Alt+Up" }),
+                Bind("Down-Right", Loc.T("DefDesc.CloseTab"), new KeysAction { Keys = "Ctrl+W" }),
             ],
         });
         c.Apps.Add(new AppRule
@@ -57,23 +46,22 @@ public static class DefaultConfig
             InheritGlobal = true,
             Gestures =
             [
-                Bind("Right+WheelUp", new KeysAction { Keys = "WheelLeft*5" }),
-                Bind("Right+WheelDown", new KeysAction { Keys = "WheelRight*5" }),
-                Bind("Right+Left", new KeysAction { Keys = "Ctrl+Home" }),
+                Bind("Right+WheelUp", Loc.T("DefDesc.ScrollLeft3"), new KeysAction { Keys = "WheelLeft*3" }),
+                Bind("Right+WheelDown", Loc.T("DefDesc.ScrollRight3"), new KeysAction { Keys = "WheelRight*3" }),
             ],
         });
         c.Apps.Add(new AppRule
         {
-            Name = "VS Code",
-            Match = new AppMatch { Process = "Code.exe" },
+            Name = "Browsers",
+            Match = new AppMatch { Process = "chrome.exe|msedge.exe|firefox.exe|brave.exe|vivaldi.exe|opera.exe" },
             InheritGlobal = true,
             Gestures =
             [
-                Bind("Down-Right", new KeysAction { Keys = "Ctrl+W" }),
-                Bind("Up-Right", new KeysAction { Keys = "Ctrl+PageDown" }),
-                Bind("Up-Left", new KeysAction { Keys = "Ctrl+PageUp" }),
-                Bind("Left", new KeysAction { Keys = "Alt+Left" }),
-                Bind("Right", new KeysAction { Keys = "Alt+Right" }),
+                Bind("Down-Right", Loc.T("DefDesc.CloseTab"), new KeysAction { Keys = "Ctrl+W" }),
+                Bind("Up-Right", Loc.T("DefDesc.NextTab"), new KeysAction { Keys = "Ctrl+Tab" }),
+                Bind("Up-Left", Loc.T("DefDesc.PrevTab"), new KeysAction { Keys = "Ctrl+Shift+Tab" }),
+                Bind("Right-Up", Loc.T("DefDesc.NewTab"), new KeysAction { Keys = "Ctrl+T" }),
+                Bind("Left-Up", Loc.T("DefDesc.ReopenTab"), new KeysAction { Keys = "Ctrl+Shift+T" }),
             ],
         });
         return c;
@@ -160,6 +148,6 @@ public static class DefaultConfig
         return changed;
     }
 
-    private static GestureBinding Bind(string gesture, params ActionSpec[] actions) =>
-        new() { Gesture = gesture, Actions = actions.ToList() };
+    private static GestureBinding Bind(string gesture, string description, params ActionSpec[] actions) =>
+        new() { Gesture = gesture, Description = description, Actions = actions.ToList() };
 }

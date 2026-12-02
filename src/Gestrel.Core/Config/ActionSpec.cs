@@ -24,6 +24,7 @@ public sealed class KeysAction : ActionSpec
 {
     public string Keys { get; set; } = "";
 
+    [JsonIgnore]
     public override string TypeName => "keys";
 }
 
@@ -44,6 +45,7 @@ public sealed class WindowAction : ActionSpec
 {
     public WindowOperation Op { get; set; }
 
+    [JsonIgnore]
     public override string TypeName => "window";
 }
 
@@ -58,6 +60,7 @@ public sealed class RunAction : ActionSpec
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? WorkingDirectory { get; set; }
 
+    [JsonIgnore]
     public override string TypeName => "run";
 }
 
@@ -65,6 +68,7 @@ public sealed class TextAction : ActionSpec
 {
     public string Text { get; set; } = "";
 
+    [JsonIgnore]
     public override string TypeName => "text";
 }
 
@@ -88,6 +92,7 @@ public sealed class ScrollAction : ActionSpec
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<Input.BypassModifier>? Modifiers { get; set; }
 
+    [JsonIgnore]
     public override string TypeName => "scroll";
 }
 
@@ -109,6 +114,7 @@ public sealed class ClickAction : ActionSpec
 
     public bool Double { get; set; }
 
+    [JsonIgnore]
     public override string TypeName => "click";
 }
 
@@ -128,6 +134,7 @@ public sealed class MediaAction : ActionSpec
 {
     public MediaKey Key { get; set; }
 
+    [JsonIgnore]
     public override string TypeName => "media";
 }
 
@@ -135,6 +142,7 @@ public sealed class DelayAction : ActionSpec
 {
     public int Ms { get; set; } = 100;
 
+    [JsonIgnore]
     public override string TypeName => "delay";
 }
 
@@ -160,5 +168,6 @@ public sealed class CommandAction : ActionSpec
 
     public bool Hidden { get; set; } = true;
 
+    [JsonIgnore]
     public override string TypeName => "command";
 }

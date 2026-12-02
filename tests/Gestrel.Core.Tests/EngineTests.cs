@@ -197,6 +197,7 @@ public class EngineTests
     public void Right_plus_left_rocker_dispatches_bound_action_without_drawing()
     {
         var cfg = DefaultConfig.Create();
+        cfg.Global.Gestures.Clear();
         cfg.Global.Gestures.Add(new GestureBinding
         {
             Gesture = BuiltInGestures.RockerLeftName,
@@ -223,6 +224,7 @@ public class EngineTests
     public void Per_app_wheel_and_button_rockers_compute_scoped_masks_and_dispatch()
     {
         var cfg = DefaultConfig.Create();
+        cfg.Global.Gestures.Clear();
         cfg.Apps.Clear();
         cfg.Apps.Add(new AppRule
         {

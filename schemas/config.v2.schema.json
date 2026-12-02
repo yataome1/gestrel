@@ -139,6 +139,7 @@
       "required": ["gesture", "actions"],
       "properties": {
         "gesture": { "type": "string" },
+        "description": { "type": "string", "description": "Optional user-defined description shown in the binding list." },
         "actions": { "type": "array", "items": { "$ref": "#/$defs/action" } }
       },
       "additionalProperties": false

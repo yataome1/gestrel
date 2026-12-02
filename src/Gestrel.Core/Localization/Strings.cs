@@ -431,6 +431,29 @@ internal static class Strings
         ["Scheme.blue"] = "Blue Crystal",
         ["Scheme.teal"] = "Teal Jade",
         ["Scheme.terra"] = "Warm Terracotta",
+
+        // Default configuration gesture descriptions
+        ["DefDesc.ScrollTop"] = "Scroll to top",
+        ["DefDesc.PageUp"] = "Page up",
+        ["DefDesc.PageDown"] = "Page down",
+        ["DefDesc.Back"] = "Back",
+        ["DefDesc.Forward"] = "Forward",
+        ["DefDesc.ToggleMaximize"] = "Maximize / restore window",
+        ["DefDesc.ScrollBottom"] = "Scroll to bottom",
+        ["DefDesc.Refresh"] = "Refresh",
+        ["DefDesc.CloseWindow"] = "Close window",
+        ["DefDesc.Minimize"] = "Minimize window",
+        ["DefDesc.ToggleTopmost"] = "Toggle always on top",
+        ["DefDesc.VolumeUp"] = "Volume up",
+        ["DefDesc.VolumeDown"] = "Volume down",
+        ["DefDesc.UpFolder"] = "Up one folder",
+        ["DefDesc.CloseTab"] = "Close current tab",
+        ["DefDesc.ScrollLeft3"] = "Scroll left 3 columns",
+        ["DefDesc.ScrollRight3"] = "Scroll right 3 columns",
+        ["DefDesc.NextTab"] = "Next tab",
+        ["DefDesc.PrevTab"] = "Previous tab",
+        ["DefDesc.NewTab"] = "New tab",
+        ["DefDesc.ReopenTab"] = "Reopen closed tab",
     };
 
     public static readonly Dictionary<string, string> ZhCn = new()
@@ -862,5 +885,28 @@ internal static class Strings
         ["Scheme.blue"] = "蓝晶冰",
         ["Scheme.teal"] = "青玉温",
         ["Scheme.terra"] = "赤陶暖",
+
+        // Default configuration gesture descriptions
+        ["DefDesc.ScrollTop"] = "回到顶部",
+        ["DefDesc.PageUp"] = "向上翻页",
+        ["DefDesc.PageDown"] = "向下翻页",
+        ["DefDesc.Back"] = "左移 / 后退",
+        ["DefDesc.Forward"] = "右移 / 前进",
+        ["DefDesc.ToggleMaximize"] = "窗口最大化 / 还原",
+        ["DefDesc.ScrollBottom"] = "去到底部",
+        ["DefDesc.Refresh"] = "刷新",
+        ["DefDesc.CloseWindow"] = "关闭窗口",
+        ["DefDesc.Minimize"] = "窗口最小化",
+        ["DefDesc.ToggleTopmost"] = "窗口置顶 / 取消置顶",
+        ["DefDesc.VolumeUp"] = "音量增大",
+        ["DefDesc.VolumeDown"] = "音量减小",
+        ["DefDesc.UpFolder"] = "向上 / 回上级目录",
+        ["DefDesc.CloseTab"] = "关闭当前标签页",
+        ["DefDesc.ScrollLeft3"] = "左滚 3 列",
+        ["DefDesc.ScrollRight3"] = "右滚 3 列",
+        ["DefDesc.NextTab"] = "向右切换标签页",
+        ["DefDesc.PrevTab"] = "向左切换标签页",
+        ["DefDesc.NewTab"] = "新建标签页",
+        ["DefDesc.ReopenTab"] = "打开上次关闭的页面",
     };
 }
