@@ -30,7 +30,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - New icon set (design 02, origami kestrel): application, configuration-file, and three tray states.
 - Settings UI uses software rendering, compact workstation GC (`System.GC.ConserveMemory`), and frozen drawing resources to reduce memory footprint.
 - CI skips CodeQL analysis on private repositories and updates GitHub Actions versions.
-- Project documents follow the same layout as the maintainer's other projects: `README.md` is now Simplified Chinese with English in `README.en.md` (replacing `README.zh-CN.md`); `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and the PR template are in Simplified Chinese; contributions require a DCO `Signed-off-by`; new `AGENTS.md` (with `CLAUDE.md` pointing to it) collects the rules for human and AI contributors.
+- Project documents follow the same layout as the maintainer's other projects: `README.md` is now Simplified Chinese with English in `README.en.md` (replacing `README.zh-CN.md`) and is written for users — highlights, a getting-started guide and an FAQ, with StrokeIt credited only as the inspiration; `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and the PR template are in Simplified Chinese; contributions require a DCO `Signed-off-by`; new `AGENTS.md` (with `CLAUDE.md` pointing to it) collects the rules for human and AI contributors.
 - The user guide (`docs/user-guide/`) and `PRIVACY.md` are rewritten for the current feature set: Learning mode practice, button chords, the four-tab Settings, portable mode and StrokeIt import; references to the removed hotkeys, diagnostics export and configuration backups are gone.
 
 ### Removed

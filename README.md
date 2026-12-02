@@ -2,7 +2,7 @@
 
 <h1 align="center">Gestrel</h1>
 
-<p align="center">轻量、纯粹的鼠标手势工具 · Windows 11 x64 / ARM64</p>
+<p align="center">轻量、纯粹的鼠标手势工具 · Windows 11</p>
 
 <p align="center">
   <a href="https://github.com/yataome1/gestrel/actions/workflows/ci.yml"><img src="https://github.com/yataome1/gestrel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -11,131 +11,116 @@
 
 <p align="center">简体中文 | <a href="README.en.md">English</a></p>
 
-按住右键在屏幕任意位置画一笔，Gestrel 就对光标下的窗口执行对应的动作：关闭、最小化、后退、刷新、切换标签页、调节音量……单击右键时菜单照常弹出。
+Gestrel 是一款全新设计的 Windows 11 鼠标手势工具。按住右键在屏幕上随手画一笔，就能关闭窗口、切换标签页、后退前进、调节音量……不用移动到按钮上，也不用记快捷键。
 
-## 特性
+## 特点
 
-- **开箱即用**：49 个内置手势，包括 43 个单笔手势（方向、折线、往返、圆圈、字母 `A`–`Z` 等）和 6 个右键组合手势（右键 + 左键 / 中键 / 侧键 / 滚轮），无需训练；浏览器、资源管理器、Excel、VS Code 有预设的专用动作
-- **学习模式**：演示每个手势的画法并照着临摹练习；在屏幕任意位置画一笔，显示最接近的手势和相似度；连续画 3 次即可新建手势，和已有手势太像时会提示冲突
-- **按程序配置**：程序组可以有自己的手势绑定，并选择是否同时使用全局手势；「禁用的程序」支持靶心拖拽抓取窗口，按进程名、窗口类或标题匹配，支持通配符（`*`、`?`、`[abc]`）
-- **丰富的动作**：按键组合（含鼠标按键、横竖滚轮和滚动次数）、窗口操作（最大化、最小化、关闭、移到下一个显示器）、媒体键、动作序列，以及带上下文环境变量的外部命令
-- **小巧**：常驻的 `Gestrel.exe` 是几 MB 的 Native AOT 单文件，只安装鼠标低级钩子，不需要 .NET 运行时；设置界面单独运行，关闭后不占内存
-- **稳健**：钩子回调零分配、不阻塞，钩子被系统移除后自动重装；按住 `Ctrl`（可改为 `Alt` / `Shift`）临时放行手势；全屏程序自动禁用；任何异常都不会让鼠标或键盘卡住
-- **完全离线**：不联网、无遥测、无账号；轨迹只在你保存为样本时写入配置，并且只保存归一化后的形状
-- **适配 Windows 11**：混合 DPI 多显示器、x64 与 ARM64；浅色 / 深色 / 跟随系统，三套界面主题，托盘图标同步变色；简体中文与英文界面
-- **配置可读**：带版本号的 JSON 配置并附 Schema，修改实时保存、热加载，可撤销；可导入 StrokeIt 的 `.cfg` 配置；便携版把配置放在程序目录
+- **装好就能用**：内置 49 个手势，常用操作已经配好，不需要先训练或设置。
+- **不打扰日常操作**：单击右键，菜单照常弹出；按住右键静止半秒再拖动，仍是程序原本的右键拖拽；按住 `Ctrl` 可以临时绕过手势；玩全屏游戏、看全屏视频时自动暂停。
+- **同一个手势，在不同程序里做对的事**：同样画“↓→”，在浏览器里关闭标签页，在其他程序里关闭窗口。浏览器、资源管理器、Excel、VS Code 已有预设，其他程序也可以按自己的习惯设置。
+- **一笔完成多步操作**：一个手势可以按顺序执行多个动作，例如按键组合、窗口操作、调节音量、滚动、点击、打开程序或网址、输入文字。
+- **组合手势，连续操作更顺手**：按住右键再点一下左键、中键、侧键，或拨动滚轮，不用画形状就能立即触发；一直按住右键还能连续触发，适合翻页、横向滚动表格。
+- **学习模式**：动画演示每个手势怎么画，照着练习；把一个形状画三遍，就能创建属于自己的手势，和已有手势太像时会提醒你。
+- **想停就停**：单击托盘图标即可暂停或恢复；不想用手势的程序加入“禁用”列表，把靶心图标拖到窗口上就能选中它。
+- **轻巧安静**：安装包只有几 MB，后台运行占用很少；设置窗口关闭后不占用内存。
+- **完全离线**：不联网、无遥测、不需要账号。你画的轨迹只有在你主动保存为手势时才会写入本机配置。
+- **为 Windows 11 而设计**：多显示器、不同缩放比例下轨迹都紧跟光标；支持 x64 与 ARM64 电脑；跟随系统浅色 / 深色模式，三套主题配色可选；简体中文与英文界面。
+- **修改即生效**：设置自动保存，随时可以撤销；配置可一键导出、导入，换电脑也能马上用回熟悉的手势；免安装版连同配置整个文件夹都能带走。
 
-## 安装
+## 上手指南
 
-从 [Releases](https://github.com/yataome1/gestrel/releases) 下载：
+### 1. 安装
 
-- `Gestrel-x.y.z-win-x64-setup.exe` —— 安装版（按用户安装，不需要管理员权限，可选开机自启）
-- `Gestrel-x.y.z-win-x64-portable.zip` —— 免安装版，解压即用，配置保存在程序目录
-- `Gestrel-x.y.z-win-arm64-setup.exe` / `Gestrel-x.y.z-win-arm64-portable.zip` —— ARM64 设备（如 Copilot+ PC）使用
+从 [Releases](https://github.com/yataome1/gestrel/releases) 下载适合你电脑的文件：
 
-系统要求：
+| 文件 | 说明 |
+|---|---|
+| `Gestrel-x.y.z-win-x64-setup.exe` | 安装版，适合大多数电脑。不需要管理员权限，可选开机自动启动 |
+| `Gestrel-x.y.z-win-x64-portable.zip` | 免安装版，解压后运行 `Gestrel.exe`，配置保存在同一个文件夹 |
+| `Gestrel-x.y.z-win-arm64-setup.exe` / `-portable.zip` | ARM 处理器的电脑（如部分 Surface、Copilot+ PC）使用 |
 
-- Windows 11 22H2 及以上，x64 或 ARM64；不支持 Windows 10 和 32 位系统
-- 手势功能不依赖任何运行时。设置界面需要 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)（约 55 MB，各程序共用）；没有时安装版会在结束时提示下载
+系统要求：Windows 11 22H2 及以上。设置界面需要 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)（约 55 MB，各程序共用），没有时安装版会在结束时提示下载；手势本身不需要它。
 
-> 安装包未做代码签名，首次运行时 Windows SmartScreen 可能提示“Windows 已保护你的电脑”，点“更多信息”，再选择“仍要运行”即可。
+> 安装包暂未做代码签名，首次运行时 Windows 可能提示“Windows 已保护你的电脑”，点“更多信息”，再点“仍要运行”即可。想确认下载的文件完好，见下文 [核对下载的文件](#核对下载的文件)。
 
-### 核对下载的文件
+### 2. 画第一个手势
 
-安装文件没有代码签名。第一次放行之前，可以先核对下载的文件：
+1. 启动后，任务栏右下角会出现折纸红隼图标，表示 Gestrel 正在运行。
+2. 打开任意一个窗口，在上面**按住右键**，先向下、再向右画一个“L”形，然后松开。
+3. 窗口被关闭了。在浏览器里试一次：同样的手势只会关闭当前标签页。
 
-- **校验和**：每种架构有一个 `SHA256SUMS-win-<架构>.txt`。把它和安装文件下载到同一个文件夹，然后在 PowerShell 中执行：
+画的时候屏幕上会出现一条轨迹，旁边的小提示会告诉你识别成了哪个手势、松开后会做什么。
 
-  ```powershell
-  Select-String (Get-FileHash .\Gestrel-x.y.z-win-x64-setup.exe).Hash .\SHA256SUMS-win-x64.txt
-  ```
+### 3. 常用手势
 
-  输出对应的文件名即一致，没有输出则不一致。
-- **构建证明**：确认文件由本仓库的发布流程从公开的提交构建。仓库公开后提供：安装 [GitHub CLI](https://cli.github.com/) 后执行 `gh attestation verify <文件名> --repo yataome1/gestrel`。
-
-校验和能发现下载损坏或途中被替换，构建证明能确认文件确实出自本仓库。两者都不能代替代码签名，第一次运行仍需按上面的步骤放行。
-
-## 默认手势
-
-按住右键画出下列形状后松开。在设置的「程序与动作」中可以修改、增加或按程序覆盖。
-
-| 手势 | 全局动作 | 浏览器中 |
+| 手势 | 所有程序 | 浏览器中 |
 |---|---|---|
 | ← / → | 后退 / 前进 | 同左 |
 | ↑ / ↓ | 最大化或还原 / 最小化 | 同左 |
 | ↓→ | 关闭窗口 | 关闭标签页 |
-| ↑↓ | 刷新（`F5`） | 同左 |
+| ↑↓ | 刷新 | 同左 |
 | →↓ | 移到下一个显示器 | 同左 |
-| ↑← / ↓← | 到开头（`Home`）/ 到结尾（`End`） | 上一个标签页 / 到结尾 |
+| ↑← / ↓← | 回到开头 / 跳到结尾 | 上一个标签页 / 跳到结尾 |
 | ↑→ | — | 下一个标签页 |
-| ←↑ / →↑ | — | 重新打开关闭的标签页 / 新建标签页 |
-| 顺时针圈 / 逆时针圈 | 音量 + / − | 同左 |
+| ←↑ / →↑ | — | 恢复刚关闭的标签页 / 新建标签页 |
+| 顺时针画圈 / 逆时针画圈 | 音量调大 / 调小 | 同左 |
 
-常用操作：
+箭头按画的先后顺序书写，例如“↓→”是先向下再向右。
 
-| 操作 | 方法 |
+### 4. 几个小技巧
+
+| 想做的事 | 方法 |
 |---|---|
-| 放弃正在画的手势 | `Esc`，或按一下左键 |
-| 临时放行（照常右键拖动） | 按住 `Ctrl` 再按右键；可在设置中改为 `Alt` / `Shift` |
-| 程序自己的右键拖拽 | 按住右键静止约半秒再拖动 |
-| 暂停 / 恢复 | 单击托盘图标 |
-| 学习模式、设置、配置文件夹 | 右键单击托盘图标 |
+| 画到一半不想要了 | 按 `Esc`，或按一下左键 |
+| 这一次正常右键拖动 | 按住 `Ctrl` 再按右键（可在设置中改为 `Alt` 或 `Shift`） |
+| 使用程序自己的右键拖拽 | 按住右键静止约半秒，再拖动 |
+| 暂停 / 恢复手势 | 单击托盘图标 |
+| 打开设置、学习模式 | 右键单击托盘图标 |
 
-更多说明见 [使用说明](docs/user-guide/README.zh-CN.md) 和 [配置参考](docs/config-reference.md)。
+### 5. 按自己的习惯设置
 
-## 已知限制
+- **换一个动作**：设置 →「程序与动作」，双击一个手势，改成你想要的动作；可以录制任意快捷键，也可以组合多个步骤。
+- **为某个程序单独设置**：在「程序与动作」中点“添加程序”，把靶心图标拖到那个程序的窗口上，再给它添加专用的手势。
+- **在某个程序里不用手势**：把它加入「禁用的程序」。
+- **创建自己的手势**：右键单击托盘图标打开“学习模式”，把新形状画三遍并取个名字，再到「程序与动作」中给它安排动作。
+- **练习不熟的手势**：在学习模式中点手势旁的播放按钮，看着演示照着画，马上就知道画得对不对。
 
-- 未提权运行时，手势在管理员权限的窗口（如任务管理器）中无效，这是 Windows 的限制。需要时在设置中开启“以管理员身份运行”。
-- 读取原始输入的游戏不受支持；全屏程序默认自动禁用手势。
-- StrokeIt 配置导入会跳过 Gestrel 没有对应项的手势和插件动作，导入前会列出跳过的条目和其中的外部程序。
+所有修改立即生效，不需要保存或重启。更完整的说明见 [使用说明](docs/user-guide/README.zh-CN.md)。
 
-## 从源码构建
+## 核对下载的文件
 
-需要 Windows 11、.NET 10 SDK（版本固定在 `global.json`）；发布 Native AOT 版本还需要 Visual Studio 2022 生成工具（“使用 C++ 的桌面开发”）。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+安装包没有代码签名。第一次放行之前，可以先确认下载的文件没有损坏或被替换：每种架构都附带一个 `SHA256SUMS-win-<架构>.txt`，把它和安装文件下载到同一个文件夹，在 PowerShell 中执行：
 
 ```powershell
-dotnet build                                          # 构建（警告即错误）
-dotnet test                                           # 单元测试；集成测试需设置 GESTREL_INTEGRATION=1
-dotnet run --project src/Gestrel.Daemon -- --dev      # 开发运行，使用独立的配置目录
-dotnet publish src/Gestrel.Daemon -c Release -r win-x64 -p:GestrelAot=true -o out/app   # Native AOT 常驻进程
-dotnet publish src/Gestrel.Settings -c Release -r win-x64 --self-contained false -o out/app  # 设置界面
+Select-String (Get-FileHash .\Gestrel-x.y.z-win-x64-setup.exe).Hash .\SHA256SUMS-win-x64.txt
 ```
 
-安装包由 [packaging/installer/gestrel.iss](packaging/installer/gestrel.iss)（Inno Setup 6）生成；推送 `vX.Y.Z` 标签后，CI 自动构建 x64 与 ARM64 的安装包、免安装版和校验和，并创建 Release 草稿。
+输出对应的文件名表示文件完好，没有输出则说明文件与发布时不一致，请重新下载。
 
-## 项目结构
+## 常见问题
 
-```
-├── .github/                    CI、发布与 CodeQL 工作流，Issue / PR 模板
-├── assets/                     程序图标、配置文件图标、托盘图标预览与图标候选方案
-├── docs/                       架构、配置参考、设计系统、需求矩阵、ADR、使用说明、验收指南
-├── packaging/                  Inno Setup 安装脚本，winget 与 scoop 清单
-├── schemas/                    config.json 的 JSON Schema
-├── specs/                      SDD：宪章（000）与每个特性的 spec / plan / tasks
-├── src/
-│   ├── Gestrel.Core/           与平台无关的核心：输入状态机、识别器、规则、配置、本地化
-│   ├── Gestrel.Platform.Windows/  Win32 接口：低级钩子、按键注入、窗口操作、轨迹层、托盘
-│   ├── Gestrel.Actions/        动作执行：按键、窗口、媒体、外部命令
-│   ├── Gestrel.Daemon/         常驻进程 Gestrel.exe（Native AOT）
-│   └── Gestrel.Settings/       设置界面 Gestrel.Settings.exe（WPF）
-├── tests/                      单元、集成、设置界面测试，手势语料与事件回放数据
-├── tools/                      gestrel-replay（回放、语料评估、需求追溯）、离线 xUnit 替身、图标脚本
-├── AGENTS.md                   全局开发约束（人类与 AI 助手通用）
-└── CONTRIBUTING.md             贡献指南
-```
+**在任务管理器等窗口里手势没反应？**
+这些窗口以管理员权限运行，Windows 不允许普通程序操作它们。需要的话，在设置 →「常规」中开启“以管理员身份运行”。
 
-## 开发方式
+**玩游戏时会误触发吗？**
+默认在全屏程序中自动暂停，右键完全交给游戏。窗口化运行的游戏可以加入「禁用的程序」。
 
-本项目采用 **规格驱动开发（Spec-Driven Development）**：每个特性先写规格（[示例](specs/001-input-capture/spec.md)），再写技术计划与任务清单，最后实现并按验收场景验证。每条需求都有自动化测试或手工验收记录，CI 用 `gestrel-replay trace` 检查需求与测试的对应关系（[需求矩阵](docs/requirements-matrix.md)）。所有约束见 [项目宪章](specs/000-constitution.md) 与 [AGENTS.md](AGENTS.md)。
+**某个手势总是识别不准？**
+到学习模式里看看它被识别成了什么，照着演示多练几次；也可以换成你更顺手的形状。
+
+**怎么卸载？**
+在 Windows「设置 → 应用」中卸载即可，开机自启项会一并清除。你的配置会保留，重新安装后可以继续使用。
+
+## 参与开发
+
+欢迎通过 [Issues](https://github.com/yataome1/gestrel/issues) 反馈问题和建议。从源码构建、项目结构和开发规范见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [AGENTS.md](AGENTS.md)。
 
 ## 致谢
 
-- 灵感来自 [StrokeIt](https://www.tcbmi.com/strokeit/)。Gestrel 是独立的开源项目，与 StrokeIt 及其作者无关，不包含其任何代码。
-- 识别算法参考了公开发表的 $1 Unistroke Recognizer（Wobbrock、Wilson、Li，UIST 2007）与 Protractor（Li，CHI 2010），为独立实现。
-- [.NET](https://dotnet.microsoft.com/)（MIT）
-- [Inno Setup](https://jrsoftware.org/isinfo.php)（Inno Setup License），简体中文安装界面翻译由 Zhenghan Yang 维护
+- 灵感来自 [StrokeIt](https://www.tcbmi.com/strokeit/)。Gestrel 是独立设计、实现的开源项目，与 StrokeIt 及其作者无关。
+- 基于 [.NET](https://dotnet.microsoft.com/) 开发，安装包由 [Inno Setup](https://jrsoftware.org/isinfo.php) 制作。
 
-完整的第三方声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)，隐私说明见 [PRIVACY.md](PRIVACY.md)。
+第三方声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)，隐私说明见 [PRIVACY.md](PRIVACY.md)。
 
 ## 许可证
 

@@ -2,7 +2,7 @@
 
 <h1 align="center">Gestrel</h1>
 
-<p align="center">Lightweight, pure mouse gestures · Windows 11 x64 / ARM64</p>
+<p align="center">Lightweight, pure mouse gestures · Windows 11</p>
 
 <p align="center">
   <a href="https://github.com/yataome1/gestrel/actions/workflows/ci.yml"><img src="https://github.com/yataome1/gestrel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -11,133 +11,118 @@
 
 <p align="center"><a href="README.md">简体中文</a> | English</p>
 
-> The user interface is available in English and Simplified Chinese. Project documents (CONTRIBUTING, AGENTS, SECURITY, specs) are in Simplified Chinese.
+Gestrel is a mouse gesture tool designed from the ground up for Windows 11. Hold the right button and draw a quick stroke anywhere on screen to close a window, switch tabs, go back or forward, change the volume… no hunting for buttons, no shortcuts to remember.
 
-Hold the right mouse button, draw a stroke anywhere on screen, and Gestrel runs an action on the window under the cursor: close, minimize, go back, refresh, switch tabs, change the volume… A plain right click still opens the context menu as usual.
+> The app is available in English and Simplified Chinese. Contributor documents (CONTRIBUTING, AGENTS, SECURITY) are in Simplified Chinese.
 
-## Features
+## Highlights
 
-- **Ready to use**: 49 built-in gestures, no training needed — 43 single strokes (directions, bends, back-and-forth, circles, letters `A`–`Z` and more) and 6 right-button chords (right + left / middle / side button / wheel); browsers, File Explorer, Excel and VS Code come with preset program-specific actions
-- **Learning mode**: watch how each gesture is drawn and trace it to practice; draw anywhere on screen to see the closest gestures with their similarity; draw a shape 3 times to create a new gesture, with a warning when it is too close to an existing one
-- **Per-program setup**: program groups have their own bindings and can also use the global ones; the Disabled programs list matches by process, window class or title, with wildcards (`*`, `?`, `[abc]`) and a drag-and-drop crosshair finder
-- **Rich actions**: key combinations (including mouse buttons, vertical and horizontal wheel, and repeat counts), window operations (maximize, minimize, close, move to the next monitor), media keys, action sequences, and external commands with context in environment variables
-- **Small**: the resident `Gestrel.exe` is a Native AOT single file of a few MB that installs only a low-level mouse hook and needs no .NET runtime; the Settings app runs separately and uses no memory once closed
-- **Robust**: the hook callback never allocates or blocks, and the hook reinstalls itself if Windows removes it; hold `Ctrl` (or `Alt` / `Shift`) to let a right-drag through; full-screen programs are excluded automatically; no failure can leave the mouse or keyboard stuck
-- **Fully offline**: no network access, no telemetry, no account; a stroke is written to the config only when you save it as a sample, and only as a normalized shape
-- **Made for Windows 11**: mixed-DPI multi-monitor setups, x64 and ARM64; light / dark / follow system, three color themes with a matching tray icon; English and Simplified Chinese
-- **Readable config**: versioned JSON with a schema, saved and hot-reloaded as you change it, with undo; import StrokeIt `.cfg` files; the portable version keeps its config next to the program
+- **Works out of the box**: 49 built-in gestures, with the everyday actions already set up. No training or setup needed.
+- **Stays out of your way**: a plain right click still opens the context menu; hold the right button still for half a second and you get the program's own right-drag; hold `Ctrl` to skip gestures for a moment; gestures pause automatically in full-screen games and videos.
+- **One gesture, the right action in every program**: the same "↓→" closes a tab in your browser and a window elsewhere. Browsers, File Explorer, Excel and VS Code come with presets, and you can tailor any other program to your habits.
+- **Several steps in one stroke**: a gesture can run a sequence of actions — key combinations, window commands, volume, scrolling, clicks, opening a program or website, typing text.
+- **Button chords for repeated actions**: hold the right button and click the left, middle or a side button, or turn the wheel, to act instantly without drawing. Keep holding to repeat — great for paging or scrolling a spreadsheet sideways.
+- **Learning mode**: an animation shows how each gesture is drawn so you can practice it; draw a shape three times to create your own gesture, and you'll be warned if it's too close to an existing one.
+- **Pause whenever you like**: click the tray icon to pause or resume; add programs where you never want gestures to the Disabled list by dragging a crosshair onto their window.
+- **Light and quiet**: a download of just a few MB that uses very little while running in the background; the Settings window uses no memory once closed.
+- **Fully offline**: no network, no telemetry, no account. Your strokes are written to your PC only when you save one as a gesture.
+- **Made for Windows 11**: the trail stays right under the cursor across multiple monitors with different scaling; runs on x64 and ARM64 PCs; follows light / dark mode with three color themes; English and Simplified Chinese.
+- **Changes apply instantly**: settings save themselves and can be undone; export and import your configuration in one click to bring your gestures to a new PC; the portable version carries its configuration in its own folder.
 
-## Installation
+## Getting started
 
-Download from [Releases](https://github.com/yataome1/gestrel/releases):
+### 1. Install
 
-- `Gestrel-x.y.z-win-x64-setup.exe` — installer (per-user, no administrator rights needed, optional autostart)
-- `Gestrel-x.y.z-win-x64-portable.zip` — portable; unzip and run, the config is stored in the program folder
-- `Gestrel-x.y.z-win-arm64-setup.exe` / `Gestrel-x.y.z-win-arm64-portable.zip` — for ARM64 devices such as Copilot+ PCs
+Download the file for your PC from [Releases](https://github.com/yataome1/gestrel/releases):
 
-System requirements:
+| File | Use |
+|---|---|
+| `Gestrel-x.y.z-win-x64-setup.exe` | Installer for most PCs. No administrator rights needed; optional start with Windows |
+| `Gestrel-x.y.z-win-x64-portable.zip` | Portable: unzip and run `Gestrel.exe`; settings are kept in the same folder |
+| `Gestrel-x.y.z-win-arm64-setup.exe` / `-portable.zip` | For PCs with ARM processors, such as some Surface devices and Copilot+ PCs |
 
-- Windows 11 22H2 or later, x64 or ARM64; Windows 10 and 32-bit systems are not supported
-- Gestures need no runtime. The Settings app needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (about 55 MB, shared by all apps); the installer offers to download it if it is missing
+Requirements: Windows 11 22H2 or later. The Settings window needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (about 55 MB, shared by all apps); the installer offers to download it if it's missing. Gestures themselves don't need it.
 
-> The installer is not code-signed. On first run Windows SmartScreen may say "Windows protected your PC"; click "More info", then "Run anyway".
+> The installer isn't code-signed yet, so on first run Windows may say "Windows protected your PC". Click "More info", then "Run anyway". To make sure the download is intact, see [Verifying downloads](#verifying-downloads) below.
 
-### Verifying downloads
+### 2. Draw your first gesture
 
-The installers are not code-signed. Before allowing one to run for the first time, you can verify the download:
+1. Once Gestrel is running, an origami kestrel appears in the notification area at the bottom right of the taskbar.
+2. Over any window, **hold the right button**, draw down and then right (an "L"), and release.
+3. The window closes. Try it in your browser: the same gesture closes just the current tab.
 
-- **Checksum**: each architecture has a `SHA256SUMS-win-<arch>.txt`. Download it into the same folder as the file, then run in PowerShell:
+While you draw, a trail follows the cursor and a small hint shows which gesture was recognized and what will happen when you release.
 
-  ```powershell
-  Select-String (Get-FileHash .\Gestrel-x.y.z-win-x64-setup.exe).Hash .\SHA256SUMS-win-x64.txt
-  ```
+### 3. Common gestures
 
-  It prints the matching file name if the file is intact, and nothing if it is not.
-- **Build provenance**: confirms the file was built by this repository's release workflow from a public commit. Available once the repository is public: with the [GitHub CLI](https://cli.github.com/) installed, run `gh attestation verify <file> --repo yataome1/gestrel`.
-
-A checksum catches a corrupted or swapped download; build provenance confirms the file really came from this repository. Neither replaces code signing, so the first run still needs the steps above.
-
-## Default gestures
-
-Hold the right button, draw one of these shapes and release. Change, add or override them per program under Settings → Programs & actions.
-
-| Gesture | Global action | In browsers |
+| Gesture | All programs | In browsers |
 |---|---|---|
 | ← / → | Back / forward | Same |
 | ↑ / ↓ | Maximize or restore / minimize | Same |
 | ↓→ | Close window | Close tab |
-| ↑↓ | Refresh (`F5`) | Same |
+| ↑↓ | Refresh | Same |
 | →↓ | Move to the next monitor | Same |
-| ↑← / ↓← | Go to start (`Home`) / end (`End`) | Previous tab / go to end |
+| ↑← / ↓← | Go to start / go to end | Previous tab / go to end |
 | ↑→ | — | Next tab |
 | ←↑ / →↑ | — | Reopen closed tab / new tab |
 | Circle clockwise / counter-clockwise | Volume up / down | Same |
 
-Everyday use:
+Arrows follow the drawing order: "↓→" means down first, then right.
+
+### 4. Handy tips
 
 | To | Do this |
 |---|---|
-| Cancel a stroke | `Esc`, or click the left button |
-| Let one right-drag through | Hold `Ctrl` and press the right button; switch to `Alt` / `Shift` in Settings |
+| Abandon a stroke | Press `Esc`, or click the left button |
+| Right-drag normally just this once | Hold `Ctrl` and press the right button (or `Alt` / `Shift`, set in Settings) |
 | Use a program's own right-drag | Hold the right button still for about half a second, then drag |
-| Pause / resume | Click the tray icon |
-| Learning mode, Settings, config folder | Right-click the tray icon |
+| Pause / resume gestures | Click the tray icon |
+| Open Settings or Learning mode | Right-click the tray icon |
 
-See the [user guide](docs/user-guide/README.md) and the [configuration reference](docs/config-reference.md).
+### 5. Make it yours
 
-## Known limitations
+- **Change an action**: Settings → Programs & actions, double-click a gesture and pick the action you want; record any shortcut or chain several steps.
+- **Set up a program separately**: under Programs & actions click Add program, drag the crosshair onto that program's window, then add gestures just for it.
+- **No gestures in a program**: add it to Disabled programs.
+- **Create your own gesture**: right-click the tray icon, open Learning mode, draw the new shape three times and name it, then give it an action under Programs & actions.
+- **Practice a gesture**: in Learning mode, click the play button next to a gesture, watch the demo and trace it — you'll see right away whether you got it.
 
-- Windows blocks input into administrator windows (such as Task Manager) from programs that are not elevated. Turn on "Run as administrator" in Settings if you need gestures there.
-- Games that read raw input are not supported; gestures are disabled in full-screen programs by default.
-- StrokeIt import skips gestures and plug-in actions that have no Gestrel equivalent, and lists them, along with any external programs, before importing.
+Every change applies immediately; there's nothing to save or restart. See the [user guide](docs/user-guide/README.md) for everything else.
 
-## Building from source
+## Verifying downloads
 
-Requires Windows 11 and the .NET 10 SDK (pinned in `global.json`); publishing the Native AOT build also needs the Visual Studio 2022 Build Tools ("Desktop development with C++"). See [CONTRIBUTING.md](CONTRIBUTING.md) (in Chinese).
+The installers aren't code-signed. Before allowing one to run for the first time, you can check that the download isn't damaged or swapped: each architecture comes with a `SHA256SUMS-win-<arch>.txt`. Download it into the same folder as the file and run in PowerShell:
 
 ```powershell
-dotnet build                                          # build (warnings are errors)
-dotnet test                                           # unit tests; integration tests need GESTREL_INTEGRATION=1
-dotnet run --project src/Gestrel.Daemon -- --dev      # run in development with a separate config folder
-dotnet publish src/Gestrel.Daemon -c Release -r win-x64 -p:GestrelAot=true -o out/app   # Native AOT daemon
-dotnet publish src/Gestrel.Settings -c Release -r win-x64 --self-contained false -o out/app  # Settings app
+Select-String (Get-FileHash .\Gestrel-x.y.z-win-x64-setup.exe).Hash .\SHA256SUMS-win-x64.txt
 ```
 
-The installer is built from [packaging/installer/gestrel.iss](packaging/installer/gestrel.iss) (Inno Setup 6). Pushing a `vX.Y.Z` tag makes CI build the x64 and ARM64 installers, portable zips and checksums, and create a draft release.
+If it prints the file name, the file is intact; if it prints nothing, the file differs from the release, so download it again.
 
-## Project structure
+## FAQ
 
-```
-├── .github/                    CI, release and CodeQL workflows, issue / PR templates
-├── assets/                     app icon, config-file icon, tray icon previews, icon concepts
-├── docs/                       architecture, config reference, design system, requirements matrix, ADRs, user guide, acceptance guides
-├── packaging/                  Inno Setup script, winget and scoop manifests
-├── schemas/                    JSON Schema for config.json
-├── specs/                      SDD: constitution (000) and spec / plan / tasks for each feature
-├── src/
-│   ├── Gestrel.Core/           platform-independent core: input state machine, recognizer, rules, config, localization
-│   ├── Gestrel.Platform.Windows/  Win32 layer: low-level hook, input injection, window operations, trail overlay, tray
-│   ├── Gestrel.Actions/        action execution: keys, windows, media, external commands
-│   ├── Gestrel.Daemon/         resident Gestrel.exe (Native AOT)
-│   └── Gestrel.Settings/       Gestrel.Settings.exe (WPF)
-├── tests/                      unit, integration and Settings tests, gesture corpus and event replays
-├── tools/                      gestrel-replay (replay, corpus evaluation, traceability), offline xUnit shim, icon scripts
-├── AGENTS.md                   development rules for everyone (humans and AI assistants)
-└── CONTRIBUTING.md             contribution guide
-```
+**Gestures don't work in Task Manager and similar windows.**
+Those windows run as administrator, and Windows doesn't let normal programs control them. If you need gestures there, turn on "Run as administrator" under Settings → General.
 
-## How it is developed
+**Will gestures get in the way of games?**
+Gestrel pauses automatically in full-screen programs, so the right button goes straight to the game. Add windowed games to Disabled programs.
 
-The project follows **Spec-Driven Development**: each feature starts with a spec ([example](specs/001-input-capture/spec.md)), followed by a technical plan and a task list, and is then implemented and verified against its acceptance scenarios. Every requirement has an automated test or a manual acceptance record, and CI checks the mapping with `gestrel-replay trace` ([requirements matrix](docs/requirements-matrix.md)). All rules are in the [project constitution](specs/000-constitution.md) and [AGENTS.md](AGENTS.md).
+**A gesture is often misrecognized.**
+Check what it's recognized as in Learning mode and practice with the demo, or switch to a shape that feels more natural to you.
+
+**How do I uninstall?**
+Uninstall it from Windows Settings → Apps; the start-with-Windows entry is removed too. Your configuration is kept, so it's still there if you reinstall.
+
+## Contributing
+
+Bug reports and suggestions are welcome in [Issues](https://github.com/yataome1/gestrel/issues). For building from source, the project layout and development rules, see [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) (in Chinese).
 
 ## Acknowledgements
 
-- Inspired by [StrokeIt](https://www.tcbmi.com/strokeit/). Gestrel is an independent open-source project, is not affiliated with StrokeIt or its author, and contains none of its code.
-- The recognizer follows the published $1 Unistroke Recognizer (Wobbrock, Wilson, Li, UIST 2007) and Protractor (Li, CHI 2010) approaches as an independent implementation.
-- [.NET](https://dotnet.microsoft.com/) (MIT)
-- [Inno Setup](https://jrsoftware.org/isinfo.php) (Inno Setup License); the Simplified Chinese setup translation is maintained by Zhenghan Yang
+- Inspired by [StrokeIt](https://www.tcbmi.com/strokeit/). Gestrel is an independently designed and built open-source project, not affiliated with StrokeIt or its author.
+- Built with [.NET](https://dotnet.microsoft.com/); the installer is made with [Inno Setup](https://jrsoftware.org/isinfo.php).
 
-See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for all third-party notices and [PRIVACY.md](PRIVACY.md) for privacy details.
+See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for third-party notices and [PRIVACY.md](PRIVACY.md) for privacy details.
 
 ## License
 
