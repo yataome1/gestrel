@@ -1,61 +1,127 @@
-# Gestrel
+<p align="center"><img src="assets/gestrel-256.png" width="96" alt="Gestrel"></p>
 
-[简体中文](README.zh-CN.md)
+<h1 align="center">Gestrel</h1>
 
-Lightweight, pure mouse gestures for Windows 11. Hold the right mouse button, draw a stroke anywhere on screen, and Gestrel runs an action on the window under the cursor.
+<p align="center">轻量、纯粹的鼠标手势工具 · Windows 11</p>
 
-Gestrel keeps what made StrokeIt great (a rich built-in gesture library, learn any shape anywhere on screen, per-program actions, drag-and-drop window finder, extensible actions) and rebuilds it for Windows 11: mixed-DPI multi-monitor, ARM64, readable JSON config, and an open specification with regression tests.
+<p align="center">
+  <a href="https://github.com/yataome1/gestrel/actions/workflows/ci.yml"><img src="https://github.com/yataome1/gestrel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
+</p>
 
-- **Small & pure**: the resident `Gestrel.exe` is a Native AOT single file of a few MB using only a mouse hook (no keyboard hook, no runtime required). The settings app uses the .NET 10 Desktop Runtime.
-- **Safe input handling**: zero-allocation hook path, self-healing hooks, and hold-key bypass (`Ctrl` by default) to pass drags straight through.
-- **Private**: no network access, no telemetry. Strokes are stored only as normalized samples you save.
+<p align="center">简体中文 | <a href="README.en.md">English</a></p>
 
-## Install
+Gestrel 是一款全新设计的 Windows 11 鼠标手势工具。按住右键在屏幕上随手画一笔，就能关闭窗口、切换标签页、后退前进、调节音量……不用移动到按钮上，也不用记快捷键。
 
-- Download `Gestrel-<version>-<arch>-setup.exe` or the portable zip from [Releases](../../releases), then check its SHA-256 and build provenance (`gh attestation verify <file> --repo <owner>/gestrel`).
-- After 1.0: `winget install Gestrel.Gestrel`, or `scoop install extras/gestrel`.
+## 特点
 
-## Quick start
+- **装好就能用**：内置 49 个手势，常用操作已经配好，不需要先训练或设置。
+- **不打扰日常操作**：单击右键，菜单照常弹出；按住右键静止半秒再拖动，仍是程序原本的右键拖拽；按住 `Ctrl` 可以临时绕过手势；玩全屏游戏、看全屏视频时自动暂停。
+- **同一个手势，在不同程序里做对的事**：同样画“↓→”，在浏览器里关闭标签页，在其他程序里关闭窗口。浏览器、资源管理器、Excel、VS Code 已有预设，其他程序也可以按自己的习惯设置。
+- **一笔完成多步操作**：一个手势可以按顺序执行多个动作，例如按键组合、窗口操作、调节音量、滚动、点击、打开程序或网址、输入文字。
+- **组合手势，连续操作更顺手**：按住右键再点一下左键、中键、侧键，或拨动滚轮，不用画形状就能立即触发；一直按住右键还能连续触发，适合翻页、横向滚动表格。
+- **学习模式**：动画演示每个手势怎么画，照着练习；把一个形状画三遍，就能创建属于自己的手势，和已有手势太像时会提醒你。
+- **想停就停**：单击托盘图标即可暂停或恢复；不想用手势的程序加入“禁用”列表，把靶心图标拖到窗口上就能选中它。
+- **轻巧安静**：安装包只有几 MB，后台运行占用很少；设置窗口关闭后不占用内存。
+- **完全离线**：不联网、无遥测、不需要账号。你画的轨迹只有在你主动保存为手势时才会写入本机配置。
+- **为 Windows 11 而设计**：多显示器、不同缩放比例下轨迹都紧跟光标；支持 x64 与 ARM64 电脑；跟随系统浅色 / 深色模式，三套主题配色可选；简体中文与英文界面。
+- **修改即生效**：设置自动保存，随时可以撤销；配置可一键导出、导入，换电脑也能马上用回熟悉的手势；免安装版连同配置整个文件夹都能带走。
 
-| Gesture | Action |
-| --- | --- |
-| ↓→ (`Down-Right`) | Close window (`Ctrl+W` in browsers) |
-| ← / → (`Left` / `Right`) | Back / forward |
-| ↑ / ↓ (`Up` / `Down`) | Maximize-restore / minimize |
-| ↑↓ (`Up-Down`) | Refresh |
-| ○ clockwise / counter-clockwise | Volume up / down |
+## 上手指南
 
-Press `Esc` while drawing to cancel, hold `Ctrl` (configurable to `Alt`/`Shift`) to temporarily bypass gestures, or click the tray icon to pause. Open **Learning mode** from Settings or the tray menu to draw anywhere on screen and reinforce existing gestures or teach new ones.
+### 1. 安装
 
-See the [user guide](docs/user-guide/README.md) and the [configuration reference](docs/config-reference.md).
+从 [Releases](https://github.com/yataome1/gestrel/releases) 下载适合你电脑的文件：
 
-## Coming from StrokeIt
+| 文件 | 说明 |
+|---|---|
+| `Gestrel-x.y.z-win-x64-setup.exe` | 安装版，适合大多数电脑。不需要管理员权限，可选开机自动启动 |
+| `Gestrel-x.y.z-win-x64-portable.zip` | 免安装版，解压后运行 `Gestrel.exe`，配置保存在同一个文件夹 |
+| `Gestrel-x.y.z-win-arm64-setup.exe` / `-portable.zip` | ARM 处理器的电脑（如部分 Surface、Copilot+ PC）使用 |
 
-| StrokeIt | Gestrel |
-| --- | --- |
-| Built-in gesture library | 43 curated, conflict-free built-in system gestures with direction arrows |
-| Learn any gesture | Global Learning Mode: draw anywhere on screen to reinforce or create gestures (with conflict warnings) |
-| Per-application actions & disable | Program groups + Disabled programs list with drag-and-drop Finder Tool and wildcard fuzzy match (`*`, `?`, `[abc]`) |
-| Action plug-ins | Option-driven built-in actions plus external commands with context in environment variables |
-| Binary config | Versioned JSON (`v2`) with schema, real-time auto-save, and hot reload |
-| StrokeIt config import | Not supported (the format isn't documented) |
+系统要求：Windows 11 22H2 及以上。设置界面需要 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)（约 55 MB，各程序共用），没有时安装版会在结束时提示下载；手势本身不需要它。
 
-## Known limitations
+> 安装包暂未做代码签名，首次运行时 Windows 可能提示“Windows 已保护你的电脑”，点“更多信息”，再点“仍要运行”即可。想确认下载的文件完好，见下文 [核对下载的文件](#核对下载的文件)。
 
-- Windows blocks input into administrator windows from non-elevated programs. Enable "Start as administrator" in Settings if you need gestures there.
-- Games that read raw input aren't supported. Full-screen programs are excluded automatically.
-- Wheel and rocker gestures are planned for 1.x.
+### 2. 画第一个手势
 
-## Build
+1. 启动后，任务栏右下角会出现折纸红隼图标，表示 Gestrel 正在运行。
+2. 打开任意一个窗口，在上面**按住右键**，先向下、再向右画一个“L”形，然后松开。
+3. 窗口被关闭了。在浏览器里试一次：同样的手势只会关闭当前标签页。
 
-```bash
-dotnet build
-dotnet test
-dotnet run --project src/Gestrel.Daemon -- --dev
+画的时候屏幕上会出现一条轨迹，旁边的小提示会告诉你识别成了哪个手势、松开后会做什么。
+
+### 3. 常用手势
+
+| 手势 | 所有程序 | 浏览器中 |
+|---|---|---|
+| ← / → | 后退 / 前进 | 同左 |
+| ↑ / ↓ | 最大化或还原 / 最小化 | 同左 |
+| ↓→ | 关闭窗口 | 关闭标签页 |
+| ↑↓ | 刷新 | 同左 |
+| →↓ | 移到下一个显示器 | 同左 |
+| ↑← / ↓← | 回到开头 / 跳到结尾 | 上一个标签页 / 跳到结尾 |
+| ↑→ | — | 下一个标签页 |
+| ←↑ / →↑ | — | 恢复刚关闭的标签页 / 新建标签页 |
+| 顺时针画圈 / 逆时针画圈 | 音量调大 / 调小 | 同左 |
+
+箭头按画的先后顺序书写，例如“↓→”是先向下再向右。
+
+### 4. 几个小技巧
+
+| 想做的事 | 方法 |
+|---|---|
+| 画到一半不想要了 | 按 `Esc`，或按一下左键 |
+| 这一次正常右键拖动 | 按住 `Ctrl` 再按右键（可在设置中改为 `Alt` 或 `Shift`） |
+| 使用程序自己的右键拖拽 | 按住右键静止约半秒，再拖动 |
+| 暂停 / 恢复手势 | 单击托盘图标 |
+| 打开设置、学习模式 | 右键单击托盘图标 |
+
+### 5. 按自己的习惯设置
+
+- **换一个动作**：设置 →「程序与动作」，双击一个手势，改成你想要的动作；可以录制任意快捷键，也可以组合多个步骤。
+- **为某个程序单独设置**：在「程序与动作」中点“添加程序”，把靶心图标拖到那个程序的窗口上，再给它添加专用的手势。
+- **在某个程序里不用手势**：把它加入「禁用的程序」。
+- **创建自己的手势**：右键单击托盘图标打开“学习模式”，把新形状画三遍并取个名字，再到「程序与动作」中给它安排动作。
+- **练习不熟的手势**：在学习模式中点手势旁的播放按钮，看着演示照着画，马上就知道画得对不对。
+
+所有修改立即生效，不需要保存或重启。更完整的说明见 [使用说明](docs/user-guide/README.zh-CN.md)。
+
+## 核对下载的文件
+
+安装包没有代码签名。第一次放行之前，可以先确认下载的文件没有损坏或被替换：每种架构都附带一个 `SHA256SUMS-win-<架构>.txt`，把它和安装文件下载到同一个文件夹，在 PowerShell 中执行：
+
+```powershell
+Select-String (Get-FileHash .\Gestrel-x.y.z-win-x64-setup.exe).Hash .\SHA256SUMS-win-x64.txt
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Requirements live in [specs/](specs), the architecture in [docs/architecture.md](docs/architecture.md).
+输出对应的文件名表示文件完好，没有输出则说明文件与发布时不一致，请重新下载。
 
-## License
+## 常见问题
+
+**在任务管理器等窗口里手势没反应？**
+这些窗口以管理员权限运行，Windows 不允许普通程序操作它们。需要的话，在设置 →「常规」中开启“以管理员身份运行”。
+
+**玩游戏时会误触发吗？**
+默认在全屏程序中自动暂停，右键完全交给游戏。窗口化运行的游戏可以加入「禁用的程序」。
+
+**某个手势总是识别不准？**
+到学习模式里看看它被识别成了什么，照着演示多练几次；也可以换成你更顺手的形状。
+
+**怎么卸载？**
+在 Windows「设置 → 应用」中卸载即可，开机自启项会一并清除。你的配置会保留，重新安装后可以继续使用。
+
+## 参与开发
+
+欢迎通过 [Issues](https://github.com/yataome1/gestrel/issues) 反馈问题和建议。从源码构建、项目结构和开发规范见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [AGENTS.md](AGENTS.md)。
+
+## 致谢
+
+- 灵感来自 [StrokeIt](https://www.tcbmi.com/strokeit/)。Gestrel 是独立设计、实现的开源项目，与 StrokeIt 及其作者无关。
+- 基于 [.NET](https://dotnet.microsoft.com/) 开发，安装包由 [Inno Setup](https://jrsoftware.org/isinfo.php) 制作。
+
+第三方声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)，隐私说明见 [PRIVACY.md](PRIVACY.md)。
+
+## 许可证
 
 [MIT](LICENSE)
