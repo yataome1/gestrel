@@ -4,6 +4,23 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.1.0-rc.1] - 2026-12-03
+
+### Added
+
+- **Incremental rule pack export & smart merge import (FR-45, FR-46)**:
+  - Export a single program group (or global rules) directly from the *Programs & actions* right-click context menu, or pick multiple program groups + optional global bindings via *General → Configuration backup → Export rule pack* (`ExportPatchWindow`).
+  - Exported `kind: "patch"` JSON files exclude `settings` and `disabledApps` and automatically bundle only the custom gestures referenced by the exported bindings.
+  - Unified *Import config* auto-detects `kind: "patch"` files and opens the Fluent 2 merge preview dialog (`PatchImportWindow`) with equivalent-match / group-name merging, 3-way conflict resolution (*Overwrite all / Skip all / Choose per conflict*), custom gesture shape conflict handling, and mandatory FR-33 external command confirmation.
+
+### Fixed
+
+- **`Win + Key` direct shortcut recording (FR-47)**: pressing `Win+D`, `Win+E`, `Win+Tab`, `Win+Shift+S`, `Win+Arrow`, etc. inside the *Actions Editor* key recorder now records `Win+...` directly without triggering Windows shell hotkeys or opening the Start Menu, using a focus-scoped transient `WH_KEYBOARD_LL` strictly inside `Gestrel.Settings.exe` (immediately unhooked on focus loss/window close; `Gestrel.exe` daemon remains zero keyboard hooks).
+
+### Changed
+
+- **Unified `Windows` branding copy (FR-48)**: updated product positioning from "Windows 11" to "Windows" in the About page tagline (EN/ZH), `README.md`, `README.en.md`, `docs/user-guide/`, and `docs/design-system.md` while keeping minimum OS version requirements intact.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added
