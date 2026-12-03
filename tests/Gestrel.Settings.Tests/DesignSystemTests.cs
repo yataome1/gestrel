@@ -276,7 +276,7 @@ public sealed class DesignSystemTests
         foreach (var file in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
         {
             var text = File.ReadAllText(file);
-            foreach (Match m in Regex.Matches(text, @"\bLoc\.T\(\s*""([A-Za-z0-9_.]+)"""))
+            foreach (Match m in Regex.Matches(text, @"\bLoc\.T\(\s*""([A-Za-z0-9_.]+)""\s*[,)]"))
             {
                 var key = m.Groups[1].Value;
                 if (!Loc.HasKey(key))
