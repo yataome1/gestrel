@@ -57,12 +57,13 @@ There are 49 built-in gestures: 43 single strokes (directions, bends, back-and-f
 
 | Gesture | Action |
 |---|---|
+| Right + Left button | Scroll to top (`Ctrl+Home`) |
+| ↑ / ↓ | Page up (`PageUp`) / Page down (`PageDown`) |
 | ← / → | Back / forward (`Alt+←` / `Alt+→`) |
-| ↑ / ↓ | Maximize or restore / minimize |
-| ↓→ | Close window |
+| ↗ (`/ Up`) / ↙ (`/ Down`) | Maximize or restore / Scroll to bottom (`Ctrl+End`) |
 | ↑↓ | Refresh (`F5`) |
-| →↓ | Move to the next monitor |
-| ↑← / ↓← | Go to start (`Home`) / end (`End`) |
+| ↓→ | Close window |
+| →↓ / →↑ | Minimize window / Toggle always on top |
 | Circle clockwise / counter-clockwise | Volume up / down |
 
 **Preset program groups** (they also use the global gestures above; these override them):
@@ -70,9 +71,8 @@ There are 49 built-in gestures: 43 single strokes (directions, bends, back-and-f
 | Program group | Gestures and actions |
 |---|---|
 | Browsers (Chrome, Edge, Firefox, Brave, Vivaldi, Opera) | ↓→ close tab; ←↑ reopen closed tab; →↑ new tab; ↑→ / ↑← next / previous tab |
-| File Explorer | ↑→ up one folder (`Alt+↑`); ↓→ close window (`Ctrl+W`) |
-| Microsoft Excel | Right + wheel up / down: scroll 5 columns left / right; Right + left button: go to A1 (`Ctrl+Home`) |
-| VS Code | ↓→ close editor (`Ctrl+W`); ↑→ / ↑← next / previous editor; ← / → back / forward |
+| File Explorer | ←↑ up one folder (`Alt+↑`); ↓→ close tab (`Ctrl+W`) |
+| Microsoft Excel | Right + wheel up / down: scroll 3 columns left / right |
 
 Arrows follow the stroke order: "↓→" is down then right, "↑←" is up then left. The Gesture library shows every gesture with direction arrows.
 
@@ -128,7 +128,7 @@ Every gesture is shown as a card: custom gestures first, then button chords, dir
 | Trigger & behavior | Trigger mouse button (right, middle, side 1, side 2); temporary bypass key (`Ctrl` / `Alt` / `Shift`); auto-pause in full-screen apps |
 | Trail & feedback | Show gesture trail, trail color, trail width; live action hint; notify on unrecognized gesture (off by default) |
 | System & appearance | Language (follow system / Simplified Chinese / English); appearance (follow system / light / dark); theme (Blue Crystal / Teal Jade / Warm Terracotta, with a matching tray icon); start with Windows; run as administrator |
-| Configuration backup | Export config, import config, open the config folder; also shows whether Gestrel runs in portable or standard mode |
+| Configuration backup | Export config, export rule pack, import config, open the config folder; also shows whether Gestrel runs in portable or standard mode |
 
 Advanced values such as the movement threshold, the hold time for native drags and the recognition strictness aren't shown in Settings. Edit `config.json` if you need them; see the [configuration reference](../config-reference.md).
 
@@ -170,8 +170,10 @@ If Notify on unrecognized gesture is on under General, a notification appears wh
   - Portable version: `config.json` in the program folder (the zip ships with a `portable.flag` marker), so you can copy the whole folder to another PC
 - Edit it in any text editor; changes apply when you save. If the file has an error, Gestrel keeps using the last valid configuration and the notification says where the error is. See the [configuration reference](../config-reference.md) for the format.
 - **Export config** saves the whole configuration to one JSON file for backup or migration.
-- **Import config** accepts Gestrel `.json` and StrokeIt `.cfg` files.
-  - Importing a Gestrel configuration replaces the current one.
+- **Export rule pack (incremental sharing)**: click *Export rule pack* under *General → Configuration backup* to choose specific scopes, or right-click a program group in *Programs & actions* and pick *Export this program group*. Rule packs (`kind: "patch"`) exclude settings and disabled apps and automatically bundle any custom gestures referenced by the exported bindings.
+- **Import config** accepts Gestrel `.json` (both full configs and incremental rule packs) and StrokeIt `.cfg` files.
+  - Importing a full Gestrel configuration replaces the current one.
+  - Importing an incremental rule pack enters **smart merge mode** (preserving your settings, disabled apps, and unrelated program groups), matching groups by rules or name with overwrite-all, skip-all, or per-conflict selection.
   - Importing from StrokeIt first lists the bindings that can be converted, the ones that conflict with existing bindings (overwrite all, skip all, or decide one by one), and the gestures and plug-in actions skipped because Gestrel has no equivalent.
   - Either way, if the configuration contains actions that start external programs or commands, they are listed one by one before anything is imported. Only continue if you trust the source.
 - Logs are kept in `%LocalAppData%\Gestrel\logs\` (up to 7 files of 5 MB). They record gesture names, process names, errors and hook statistics, never stroke coordinates, window titles or typed text.
