@@ -455,7 +455,7 @@ public partial class MainWindow : Window
 
         if (item is { Kind: ScopeKind.App, App: { } app })
         {
-            var editItem = new MenuItem { Header = Loc.T("S.Rules.EditMatch") };
+            var editItem = new MenuItem { Header = Loc.T("S.Rules.MatchRulesBtn") };
             editItem.Click += (_, _) => EditAppMatch(app);
             menu.Items.Add(editItem);
 
@@ -693,13 +693,15 @@ public partial class MainWindow : Window
         var allItems = CurrentBindings.Select(b =>
         {
             defs.TryGetValue(b.Gesture, out var def);
+            var chain = ActionDescriber.DescribeChain(b.Actions);
+            var desc = Loc.LocalizeDescription(b.Description);
             return new BindingItem(
                 b,
                 def?.Samples.FirstOrDefault(),
                 def?.Kind ?? GestureKind.Stroke,
                 b.Gesture,
-                b.Description ?? "",
-                ActionDescriber.DescribeChain(b.Actions),
+                desc.Length > 0 ? desc : chain,
+                chain,
                 ActionDescriber.DescribeStepsTooltip(b.Actions),
                 b.Actions.Count);
         }).ToList();

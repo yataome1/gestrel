@@ -746,4 +746,21 @@ public sealed class ConfigTests : IDisposable
             Assert.DoesNotContain("Windows 11", tagline);
         }
     }
+
+    [Fact]
+    [Trait("Req", "FR-43")]
+    public void Default_binding_descriptions_follow_active_language_while_custom_text_is_preserved()
+    {
+        Gestrel.Core.Localization.Loc.SetLanguage("zh-CN");
+        Assert.Equal("向上翻页", Gestrel.Core.Localization.Loc.LocalizeDescription("Page up"));
+        Assert.Equal("向上翻页", Gestrel.Core.Localization.Loc.LocalizeDescription("向上翻页"));
+        Assert.Equal("我的自定义说明", Gestrel.Core.Localization.Loc.LocalizeDescription("我的自定义说明"));
+        Assert.Equal("My custom note", Gestrel.Core.Localization.Loc.LocalizeDescription("My custom note"));
+        Assert.Equal("", Gestrel.Core.Localization.Loc.LocalizeDescription(null));
+
+        Gestrel.Core.Localization.Loc.SetLanguage("en");
+        Assert.Equal("Page up", Gestrel.Core.Localization.Loc.LocalizeDescription("向上翻页"));
+        Assert.Equal("Page up", Gestrel.Core.Localization.Loc.LocalizeDescription("Page up"));
+        Assert.Equal("我的自定义说明", Gestrel.Core.Localization.Loc.LocalizeDescription("我的自定义说明"));
+    }
 }

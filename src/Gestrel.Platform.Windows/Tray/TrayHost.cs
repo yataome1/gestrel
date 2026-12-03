@@ -41,6 +41,9 @@ public sealed unsafe class TrayHost : NativeWindow
 
     public event Action<int>? Timer;
 
+    /// <summary>Session locked (secure desktop active); pause hook watchdog false positives.</summary>
+    public event Action? SessionLocked;
+
     /// <summary>Resume from sleep, session unlock or reconnect (NFR-02).</summary>
     public event Action<string>? SystemResumed;
 
@@ -145,7 +148,9 @@ public sealed unsafe class TrayHost : NativeWindow
                 if ((uint)wParam is Win32.PBT_APMRESUMEAUTOMATIC or Win32.PBT_APMRESUMESUSPEND) SystemResumed?.Invoke("resume");
                 return 1;
             case Win32.WM_WTSSESSION_CHANGE:
-                if ((uint)wParam is Win32.WTS_SESSION_UNLOCK or Win32.WTS_CONSOLE_CONNECT or Win32.WTS_REMOTE_CONNECT)
+                if ((uint)wParam == Win32.WTS_SESSION_LOCK)
+                    SessionLocked?.Invoke();
+                else if ((uint)wParam is Win32.WTS_SESSION_UNLOCK or Win32.WTS_CONSOLE_CONNECT or Win32.WTS_REMOTE_CONNECT)
                     SystemResumed?.Invoke("session " + wParam);
                 return 0;
             case Win32.WM_DISPLAYCHANGE:

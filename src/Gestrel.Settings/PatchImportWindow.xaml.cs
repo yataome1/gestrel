@@ -67,7 +67,8 @@ public sealed class PatchConflictRow : INotifyPropertyChanged
     private static string FormatBinding(GestureBinding b)
     {
         var chain = ActionDescriber.DescribeChain(b.Actions);
-        return string.IsNullOrWhiteSpace(b.Description) ? chain : $"{b.Description} ({chain})";
+        var desc = Loc.LocalizeDescription(b.Description);
+        return desc.Length == 0 ? chain : $"{desc} ({chain})";
     }
 }
 

@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Gestrel.Settings"
         Title="{l:T S.Patch.ExportTitle}"
-        Width="560" Height="500" MinWidth="480" MinHeight="400"
+        Width="600" Height="500" MinWidth="540" MinHeight="420"
         WindowStartupLocation="CenterOwner"
         Icon="gestrel-256.png">
   <DockPanel Margin="16">
@@ -24,42 +24,55 @@
       </DockPanel>
     </StackPanel>
 
-    <!-- Header description + quick select controls -->
-    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-      <TextBlock Style="{StaticResource SettingDesc}" Text="{l:T S.Patch.ExportDesc}" Margin="0,0,0,10" />
-      <Border Style="{StaticResource SurfaceCard}" Padding="14,10">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Style="{StaticResource CompactSecondaryButton}" Margin="0,0,6,0"
-                    Content="{l:T S.Patch.SelectAll}" Click="SelectAll_Click" />
-            <Button Style="{StaticResource CompactSecondaryButton}"
-                    Content="{l:T S.Patch.SelectNone}" Click="SelectNone_Click" />
-          </StackPanel>
-          <CheckBox x:Name="IncludeGlobalCheck" VerticalAlignment="Center"
-                    Checked="Selection_Changed" Unchecked="Selection_Changed" />
-        </DockPanel>
-      </Border>
-    </StackPanel>
+    <!-- Concise top description -->
+    <TextBlock DockPanel.Dock="Top" Style="{StaticResource SettingDesc}"
+               Text="{l:T S.Patch.ExportDesc}" Margin="0,0,0,12" />
 
-    <!-- Program groups checklist -->
-    <ListBox x:Name="GroupList" HorizontalContentAlignment="Stretch"
-             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-      <ListBox.ItemTemplate>
-        <DataTemplate>
-          <DockPanel Margin="4,6">
-            <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="8,0,0,0"
-                    VerticalAlignment="Center">
-              <TextBlock FontSize="11" Text="{Binding BindingCountLabel}" />
-            </Border>
-            <CheckBox DockPanel.Dock="Left" MinWidth="0" VerticalAlignment="Center" Margin="0,0,10,0"
-                      IsChecked="{Binding IsSelected, Mode=TwoWay}" />
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-              <TextBlock FontSize="11" Opacity="0.65" Text="{Binding MatchSummary}" TextTrimming="CharacterEllipsis" />
-            </StackPanel>
+    <!-- Unified scope checklist with aligned tri-state Select All header -->
+    <Border Style="{StaticResource SurfaceCard}">
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Padding="14,9"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource GestrelBorderBrush}">
+          <DockPanel>
+            <TextBlock x:Name="HeaderCountText" DockPanel.Dock="Right"
+                       VerticalAlignment="Center" FontSize="12" Opacity="0.68" />
+            <CheckBox x:Name="SelectAllCheck" MinWidth="0" VerticalAlignment="Center"
+                      IsThreeState="True"
+                      Content="{l:T S.Patch.SelectAll}" Click="SelectAll_Click" />
           </DockPanel>
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
+        </Border>
+
+        <ListBox x:Name="ScopeList" BorderThickness="0" Background="Transparent"
+                 HorizontalContentAlignment="Stretch"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <DockPanel Margin="2,6">
+                <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}" Margin="10,0,0,0"
+                        VerticalAlignment="Center">
+                  <TextBlock FontSize="11" Text="{Binding BindingCountLabel}" />
+                </Border>
+                <CheckBox DockPanel.Dock="Left" MinWidth="0" VerticalAlignment="Center" Margin="0,0,12,0"
+                          IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                <StackPanel VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <Border Style="{StaticResource PillBadge}" Margin="8,0,0,0"
+                            Background="{DynamicResource GestrelAccentSoftBrush}"
+                            Visibility="{Binding GlobalBadgeVisibility}">
+                      <TextBlock FontSize="11" Foreground="{DynamicResource GestrelAccentBrush}"
+                                 Text="{l:T S.Patch.GlobalBadge}" />
+                    </Border>
+                  </StackPanel>
+                  <TextBlock FontSize="11" Opacity="0.65" Text="{Binding Subtitle}"
+                             TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </DockPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
   </DockPanel>
 </Window>

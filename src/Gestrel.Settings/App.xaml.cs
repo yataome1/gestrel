@@ -144,6 +144,7 @@ public partial class App : Application
         }
 
         var store = new ConfigStore(ConfigDir);
+        Loc.SetLanguage("auto");
         var loaded = store.LoadOrCreate();
         Loc.SetLanguage(loaded.Config?.Settings.Language);
         SetTheme(loaded.Config?.Settings.Theme, loaded.Config?.Settings.ColorScheme);

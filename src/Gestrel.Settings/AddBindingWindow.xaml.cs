@@ -78,7 +78,7 @@ public partial class AddBindingWindow : Window
         {
             Title = Loc.T("S.BindDlg.EditTitle");
             ConfirmButton.Content = Loc.T("S.BindDlg.Save");
-            DescriptionBox.Text = editing.Description ?? "";
+            DescriptionBox.Text = Loc.LocalizeDescription(editing.Description);
         }
 
         UpdateDescriptionPlaceholder();

@@ -53,6 +53,8 @@ internal sealed class DaemonApp : IDisposable
     private bool _lastFgDisabled;
     private string? _lastFgProcessName;
     private bool _idleTrimmed;
+    private bool _sessionLocked;
+    private long _resumeGraceUntilTick;
 
     public DaemonApp(DaemonOptions options, RollingFileLog log)
     {
@@ -76,6 +78,8 @@ internal sealed class DaemonApp : IDisposable
 
     public void Run()
     {
+        // Initialize system language before LoadOrCreate so first-run default descriptions match OS locale.
+        Loc.SetLanguage("auto");
         var loaded = _store.LoadOrCreate();
         _config = loaded.Success ? loaded.Config! : DefaultConfig.Create();
         _lastConfigFailed = !loaded.Success;
@@ -164,7 +168,16 @@ internal sealed class DaemonApp : IDisposable
         ];
         _tray.MenuCommand += OnMenu;
         _tray.Timer += OnTimer;
-        _tray.SystemResumed += reason => _hooks.Reinstall(reason);
+        _tray.SessionLocked += () => _sessionLocked = true;
+        _tray.SystemResumed += reason =>
+        {
+            _sessionLocked = false;
+            var pos = SystemInput.CursorPosition();
+            _lastWatchdogPoint = (pos.X, pos.Y);
+            _hooks.ResetWatchdogBaseline(pos.X, pos.Y);
+            _resumeGraceUntilTick = Environment.TickCount64 + 5000;
+            _hooks.Reinstall(reason);
+        };
         _tray.EndSession += () =>
         {
             _hooks.EmergencyUninstall();
@@ -249,13 +262,17 @@ internal sealed class DaemonApp : IDisposable
 
     /// <summary>
     /// NFR-02. Windows silently removes a low-level hook whose callback times out. If the system saw
-    /// mouse input that our hook did not, reinstall. Also drop gestures stuck without events.
+    /// mouse input that our hook did not, silently reinstall (logged; no intrusive toast after lock/unlock).
+    /// Also drop gestures stuck without events.
     /// </summary>
     private void Watchdog()
     {
+        if (_sessionLocked) return;
+        var now = Environment.TickCount64;
+        if (now < _resumeGraceUntilTick) return;
+
         var lastInput = SystemInput.LastInputTick();
         if (lastInput == 0) return;
-        var now = Environment.TickCount64;
         var lastHook = _hooks.LastEventTick;
         var cursor = SystemInput.CursorPosition();
         var moved = cursor.X != _hooks.LastPoint.X || cursor.Y != _hooks.LastPoint.Y;
@@ -263,8 +280,8 @@ internal sealed class DaemonApp : IDisposable
         _lastWatchdogPoint = (cursor.X, cursor.Y);
         if (lastInput - lastHook > 1500 && moved && cursorChanged)
         {
+            _hooks.ResetWatchdogBaseline(cursor.X, cursor.Y);
             _hooks.Reinstall("no hook events while the mouse moved");
-            _notifier.Info(Loc.T("App.Name"), Loc.T("Notify.HookRestored"));
         }
 
         if (_machine.State is InputStateMachine.MouseState.Pressed or InputStateMachine.MouseState.Drawing && now - lastHook > 5000)
