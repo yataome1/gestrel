@@ -763,4 +763,36 @@ public sealed class ConfigTests : IDisposable
         Assert.Equal("Page up", Gestrel.Core.Localization.Loc.LocalizeDescription("Page up"));
         Assert.Equal("我的自定义说明", Gestrel.Core.Localization.Loc.LocalizeDescription("我的自定义说明"));
     }
+
+    [Fact]
+    public void StrokeIt_importer_parses_bare_character_hotkeys_and_modifier_keystreams()
+    {
+        const string dingTalkCfg = """
+            exec=DingTalk.exe
+            Later {
+               gesture = \ Up
+               ALT + SHIFT + S = keys, hotkey  "[ALT_DOWN][SHIFT_DOWN]s[SHIFT_UP][ALT_UP]"
+            }
+            CopyAll {
+               gesture = Down
+               CtrlC = keys, keys "[CTRL_DOWN]a[CTRL_UP][CTRL_DOWN]c[CTRL_UP]"
+            }
+            """;
+
+        var current = DefaultConfig.Create();
+        var plan = StrokeItImporter.Preview(current, [new StrokeItSourceFile("Dingtalk.cfg", dingTalkCfg)]);
+
+        Assert.Equal(2, plan.TotalConverted);
+        var later = plan.Additions.Single(a => a.GestureName == "\\ Up");
+        Assert.Equal("Dingtalk", later.ScopeDisplayName);
+        Assert.Equal("DingTalk.exe", later.AppMatch?.Process);
+        Assert.Equal("Later", later.ActionName);
+        var laterKeys = Assert.IsType<KeysAction>(Assert.Single(later.Actions));
+        Assert.Equal("Alt+Shift+S", laterKeys.Keys);
+
+        var copyAll = plan.Additions.Single(a => a.GestureName == "Down");
+        Assert.Equal(2, copyAll.Actions.Count);
+        Assert.Equal("Ctrl+A", Assert.IsType<KeysAction>(copyAll.Actions[0]).Keys);
+        Assert.Equal("Ctrl+C", Assert.IsType<KeysAction>(copyAll.Actions[1]).Keys);
+    }
 }

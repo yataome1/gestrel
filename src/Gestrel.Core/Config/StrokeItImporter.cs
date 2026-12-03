@@ -436,14 +436,34 @@ public static class StrokeItImporter
         return [];
     }
 
-    /// <summary>Converts StrokeIt hotkey expressions like "[CTRL_DOWN][SHIFT_DOWN][TAB][SHIFT_UP][CTRL_UP]" to KeysAction.</summary>
+    /// <summary>
+    /// Converts StrokeIt hotkey expressions like "[CTRL_DOWN][SHIFT_DOWN][TAB][SHIFT_UP][CTRL_UP]"
+    /// or "[ALT_DOWN][SHIFT_DOWN]s[SHIFT_UP][ALT_UP]" (bare printable keys outside brackets) to KeysAction.
+    /// </summary>
     internal static List<ActionSpec> ParseHotkey(string expr)
     {
         var chords = new List<string>();
         var heldMods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        void EmitBareSpan(ReadOnlySpan<char> span)
+        {
+            foreach (var ch in span)
+            {
+                if (!TryMapBareChar(ch, out var mappedKey))
+                    continue;
+                var chord = BuildChordString(heldMods, mappedKey);
+                if (KeySequence.TryParse(chord, out _, out _))
+                    chords.Add(chord);
+            }
+        }
+
+        var pos = 0;
         foreach (Match m in s_keyTag.Matches(expr))
         {
+            if (m.Index > pos)
+                EmitBareSpan(expr.AsSpan(pos, m.Index - pos));
+
+            pos = m.Index + m.Length;
             var tag = m.Groups[1].Value.Trim().ToUpperInvariant();
             if (TryModifierDown(tag, out var modDown))
             {
@@ -469,6 +489,9 @@ public static class StrokeItImporter
                 chords.Add(chord);
         }
 
+        if (pos < expr.Length)
+            EmitBareSpan(expr.AsSpan(pos));
+
         if (chords.Count == 0) return [];
         return [new KeysAction { Keys = string.Join(" ", chords) }];
     }
@@ -487,11 +510,33 @@ public static class StrokeItImporter
             pendingText.Clear();
         }
 
+        void HandleLiteralSpan(ReadOnlySpan<char> span)
+        {
+            if (heldMods.Count == 0)
+            {
+                pendingText.Append(span);
+                return;
+            }
+
+            foreach (var ch in span)
+            {
+                if (TryMapBareChar(ch, out var mappedKey))
+                {
+                    var chord = BuildChordString(heldMods, mappedKey);
+                    if (KeySequence.TryParse(chord, out _, out _))
+                    {
+                        FlushText();
+                        steps.Add(new KeysAction { Keys = chord });
+                    }
+                }
+            }
+        }
+
         var pos = 0;
         foreach (Match m in s_keyTag.Matches(expr))
         {
             if (m.Index > pos)
-                pendingText.Append(expr[pos..m.Index]);
+                HandleLiteralSpan(expr.AsSpan(pos, m.Index - pos));
 
             pos = m.Index + m.Length;
             var tag = m.Groups[1].Value.Trim().ToUpperInvariant();
@@ -523,7 +568,7 @@ public static class StrokeItImporter
         }
 
         if (pos < expr.Length)
-            pendingText.Append(expr[pos..]);
+            HandleLiteralSpan(expr.AsSpan(pos));
 
         FlushText();
         return steps;
@@ -564,6 +609,19 @@ public static class StrokeItImporter
             _ => "",
         };
         return mod.Length > 0;
+    }
+
+    private static bool TryMapBareChar(char c, out string mapped)
+    {
+        mapped = c switch
+        {
+            ' ' => "Space",
+            >= 'a' and <= 'z' => char.ToUpperInvariant(c).ToString(),
+            >= 'A' and <= 'Z' or >= '0' and <= '9' => c.ToString(),
+            ';' or '=' or ',' or '-' or '.' or '/' or '`' or '[' or '\\' or ']' or '\'' => c.ToString(),
+            _ => "",
+        };
+        return mapped.Length > 0 && VirtualKeys.TryParse(mapped, out _);
     }
 
     private static bool TryMapKeyName(string raw, out string mapped)
