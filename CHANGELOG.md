@@ -18,6 +18,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - **`Win + Key` direct shortcut recording (FR-47)**: pressing `Win+D`, `Win+E`, `Win+Tab`, `Win+Shift+S`, `Win+Arrow`, etc. inside the *Actions Editor* key recorder now records `Win+...` directly without triggering Windows shell hotkeys or opening the Start Menu, using a focus-scoped transient `WH_KEYBOARD_LL` strictly inside `Gestrel.Settings.exe` (immediately unhooked on focus loss/window close; `Gestrel.exe` daemon remains zero keyboard hooks).
 - **Dynamic localization for default binding descriptions**: built-in default descriptions (`DefDesc.*`) now automatically follow the active UI language (EN ↔ ZH) regardless of which locale generated `config.json`, while preserving user-customized descriptions verbatim; first-run default configs also initialize the OS locale before creation.
 - **No false "Input hook reinstalled" toast after lock screen**: `TrayHost` now tracks `WTS_SESSION_LOCK` and gives a 5-second grace period + baseline reset on unlock/resume, and watchdog self-healing runs silently in logs without intrusive toast notifications.
+- **StrokeIt `.cfg` bare-character hotkey import**: `StrokeItImporter` now parses printable keys written outside brackets in `keys, hotkey` (e.g. `"[ALT_DOWN][SHIFT_DOWN]s[SHIFT_UP][ALT_UP]"`) and held-modifier `keys, keys` expressions.
 
 ### Changed
 
