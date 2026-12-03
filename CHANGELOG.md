@@ -4,6 +4,18 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.1.0-rc.2] - 2026-12-03
+
+### Fixed
+
+- **Program group context menu label**: fixed missing localization key (`S.Rules.EditMatch` → `S.Rules.MatchRulesBtn`) and added a static guardrail in `DesignSystemTests` verifying every localization key referenced in `Gestrel.Settings` exists in `Strings.cs`.
+- **Dynamic localization for default binding descriptions**: built-in default descriptions (`DefDesc.*`) now automatically follow the active UI language (EN ↔ ZH) regardless of which locale generated `config.json`, while preserving user-customized descriptions verbatim; first-run default configs also initialize the OS locale before creation.
+- **No false "Input hook reinstalled" toast after lock screen**: `TrayHost` now tracks `WTS_SESSION_LOCK` and gives a 5-second grace period + baseline reset on unlock/resume, and watchdog self-healing runs silently in logs without intrusive toast notifications.
+
+### Changed
+
+- **Export rule pack dialog (`ExportPatchWindow`)**: unified Global and program groups into a single checklist (Global pinned first, unchecked by default) with a pixel-aligned tri-state *Select all* header checkbox and a compact non-truncating footer summary; documented multi-select dialog rules in `docs/design-system.md`.
+
 ## [1.1.0-rc.1] - 2026-12-03
 
 ### Added

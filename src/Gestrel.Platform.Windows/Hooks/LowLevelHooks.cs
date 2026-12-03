@@ -70,6 +70,13 @@ public sealed unsafe class LowLevelHooks : IDisposable
         User32.PostThreadMessageW(_threadId, MsgInstall, 0, 0);
     }
 
+    /// <summary>Resets the watchdog tick/position baseline after session unlock or sleep resume.</summary>
+    public void ResetWatchdogBaseline(int x, int y)
+    {
+        Volatile.Write(ref _lastEventTick, Environment.TickCount64);
+        _lastPoint = new POINT { X = x, Y = y };
+    }
+
     /// <summary>NFR-03: called from crash handlers on any thread. Unhooks synchronously where possible.</summary>
     public void EmergencyUninstall()
     {

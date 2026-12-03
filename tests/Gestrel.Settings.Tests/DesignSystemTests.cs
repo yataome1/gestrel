@@ -255,4 +255,35 @@ public sealed class DesignSystemTests
 
         Assert.Empty(violations);
     }
+
+    [Fact]
+    public void All_localization_keys_referenced_in_settings_exist_in_Strings()
+    {
+        var root = SettingsSourceDir();
+        var missing = new List<string>();
+
+        foreach (var file in Directory.GetFiles(root, "*.xaml", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match m in Regex.Matches(text, @"\{l:T\s+([A-Za-z0-9_.]+)\}"))
+            {
+                var key = m.Groups[1].Value;
+                if (!Loc.HasKey(key))
+                    missing.Add($"{Path.GetFileName(file)}: {key}");
+            }
+        }
+
+        foreach (var file in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match m in Regex.Matches(text, @"\bLoc\.T\(\s*""([A-Za-z0-9_.]+)"""))
+            {
+                var key = m.Groups[1].Value;
+                if (!Loc.HasKey(key))
+                    missing.Add($"{Path.GetFileName(file)}: {key}");
+            }
+        }
+
+        Assert.Empty(missing);
+    }
 }

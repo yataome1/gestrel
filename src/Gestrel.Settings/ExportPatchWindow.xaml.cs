@@ -5,26 +5,41 @@ using Gestrel.Core.Localization;
 
 namespace Gestrel.Settings;
 
-public sealed class ExportGroupRow : INotifyPropertyChanged
+public sealed class ExportScopeRow : INotifyPropertyChanged
 {
-    private bool _isSelected = true;
+    private bool _isSelected;
 
-    public ExportGroupRow(AppRule app)
+    public ExportScopeRow(int globalBindingCount)
+    {
+        IsGlobal = true;
+        Name = Loc.T("S.Rules.Global");
+        Subtitle = Loc.T("S.Patch.GlobalDesc");
+        BindingCountLabel = Loc.T("S.Patch.GroupBindingCount", globalBindingCount);
+        _isSelected = false;
+    }
+
+    public ExportScopeRow(AppRule app)
     {
         App = app;
+        Name = app.Name;
+        Subtitle = FormatMatch(app.Match);
         BindingCountLabel = Loc.T("S.Patch.GroupBindingCount", app.Gestures.Count);
-        MatchSummary = FormatMatch(app.Match);
+        _isSelected = true;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public AppRule App { get; }
+    public bool IsGlobal { get; }
 
-    public string Name => App.Name;
+    public AppRule? App { get; }
+
+    public string Name { get; }
+
+    public string Subtitle { get; }
 
     public string BindingCountLabel { get; }
 
-    public string MatchSummary { get; }
+    public Visibility GlobalBadgeVisibility => IsGlobal ? Visibility.Visible : Visibility.Collapsed;
 
     public bool IsSelected
     {
@@ -51,12 +66,14 @@ public sealed class ExportGroupRow : INotifyPropertyChanged
 
 /// <summary>
 /// Multi-select dialog for exporting an incremental rule pack (FR-45).
+/// Uses a unified scope list (Global pinned first, followed by program groups) with a
+/// pixel-aligned tri-state Select All header checkbox.
 /// </summary>
 public partial class ExportPatchWindow : Window
 {
     private readonly GestrelConfig _config;
-    private readonly List<ExportGroupRow> _rows;
-    private readonly bool _ready;
+    private readonly List<ExportScopeRow> _rows;
+    private bool _updatingHeader;
 
     public ExportPatchWindow(GestrelConfig config)
     {
@@ -64,15 +81,17 @@ public partial class ExportPatchWindow : Window
         Icon = KestrelIcon.CreateWindowIcon(App.CurrentColorScheme);
 
         _config = config;
-        IncludeGlobalCheck.Content = Loc.T("S.Patch.IncludeGlobal", config.Global.Gestures.Count);
-        IncludeGlobalCheck.IsChecked = false;
+        _rows = new List<ExportScopeRow>(config.Apps.Count + 1)
+        {
+            new ExportScopeRow(config.Global.Gestures.Count),
+        };
+        foreach (var app in config.Apps)
+            _rows.Add(new ExportScopeRow(app));
 
-        _rows = config.Apps.Select(a => new ExportGroupRow(a)).ToList();
         foreach (var r in _rows)
             r.PropertyChanged += (_, _) => UpdateSummary();
 
-        GroupList.ItemsSource = _rows;
-        _ready = true;
+        ScopeList.ItemsSource = _rows;
         UpdateSummary();
     }
 
@@ -80,38 +99,41 @@ public partial class ExportPatchWindow : Window
 
     private void SelectAll_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var r in _rows) r.IsSelected = true;
+        if (_updatingHeader) return;
+        var allSelected = _rows.All(r => r.IsSelected);
+        var target = !allSelected;
+        foreach (var r in _rows) r.IsSelected = target;
         UpdateSummary();
-    }
-
-    private void SelectNone_Click(object sender, RoutedEventArgs e)
-    {
-        foreach (var r in _rows) r.IsSelected = false;
-        IncludeGlobalCheck.IsChecked = false;
-        UpdateSummary();
-    }
-
-    private void Selection_Changed(object sender, RoutedEventArgs e)
-    {
-        if (_ready) UpdateSummary();
     }
 
     private void UpdateSummary()
     {
-        var selectedNames = _rows.Where(r => r.IsSelected).Select(r => r.Name).ToList();
-        var includeGlobal = IncludeGlobalCheck.IsChecked == true;
-        var preview = ConfigPatchTransfer.ExportPatch(_config, selectedNames, includeGlobal);
+        var includeGlobal = _rows.Any(r => r.IsGlobal && r.IsSelected);
+        var selectedApps = _rows.Where(r => !r.IsGlobal && r.IsSelected).Select(r => r.App!.Name).ToList();
+        var selectedCount = _rows.Count(r => r.IsSelected);
+
+        _updatingHeader = true;
+        SelectAllCheck.IsChecked = selectedCount == 0
+            ? false
+            : selectedCount == _rows.Count
+                ? true
+                : null;
+        _updatingHeader = false;
+
+        HeaderCountText.Text = Loc.T("S.Patch.HeaderSelected", selectedCount, _rows.Count);
+
+        var preview = ConfigPatchTransfer.ExportPatch(_config, selectedApps, includeGlobal);
         var bindingCount = preview.Apps.Sum(a => a.Gestures.Count) + (preview.Global?.Gestures.Count ?? 0);
 
-        FooterSummaryText.Text = Loc.T("S.Patch.ExportSummary", selectedNames.Count, bindingCount, preview.Gestures.Count);
-        ConfirmButton.IsEnabled = selectedNames.Count > 0 || includeGlobal;
+        FooterSummaryText.Text = Loc.T("S.Patch.ExportSummary", selectedCount, bindingCount, preview.Gestures.Count);
+        ConfirmButton.IsEnabled = selectedCount > 0;
     }
 
     private void Confirm_Click(object sender, RoutedEventArgs e)
     {
-        var selectedNames = _rows.Where(r => r.IsSelected).Select(r => r.Name).ToList();
-        var includeGlobal = IncludeGlobalCheck.IsChecked == true;
-        ResultPatch = ConfigPatchTransfer.ExportPatch(_config, selectedNames, includeGlobal);
+        var includeGlobal = _rows.Any(r => r.IsGlobal && r.IsSelected);
+        var selectedApps = _rows.Where(r => !r.IsGlobal && r.IsSelected).Select(r => r.App!.Name).ToList();
+        ResultPatch = ConfigPatchTransfer.ExportPatch(_config, selectedApps, includeGlobal);
         DialogResult = true;
     }
 }
