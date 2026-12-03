@@ -2,7 +2,7 @@
 
 <h1 align="center">Gestrel</h1>
 
-<p align="center">Lightweight, pure mouse gestures · Windows 11</p>
+<p align="center">Lightweight, pure mouse gestures · Windows</p>
 
 <p align="center">
   <a href="https://github.com/yataome1/gestrel/actions/workflows/ci.yml"><img src="https://github.com/yataome1/gestrel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -11,7 +11,7 @@
 
 <p align="center"><a href="README.md">简体中文</a> | English</p>
 
-Gestrel is a mouse gesture tool designed from the ground up for Windows 11. Hold the right button and draw a quick stroke anywhere on screen to close a window, switch tabs, go back or forward, change the volume… no hunting for buttons, no shortcuts to remember.
+Gestrel is a mouse gesture tool designed from the ground up for Windows. Hold the right button and draw a quick stroke anywhere on screen to close a window, switch tabs, go back or forward, change the volume… no hunting for buttons, no shortcuts to remember.
 
 > The app is available in English and Simplified Chinese. Contributor documents (CONTRIBUTING, AGENTS, SECURITY) are in Simplified Chinese.
 
@@ -26,7 +26,7 @@ Gestrel is a mouse gesture tool designed from the ground up for Windows 11. Hold
 - **Pause whenever you like**: click the tray icon to pause or resume; add programs where you never want gestures to the Disabled list by dragging a crosshair onto their window.
 - **Light and quiet**: a download of just a few MB that uses very little while running in the background; the Settings window uses no memory once closed.
 - **Fully offline**: no network, no telemetry, no account. Your strokes are written to your PC only when you save one as a gesture.
-- **Made for Windows 11**: the trail stays right under the cursor across multiple monitors with different scaling; runs on x64 and ARM64 PCs; follows light / dark mode with three color themes; English and Simplified Chinese.
+- **Made for Windows**: the trail stays right under the cursor across multiple monitors with different scaling; runs on x64 and ARM64 PCs; follows light / dark mode with three color themes; English and Simplified Chinese.
 - **Changes apply instantly**: settings save themselves and can be undone; export and import your configuration in one click to bring your gestures to a new PC; the portable version carries its configuration in its own folder.
 
 ## Getting started

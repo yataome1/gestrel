@@ -242,6 +242,16 @@ public sealed class SettingsSmokeTests
             var r = new RenameGestureWindow("My gesture", new HashSet<string> { "other" });
             WpfHost.Layout(r, 500, 300);
             r.Close();
+
+            var exp = new ExportPatchWindow(cfg);
+            WpfHost.Layout(exp, 560, 500);
+            exp.Close();
+
+            var patch = ConfigPatchTransfer.ExportPatch(cfg, [cfg.Apps[0].Name], includeGlobal: true);
+            var plan = ConfigPatchTransfer.PreviewMerge(cfg, patch);
+            var imp = new PatchImportWindow(plan);
+            WpfHost.Layout(imp, 720, 560);
+            imp.Close();
         });
     }
 

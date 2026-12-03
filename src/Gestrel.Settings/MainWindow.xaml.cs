@@ -436,6 +436,55 @@ public partial class MainWindow : Window
             EditAppMatch(app);
     }
 
+    private void RuleList_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        var menu = RuleList.ContextMenu;
+        if (menu is null) return;
+        menu.Items.Clear();
+
+        var container = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        var item = container?.DataContext as ScopeItem ?? SelectedScope;
+        if (item is null || item.Kind == ScopeKind.Disabled)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (container is not null)
+            RuleList.SelectedItem = item;
+
+        if (item is { Kind: ScopeKind.App, App: { } app })
+        {
+            var editItem = new MenuItem { Header = Loc.T("S.Rules.EditMatch") };
+            editItem.Click += (_, _) => EditAppMatch(app);
+            menu.Items.Add(editItem);
+
+            var exportItem = new MenuItem { Header = Loc.T("S.Patch.ExportGroup") };
+            exportItem.Click += (_, _) =>
+            {
+                var patch = ConfigPatchTransfer.ExportPatch(_config, [app.Name], includeGlobal: false);
+                SavePatchWithDialog(patch, SanitizeFileName(app.Name) + "-gestures.json");
+            };
+            menu.Items.Add(exportItem);
+
+            menu.Items.Add(new Separator());
+
+            var removeItem = new MenuItem { Header = Loc.T("S.Rules.RemoveApp") };
+            removeItem.Click += (_, _) => RemoveApp_Click(sender, new RoutedEventArgs());
+            menu.Items.Add(removeItem);
+        }
+        else if (item.Kind == ScopeKind.Global)
+        {
+            var exportGlobal = new MenuItem { Header = Loc.T("S.Patch.ExportGlobal") };
+            exportGlobal.Click += (_, _) =>
+            {
+                var patch = ConfigPatchTransfer.ExportPatch(_config, [], includeGlobal: true);
+                SavePatchWithDialog(patch, "gestrel-global-pack.json");
+            };
+            menu.Items.Add(exportGlobal);
+        }
+    }
+
     private void RuleList_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         _dragStart = e.GetPosition(RuleList);
@@ -1331,6 +1380,39 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ExportPatch_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new ExportPatchWindow(_config) { Owner = this };
+        if (dlg.ShowDialog() != true || dlg.ResultPatch is null) return;
+        var defaultName = dlg.ResultPatch.Apps.Count == 1 && dlg.ResultPatch.Global is null
+            ? SanitizeFileName(dlg.ResultPatch.Apps[0].Name) + "-gestures.json"
+            : "gestrel-rule-pack.json";
+        SavePatchWithDialog(dlg.ResultPatch, defaultName);
+    }
+
+    private void SavePatchWithDialog(ConfigPatch patch, string defaultFileName)
+    {
+        var dlg = new SaveFileDialog { FileName = defaultFileName, Filter = "Gestrel JSON (*.json)|*.json" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, ConfigPatchTransfer.SerializePatch(patch));
+            var bindingCount = patch.Apps.Sum(a => a.Gestures.Count) + (patch.Global?.Gestures.Count ?? 0);
+            SetStatus(Loc.T("S.Patch.ExportDone", bindingCount, patch.Gestures.Count));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, ex.Message, Loc.T("S.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(name.Trim().Select(c => Array.IndexOf(invalid, c) >= 0 ? '-' : c).ToArray());
+        return string.IsNullOrWhiteSpace(cleaned) ? "gestrel-pack" : cleaned.Replace(' ', '-').ToLowerInvariant();
+    }
+
     private void Import_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog
@@ -1348,10 +1430,27 @@ public partial class MainWindow : Window
             return;
         }
 
+        string json;
+        try
+        {
+            json = File.ReadAllText(dlg.FileNames[0]);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, ex.Message, Loc.T("S.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        if (ConfigPatchTransfer.IsPatchJson(json))
+        {
+            ImportPatchJson(json, savedOffset);
+            return;
+        }
+
         ImportPreview preview;
         try
         {
-            preview = ConfigTransfer.PreviewImport(_config, File.ReadAllText(dlg.FileNames[0]));
+            preview = ConfigTransfer.PreviewImport(_config, json);
         }
         catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or IOException)
         {
@@ -1374,6 +1473,36 @@ public partial class MainWindow : Window
         RestoreGeneralScroll(savedOffset);
         ScheduleAutoSave(immediate: true);
         SetStatus(Loc.T("S.Import.Done"));
+    }
+
+    private void ImportPatchJson(string json, double savedOffset)
+    {
+        ConfigPatch patch;
+        try
+        {
+            patch = ConfigPatchTransfer.ParsePatch(json);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
+        {
+            MessageBox.Show(this, ex.Message, Loc.T("S.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        var plan = ConfigPatchTransfer.PreviewMerge(_config, patch);
+        if (plan.Additions.Count == 0 && plan.Conflicts.Count == 0 && plan.NewGestures.Count == 0 && plan.GestureConflicts.Count == 0)
+        {
+            MessageBox.Show(this, Loc.T("S.Patch.ImportEmpty"), Loc.T("S.Patch.ImportTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dlg = new PatchImportWindow(plan) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
+
+        _config = ConfigPatchTransfer.ApplyMerge(_config, plan, dlg.ShouldOverwriteBinding, dlg.ShouldOverwriteGesture);
+        LoadAll();
+        RestoreGeneralScroll(savedOffset);
+        ScheduleAutoSave(immediate: true);
+        SetStatus(Loc.T("S.Patch.Done", plan.Additions.Count + plan.NewGestures.Count, dlg.OverwrittenCount, dlg.SkippedConflictCount));
     }
 
     private void ImportStrokeItFiles(string[] paths, double savedOffset)

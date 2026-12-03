@@ -615,4 +615,135 @@ public sealed class ConfigTests : IDisposable
         Assert.Equal("Go back in browser", parsed.Config!.Global.Gestures[0].Description);
         Assert.Null(parsed.Config.Global.Gestures[1].Description);
     }
+
+    [Fact]
+    [Trait("Req", "FR-45")]
+    public void Patch_export_includes_only_selected_groups_and_referenced_custom_gestures()
+    {
+        var src = DefaultConfig.Create();
+        src.Settings.Theme = "dark";
+        src.DisabledApps.Add(new DisabledAppRule { Target = MatchTarget.Process, Pattern = "game.exe" });
+        src.Gestures.Add(new GestureDefinition { Name = "Custom-Used", BuiltIn = false, Samples = [[0, 0, 50, 100, 100, 0]] });
+        src.Gestures.Add(new GestureDefinition { Name = "Custom-Unused", BuiltIn = false, Samples = [[0, 100, 100, 0]] });
+        src.Apps.Add(new AppRule
+        {
+            Name = "Photoshop",
+            Match = new AppMatch { Process = "Photoshop.exe" },
+            Gestures =
+            [
+                new GestureBinding { Gesture = "Custom-Used", Description = "Export layer", Actions = [new KeysAction { Keys = "Ctrl+Shift+E" }] },
+                new GestureBinding { Gesture = "Up", Description = "Zoom in", Actions = [new KeysAction { Keys = "Ctrl+Plus" }] },
+            ],
+        });
+
+        var patch = ConfigPatchTransfer.ExportPatch(src, ["Photoshop"], includeGlobal: false);
+        var json = ConfigPatchTransfer.SerializePatch(patch);
+
+        Assert.True(ConfigPatchTransfer.IsPatchJson(json));
+        Assert.Contains("\"kind\": \"patch\"", json);
+        Assert.DoesNotContain("\"settings\"", json);
+        Assert.DoesNotContain("\"disabledApps\"", json);
+        Assert.DoesNotContain("\"global\"", json);
+        Assert.DoesNotContain("\"typeName\"", json);
+        Assert.DoesNotContain("\"builtIn\": true", json);
+        Assert.Single(patch.Apps);
+        Assert.Equal("Photoshop", patch.Apps[0].Name);
+        Assert.Single(patch.Gestures);
+        Assert.Equal("Custom-Used", patch.Gestures[0].Name);
+
+        // Full config JSON is NOT detected as a patch.
+        Assert.False(ConfigPatchTransfer.IsPatchJson(ConfigTransfer.ExportAll(src)));
+    }
+
+    [Fact]
+    [Trait("Req", "FR-46")]
+    [Trait("Req", "FR-33")]
+    public void Patch_merge_preserves_settings_merges_groups_resolves_conflicts_and_audits_commands()
+    {
+        var current = DefaultConfig.Create();
+        current.Settings.Theme = "dark";
+        current.Settings.HoldTimeoutMs = 750;
+        current.DisabledApps.Add(new DisabledAppRule { Target = MatchTarget.Process, Pattern = "game.exe" });
+        current.Gestures.Add(new GestureDefinition { Name = "Shared-Custom", BuiltIn = false, Samples = [[0, 0, 100, 0]] });
+
+        // Build an incoming patch targeting an existing group (by equivalent process match) and a brand new group.
+        var patch = new ConfigPatch
+        {
+            Gestures =
+            [
+                new GestureDefinition { Name = "Brand-New-Gesture", BuiltIn = false, Samples = [[0, 100, 50, 0, 100, 100]] },
+                new GestureDefinition { Name = "Shared-Custom", BuiltIn = false, Samples = [[0, 0, 0, 100, 100, 100]] },
+            ],
+            Apps =
+            [
+                new AppRule
+                {
+                    Name = "Excel Share Pack",
+                    Match = new AppMatch { Process = "excel.exe" }, // matches existing "Microsoft Excel" (EXCEL.EXE)
+                    Gestures =
+                    [
+                        // Conflicts with existing Right+WheelUp in Microsoft Excel
+                        new GestureBinding { Gesture = "Right+WheelUp", Description = "Scroll left 5", Actions = [new KeysAction { Keys = "WheelLeft*5" }] },
+                        // New binding in existing group
+                        new GestureBinding { Gesture = "Brand-New-Gesture", Description = "Pivot", Actions = [new KeysAction { Keys = "Alt+N" }] },
+                    ],
+                },
+                new AppRule
+                {
+                    Name = "Obsidian",
+                    Match = new AppMatch { Process = "Obsidian.exe" },
+                    Gestures =
+                    [
+                        new GestureBinding { Gesture = "Down-Right", Description = "Open script", Actions = [new CommandAction { Command = "pwsh.exe", Arguments = "-File sync.ps1" }] },
+                    ],
+                },
+            ],
+        };
+
+        var json = ConfigPatchTransfer.SerializePatch(patch);
+        var parsedPatch = ConfigPatchTransfer.ParsePatch(json);
+        var plan = ConfigPatchTransfer.PreviewMerge(current, parsedPatch);
+
+        Assert.Equal(1, plan.NewGroupCount);
+        Assert.Equal(1, plan.MergedGroupCount);
+        Assert.Single(plan.Conflicts);
+        Assert.Equal("Microsoft Excel", plan.Conflicts[0].TargetGroupName);
+        Assert.Equal("Right+WheelUp", plan.Conflicts[0].GestureName);
+        Assert.Equal(2, plan.Additions.Count); // Brand-New-Gesture in Excel + Down-Right in Obsidian
+        Assert.Single(plan.NewGestures);
+        Assert.Single(plan.GestureConflicts);
+        Assert.Single(plan.ExternalCommands);
+        Assert.Contains("pwsh.exe -File sync.ps1", plan.ExternalCommands[0]);
+
+        // Apply with Skip All conflicts
+        var skipped = ConfigPatchTransfer.ApplyMerge(current, plan, _ => false, _ => false);
+        Assert.Equal("dark", skipped.Settings.Theme);
+        Assert.Equal(750, skipped.Settings.HoldTimeoutMs);
+        Assert.Single(skipped.DisabledApps);
+        var excelSkipped = skipped.Apps.Single(a => a.Name == "Microsoft Excel");
+        Assert.Equal("WheelLeft*3", ((KeysAction)excelSkipped.Gestures.Single(g => g.Gesture == "Right+WheelUp").Actions[0]).Keys);
+        Assert.Contains(excelSkipped.Gestures, g => g.Gesture == "Brand-New-Gesture");
+        Assert.Contains(skipped.Apps, a => a.Name == "Obsidian");
+        Assert.Contains(skipped.Gestures, g => g.Name == "Brand-New-Gesture");
+        Assert.Equal([0, 0, 100, 0], skipped.Gestures.Single(g => g.Name == "Shared-Custom").Samples[0]);
+
+        // Apply with Overwrite All conflicts
+        var overwritten = ConfigPatchTransfer.ApplyMerge(current, plan, _ => true, _ => true);
+        var excelOver = overwritten.Apps.Single(a => a.Name == "Microsoft Excel");
+        Assert.Equal("WheelLeft*5", ((KeysAction)excelOver.Gestures.Single(g => g.Gesture == "Right+WheelUp").Actions[0]).Keys);
+        Assert.Equal([0, 0, 0, 100, 100, 100], overwritten.Gestures.Single(g => g.Name == "Shared-Custom").Samples[0]);
+    }
+
+    [Fact]
+    [Trait("Req", "FR-48")]
+    public void About_tagline_uses_Windows_instead_of_Windows_11_in_both_languages()
+    {
+        foreach (var lang in new[] { "en", "zh-CN" })
+        {
+            Gestrel.Core.Localization.Loc.SetLanguage(lang);
+            var tagline = Gestrel.Core.Localization.Loc.T("S.About.Tagline");
+            Assert.Contains("Windows", tagline);
+            Assert.DoesNotContain("Windows 11", tagline);
+        }
+    }
 }

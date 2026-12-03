@@ -54,7 +54,11 @@
                      PreviewMouseLeftButtonDown="RuleList_PreviewMouseDown"
                      PreviewMouseMove="RuleList_PreviewMouseMove"
                      DragOver="RuleList_DragOver"
-                     Drop="RuleList_Drop">
+                     Drop="RuleList_Drop"
+                     ContextMenuOpening="RuleList_ContextMenuOpening">
+              <ListBox.ContextMenu>
+                <ContextMenu />
+              </ListBox.ContextMenu>
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <DockPanel Height="32" Margin="2,0">
@@ -670,6 +674,8 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                   <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                           Content="{l:T S.Backup.ExportAll}" Click="ExportAll_Click" />
+                  <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                          Content="{l:T S.Patch.ExportBtn}" Click="ExportPatch_Click" />
                   <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                           Content="{l:T S.Backup.Import}" Click="Import_Click" />
                   <Button Style="{StaticResource SecondaryButton}"

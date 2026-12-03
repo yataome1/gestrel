@@ -20,6 +20,7 @@ public sealed class CamelCaseEnumConverter<TEnum>() : JsonStringEnumConverter<TE
     AllowOutOfOrderMetadataProperties = true,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip)]
 [JsonSerializable(typeof(GestrelConfig))]
+[JsonSerializable(typeof(ConfigPatch))]
 [JsonSerializable(typeof(AppSettings))]
 [JsonSerializable(typeof(LearnStrokeMessage))]
 internal sealed partial class ConfigJsonContext : JsonSerializerContext;

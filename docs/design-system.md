@@ -1,6 +1,6 @@
 # Gestrel 轻量设计系统（Settings UI Design System）
 
-Gestrel 是一个常驻后台的 Windows 11 效率工具。设置界面的定位是**克制、高信噪比、原生 Windows 11 Fluent 质感**——打开后能快速找到并完成配置，不堆砌花哨装饰，把唯一的视觉焦点留给 **Gestrel 手势轨迹图形**和极少数主操作按钮。
+Gestrel 是一个常驻后台的 Windows 效率工具。设置界面的定位是**克制、高信噪比、原生 Fluent 质感**——打开后能快速找到并完成配置，不堆砌花哨装饰，把唯一的视觉焦点留给 **Gestrel 手势轨迹图形**和极少数主操作按钮。
 
 ---
 
@@ -11,7 +11,7 @@ Gestrel 是一个常驻后台的 Windows 11 效率工具。设置界面的定位
   - **青玉温**（`"teal"` / EN: `Teal Jade`）：浅色主色 `#0B7A8A`，深色主色 `#5CCAD6`。折纸隼配色 `#0E8A9C / #0A5E6E / #59C3CE / #073E4B`。
   - **赤陶暖**（`"terra"` / EN: `Warm Terracotta`）：浅色主色 `#C04B25`，深色主色 `#F0997B`。折纸隼配色 `#D85A30 / #993C1D / #F0997B / #712B13`。
 - **程序图标与托盘联动**：折纸隼几何在 `tools/scripts/make_icon.py`、`TrayIcons.cs` 与 `KestrelIcon.cs` 三处保持像素级同步。切换「界面主题」时，设置界面强调色、手势缩略图轨迹、窗口标题栏/任务栏图标、关于页徽标及后台托盘图标**同步实时切换**。
-- **表面层级（3 级，动态适配 Windows 11 浅色 / 深色模式）**：
+- **表面层级（3 级，动态适配 Windows 浅色 / 深色模式）**：
   1. 窗口画布：WPF Fluent 原生背景。
   2. 分组卡片（`SurfaceCard`）：`CornerRadius="8"`、`1px` 细边框（`GestrelBorderBrush`）、柔和卡片底（`GestrelCardBgBrush`）。禁用旧式 Win32 `GroupBox` 压线框。
   3. 轻徽章 / 胶囊（`PillBadge`）：`CornerRadius="10"`、`GestrelSubtleBgBrush`。
