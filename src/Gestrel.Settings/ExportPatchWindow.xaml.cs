@@ -24,7 +24,7 @@ public sealed class ExportScopeRow : INotifyPropertyChanged
         Name = app.Name;
         Subtitle = FormatMatch(app.Match);
         BindingCountLabel = Loc.T("S.Patch.GroupBindingCount", app.Gestures.Count);
-        _isSelected = true;
+        _isSelected = false;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

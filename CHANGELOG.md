@@ -4,34 +4,25 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
-## [1.1.0-rc.2] - 2026-12-03
-
-### Fixed
-
-- **Program group context menu label**: fixed missing localization key (`S.Rules.EditMatch` → `S.Rules.MatchRulesBtn`) and added a static guardrail in `DesignSystemTests` verifying every localization key referenced in `Gestrel.Settings` exists in `Strings.cs`.
-- **Dynamic localization for default binding descriptions**: built-in default descriptions (`DefDesc.*`) now automatically follow the active UI language (EN ↔ ZH) regardless of which locale generated `config.json`, while preserving user-customized descriptions verbatim; first-run default configs also initialize the OS locale before creation.
-- **No false "Input hook reinstalled" toast after lock screen**: `TrayHost` now tracks `WTS_SESSION_LOCK` and gives a 5-second grace period + baseline reset on unlock/resume, and watchdog self-healing runs silently in logs without intrusive toast notifications.
-
-### Changed
-
-- **Export rule pack dialog (`ExportPatchWindow`)**: unified Global and program groups into a single checklist (Global pinned first, unchecked by default) with a pixel-aligned tri-state *Select all* header checkbox and a compact non-truncating footer summary; documented multi-select dialog rules in `docs/design-system.md`.
-
-## [1.1.0-rc.1] - 2026-12-03
+## [1.1.0] - 2026-12-03
 
 ### Added
 
 - **Incremental rule pack export & smart merge import (FR-45, FR-46)**:
-  - Export a single program group (or global rules) directly from the *Programs & actions* right-click context menu, or pick multiple program groups + optional global bindings via *General → Configuration backup → Export rule pack* (`ExportPatchWindow`).
+  - Export a single program group (or global rules) directly from the *Programs & actions* right-click context menu, or pick one or more scopes via *General → Configuration backup → Export rule pack* (`ExportPatchWindow`, unified checklist with all scopes unchecked by default and a pixel-aligned tri-state *Select all* header).
   - Exported `kind: "patch"` JSON files exclude `settings` and `disabledApps` and automatically bundle only the custom gestures referenced by the exported bindings.
   - Unified *Import config* auto-detects `kind: "patch"` files and opens the Fluent 2 merge preview dialog (`PatchImportWindow`) with equivalent-match / group-name merging, 3-way conflict resolution (*Overwrite all / Skip all / Choose per conflict*), custom gesture shape conflict handling, and mandatory FR-33 external command confirmation.
 
 ### Fixed
 
 - **`Win + Key` direct shortcut recording (FR-47)**: pressing `Win+D`, `Win+E`, `Win+Tab`, `Win+Shift+S`, `Win+Arrow`, etc. inside the *Actions Editor* key recorder now records `Win+...` directly without triggering Windows shell hotkeys or opening the Start Menu, using a focus-scoped transient `WH_KEYBOARD_LL` strictly inside `Gestrel.Settings.exe` (immediately unhooked on focus loss/window close; `Gestrel.exe` daemon remains zero keyboard hooks).
+- **Dynamic localization for default binding descriptions**: built-in default descriptions (`DefDesc.*`) now automatically follow the active UI language (EN ↔ ZH) regardless of which locale generated `config.json`, while preserving user-customized descriptions verbatim; first-run default configs also initialize the OS locale before creation.
+- **No false "Input hook reinstalled" toast after lock screen**: `TrayHost` now tracks `WTS_SESSION_LOCK` and gives a 5-second grace period + baseline reset on unlock/resume, and watchdog self-healing runs silently in logs without intrusive toast notifications.
 
 ### Changed
 
 - **Unified `Windows` branding copy (FR-48)**: updated product positioning from "Windows 11" to "Windows" in the About page tagline (EN/ZH), `README.md`, `README.en.md`, `docs/user-guide/`, and `docs/design-system.md` while keeping minimum OS version requirements intact.
+- **Design system & static guardrails**: documented multi-select list dialog rules in `docs/design-system.md` §8 and added `DesignSystemTests` coverage verifying every localization key referenced in `Gestrel.Settings` exists in `Strings.cs`.
 
 ## [1.0.0] - 2026-12-02
 
