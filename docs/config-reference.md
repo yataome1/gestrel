@@ -10,6 +10,7 @@
 {
   "$schema": "…/config.v2.schema.json",
   "version": 2,
+  "kind": "full", // 可选："full"（默认，完整配置）或 "patch"（增量规则包，不含 settings 与 disabledApps）
   "settings": { … },
   "gestures": [ { "name": "Up", "builtIn": true, "samples": [[x0,y0,x1,y1,…], …] } ],
   "global":   { "gestures": [ … ] },
@@ -17,6 +18,8 @@
   "disabledApps": [ { "target": "process", "pattern": "notepad.exe", "fuzzy": false } ]
 }
 ```
+
+增量规则包（`"kind": "patch"`）只包含选中的 `apps`、可选的 `global` 以及被它们引用的自定义手势 `gestures`，不包含 `settings` 与 `disabledApps`。通过设置界面的「导入配置」导入时，会自动进入合并补充模式并保留当前全局设置。
 
 系统内置手势（`builtIn: true`，共 49 个：43 个单笔图形手势 + 6 个无图形右键组合手势 `Right+Left`、`Right+Middle`、`Right+X1`、`Right+X2`、`Right+WheelUp`、`Right+WheelDown`，`kind: "rocker"`）在加载和保存时会自动保障存在且不可删除，单笔手势支持追加个人样本或恢复默认样本。
 

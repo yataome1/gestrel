@@ -7,6 +7,11 @@
   "properties": {
     "$schema": { "type": "string" },
     "version": { "const": 2 },
+    "kind": {
+      "description": "Configuration payload kind: 'full' (default) for a complete config, 'patch' for an incremental rule pack.",
+      "enum": ["full", "patch"],
+      "default": "full"
+    },
     "settings": { "$ref": "#/$defs/settings" },
     "gestures": {
       "description": "Gesture library: built-in system gestures and custom learned gestures.",

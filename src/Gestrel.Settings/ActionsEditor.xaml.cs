@@ -30,6 +30,8 @@ public partial class ActionsEditor : UserControl
     private TextBox? _recordingBox;
     private ActionRow? _recordingRow;
     private HwndSource? _hookSource;
+    private Window? _recordingWindow;
+    private KeyRecorderHook? _winKeyHook;
     private bool _preprocessHooked;
 
     public ActionsEditor()
@@ -137,6 +139,18 @@ public partial class ActionsEditor : UserControl
             _hookSource = src;
             src.AddHook(OnRecorderWndProc);
         }
+
+        _recordingWindow = Window.GetWindow(tb);
+        if (_recordingWindow is not null)
+        {
+            _recordingWindow.Deactivated += OnRecordingWindowInactive;
+            _recordingWindow.Closed += OnRecordingWindowInactive;
+        }
+
+        _winKeyHook ??= new KeyRecorderHook(
+            () => _recordingRow is not null && _recordingBox is not null && _recordingBox.IsKeyboardFocusWithin,
+            OnWinComboCaptured);
+        _winKeyHook.Attach();
     }
 
     private void KeyRecorder_LostFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -145,8 +159,32 @@ public partial class ActionsEditor : UserControl
             DetachKeyHook();
     }
 
+    private void OnRecordingWindowInactive(object? sender, EventArgs e) => DetachKeyHook();
+
+    private void OnWinComboCaptured(KeyCombo combo)
+    {
+        _ = Dispatcher.BeginInvoke(() =>
+        {
+            if (_recordingRow is null || _recordingBox is null || !_recordingBox.IsKeyboardFocusWithin)
+                return;
+
+            var text = combo.ToString();
+            if (KeyCombo.TryParse(text, out _, out _))
+                _recordingRow.Keys = text;
+        });
+    }
+
     private void DetachKeyHook()
     {
+        _winKeyHook?.Detach();
+
+        if (_recordingWindow is not null)
+        {
+            _recordingWindow.Deactivated -= OnRecordingWindowInactive;
+            _recordingWindow.Closed -= OnRecordingWindowInactive;
+            _recordingWindow = null;
+        }
+
         if (_preprocessHooked)
         {
             ComponentDispatcher.ThreadPreprocessMessage -= OnThreadPreprocessMessage;

@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md)
 
-Gestrel is a mouse gesture tool for Windows 11: hold the right button, draw a stroke anywhere on screen, and when you release, Gestrel runs an action on the window under the cursor. This guide covers version 0.9.
+Gestrel is a mouse gesture tool for Windows: hold the right button, draw a stroke anywhere on screen, and when you release, Gestrel runs an action on the window under the cursor. This guide covers version 1.1.
 
 - [Getting started](#getting-started)
 - [Drawing gestures](#drawing-gestures)
