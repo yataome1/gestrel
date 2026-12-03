@@ -19,15 +19,15 @@ Gestrel is a mouse gesture tool designed from the ground up for Windows. Hold th
 
 - **Works out of the box**: 49 built-in gestures, with the everyday actions already set up. No training or setup needed.
 - **Stays out of your way**: a plain right click still opens the context menu; hold the right button still for half a second and you get the program's own right-drag; hold `Ctrl` to skip gestures for a moment; gestures pause automatically in full-screen games and videos.
-- **One gesture, the right action in every program**: the same "↓→" closes a tab in your browser and a window elsewhere. Browsers, File Explorer, Excel and VS Code come with presets, and you can tailor any other program to your habits.
-- **Several steps in one stroke**: a gesture can run a sequence of actions — key combinations, window commands, volume, scrolling, clicks, opening a program or website, typing text.
+- **One gesture, the right action in every program**: the same "↓→" closes a tab in browsers and File Explorer, and closes a window elsewhere. Browsers, File Explorer and Excel come with presets, and you can tailor any other program to your habits.
+- **Several steps in one stroke**: a gesture can run a sequence of actions — key combinations (including direct `Win+Key` recording), window commands, volume, scrolling, clicks, opening a program or website, typing text.
 - **Button chords for repeated actions**: hold the right button and click the left, middle or a side button, or turn the wheel, to act instantly without drawing. Keep holding to repeat — great for paging or scrolling a spreadsheet sideways.
 - **Learning mode**: an animation shows how each gesture is drawn so you can practice it; draw a shape three times to create your own gesture, and you'll be warned if it's too close to an existing one.
 - **Pause whenever you like**: click the tray icon to pause or resume; add programs where you never want gestures to the Disabled list by dragging a crosshair onto their window.
 - **Light and quiet**: a download of just a few MB that uses very little while running in the background; the Settings window uses no memory once closed.
 - **Fully offline**: no network, no telemetry, no account. Your strokes are written to your PC only when you save one as a gesture.
 - **Made for Windows**: the trail stays right under the cursor across multiple monitors with different scaling; runs on x64 and ARM64 PCs; follows light / dark mode with three color themes; English and Simplified Chinese.
-- **Changes apply instantly**: settings save themselves and can be undone; export and import your configuration in one click to bring your gestures to a new PC; the portable version carries its configuration in its own folder.
+- **Instant save & shareable rule packs**: settings save themselves and can be undone; besides full backups and StrokeIt import, you can export **incremental rule packs** by program group to share with others and smart-merge them without overwriting personal settings; the portable version carries its configuration in its own folder.
 
 ## Getting started
 
