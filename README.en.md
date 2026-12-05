@@ -17,12 +17,28 @@ Gestrel is a mouse gesture tool for Windows. Hold the right button and draw a qu
 
 ## Highlights
 
-- **Infinitely customizable**: ships with 49 ready-to-use gestures, plus full freedom to draw and create **custom gestures** in Learning mode, define **per-app rules** (the same stroke does the right thing in each app), and chain single or **multi-step actions** (shortcuts including direct `Win+Key` recording, window controls, scrolling, clicks, media keys, launching apps/scripts, typing text) — effectively unlimited combinations tailored to your workflow.
-- **Stays out of your way**: plain right-clicks open context menus as usual; holding still for half a second before dragging preserves native right-drag; hold `Ctrl` to bypass temporarily; auto-pauses in full-screen games and videos; click the tray icon anytime to pause/resume or add apps to Disabled programs.
-- **Button chords & Learning mode**: hold the right button and click the left/middle/side button or turn the wheel to trigger repeatedly without drawing (great for paging and horizontal spreadsheet scrolling); Learning mode provides animated demos, conflict warnings, and 3-stroke custom gesture creation.
-- **Portable & shareable rule packs**: edits apply instantly with undo; besides full backups and StrokeIt `.cfg` import, export **incremental rule packs** by program group to share with others and smart-merge them without overwriting personal settings; the portable build carries its config in its own folder.
-- **Light, quiet, 100% offline**: a few-MB footprint with minimal background memory and zero Settings memory once closed; **no internet, no telemetry, no accounts** — strokes are written locally only when you explicitly save a gesture.
-- **Native Windows polish**: crisp trails across multi-monitor DPI setups; x64 and ARM64 builds; follows system light/dark mode with three color themes; English and Simplified Chinese UI.
+**Infinitely customizable** (49 built-in gestures ready out of the box)
+- **Custom gestures**: draw a shape 3 times in Learning mode to create your own, with animated practice and conflict warnings
+- **Per-app rules**: configure dedicated rules for any program so the same stroke does the right thing in each app
+- **Custom actions**: chain single or multi-step actions (shortcuts with direct `Win+Key` recording, window controls, media, scroll, click, text, apps/scripts)
+
+**Stays out of your way**
+- Plain right-clicks open context menus as usual; holding still ~0.5 s before dragging preserves native right-drag
+- Hold `Ctrl` to bypass temporarily; auto-pauses in full-screen games and videos
+- Click the tray icon to pause/resume anytime, or drag the crosshair to add apps to Disabled programs
+
+**Right-button chords**
+- Hold the right button with left/middle/side clicks or the scroll wheel to trigger repeatedly without drawing (ideal for paging and horizontal Excel scrolling)
+
+**Portable & shareable rule packs**
+- Changes apply instantly with undo; portable zip keeps its config in the same folder
+- Full configuration backup and StrokeIt `.cfg` import
+- Export **incremental rule packs** by program group to share with others and smart-merge without overwriting personal settings
+
+**Light, offline & native Windows**
+- Few-MB footprint with minimal background memory; Settings uses zero memory once closed
+- **No internet, no telemetry, no accounts** — strokes are saved locally only when you explicitly save a gesture
+- Crisp trails across multi-monitor DPI setups, x64 & ARM64 builds, light/dark mode with three color themes, English & Simplified Chinese UI
 
 ## Getting started
 
