@@ -4,7 +4,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
-## [1.1.1-rc.1] - 2026-12-09
+## [1.1.1] - 2026-12-09
 
 ### Fixed
 
