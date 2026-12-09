@@ -89,8 +89,8 @@ internal sealed unsafe class LayeredSurface : NativeWindow
         User32.UpdateLayeredWindow(Handle, 0, &dst, &size, _dc, &src, 0, &blend, Win32.ULW_ALPHA);
         if (!Visible)
         {
-            User32.ShowWindow(Handle, Win32.SW_SHOWNA);
-            User32.SetWindowPos(Handle, Win32.HWND_TOPMOST, 0, 0, 0, 0, Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
+            User32.SetWindowPos(Handle, Win32.HWND_TOPMOST, 0, 0, 0, 0,
+                Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE | Win32.SWP_SHOWWINDOW);
             Visible = true;
         }
     }
@@ -106,7 +106,12 @@ internal sealed unsafe class LayeredSurface : NativeWindow
 
     public void Hide()
     {
-        if (Visible) User32.ShowWindow(Handle, Win32.SW_HIDE);
+        if (Visible)
+        {
+            User32.SetWindowPos(Handle, 0, 0, 0, 0, 0,
+                Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE | Win32.SWP_HIDEWINDOW);
+        }
+
         Visible = false;
     }
 
