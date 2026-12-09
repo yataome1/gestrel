@@ -4,6 +4,12 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+## [1.1.1-rc.1] - 2026-12-09
+
+### Fixed
+
+- **Window minimize Z-order / topmost regression with trail overlay**: `LayeredSurface.Present()` and `LayeredSurface.Hide()` now use atomic `SetWindowPos` with `SWP_NOACTIVATE | SWP_NOZORDER` instead of `ShowWindow(SW_SHOWNA / SW_HIDE)`, preventing non-topmost windows minimized via gesture from becoming stuck always-on-top after restoring from the taskbar.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added
